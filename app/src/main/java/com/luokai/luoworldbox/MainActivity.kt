@@ -145,6 +145,9 @@ class MainActivity : Activity(), GameView.Host {
         runOnUiThread {
             val entries = ArrayList<Pair<String, () -> Unit>>()
             entries.add("Statistics and Kingdoms" to { view.queryGame({ Report.full(it) }) { showInfo("Statistics", it) } })
+            entries.add("Civilizations" to { view.queryGame({ Report.civ(it) }) { showInfo("Civilizations", it) } })
+            entries.add("Technology Tree" to { view.queryGame({ Report.techTree(it) }) { showInfo("Technology Tree", it) } })
+            entries.add("Cultivation and Sects" to { view.queryGame({ Report.cultivation(it) }) { showInfo("Cultivation and Sects", it) } })
             entries.add("Population Graph" to { showGraph() })
             entries.add("World History" to {
                 view.queryGame({ w ->
@@ -183,7 +186,7 @@ class MainActivity : Activity(), GameView.Host {
             "• The red ↩ button puts your finger back into move mode.\n" +
             "• Tap a creature or village in move mode to inspect it.\n" +
             "• The round button at the top left changes the brush size.\n" +
-            "• Spawn humans, elves, orcs or dwarves and watch villages, kingdoms and wars appear.\n" +
+            "• Spawn humans, elves, orcs or dwarves and watch villages grow from the Stone Age to the Space Age, with their own tools, weapons, buildings, magic and cultivation.\n" +
             "• The ☰ button opens statistics, history, world laws, ages, save slots and settings.\n• Tap the minimap (top right) to jump around the world.\n\n" +
             "Everything is unlocked. There are no ads and no purchases. Your world is auto-saved when you leave."
         present(AlertDialog.Builder(this).setTitle("Welcome").setMessage(msg).setPositiveButton("Let's play", null))

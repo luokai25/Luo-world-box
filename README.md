@@ -21,6 +21,18 @@ kingdoms that trade, fight and burn. Free for everyone:
   sparkles; earthquake cracks; sparks when villagers chop, mine and build.
 - **Pixel-art everything:** every creature, tree and house is a real sprite (walk cycles, facing,
   kingdom-coloured roofs that grow from huts to big houses). Terrain has relief shading and foam shorelines.
+- **Civilization from the Stone Age to the Space Age:** 12 eras and 144 technologies that villages discover
+  on their own (their culture decides what they favour), 105 building types drawn in the style of each people
+  (human, elf, orc, dwarf), and about 85 kinds of tool, weapon, armour and artifact that smiths craft in 16
+  materials, five-plus quality levels and magical affixes: tens of thousands of distinct items.
+- **Individual lives matter:** villagers build skills from what they actually do, choose professions from
+  those skills and their people's talents (miners, smiths, scholars, soldiers, merchants, priests, mages,
+  cultivators...), wear the best gear their village can make, and march to war with it.
+- **Magic:** nine elements, 38 spells, mana, elemental bolts and bursts, healing, wards, blinks and tornadoes.
+  Mages learn spells from study; spirit beasts and dragons are born with the magic of their element.
+- **Cultivation:** qi lives in the land (mountains, ancient forests, spirit veins). Any creature can follow the
+  path through 10 realms of 9 stages each; from Core Formation upwards a breakthrough summons heavenly
+  tribulation. Cultivators fly on swords, found sects, extend their lives and shine with an aura.
 - **Cosmic worlds:** new worlds default to 2224×2224 tiles (about 5 million), ten times the area of the
   Titan size and about 300 times the standard size. Sizes go from Tiny 64 through Titan 704 and
   Gargantuan 1280 to Cosmic 2224. World generation uses every CPU core, and if a phone cannot hold a world

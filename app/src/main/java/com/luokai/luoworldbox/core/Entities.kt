@@ -1,5 +1,6 @@
 package com.luokai.luoworldbox.core
 
+import com.luokai.luoworldbox.core.civ.Content
 import java.io.Serializable
 import java.util.Random
 
@@ -41,9 +42,35 @@ class Creature(
     var inside: Boolean = false
     var sleeping: Boolean = false
     var carry: Int = 0
+    var carryN: Int = 1
+    // civilization: skills grow from what a creature actually does
+    var skill: FloatArray = FloatArray(16)
+    var tool: Int = 0
+    var weapon: Int = 0
+    var armor: Int = 0
+    var target: Int = -1             // village id to march on
+    // magic
+    var talent: Float = 0f
+    var element: Int = -1
+    var mana: Float = 0f
+    var spells: Long = 0L
+    var shield: Float = 0f
+    var frozen: Float = 0f
+    var castCd: Float = 0f
+    // cultivation
+    var realm: Int = 0
+    var stage: Int = 1
+    var qi: Float = 0f
+    var sectId: Int = -1
+    var title: String = ""
+    var meditating: Boolean = false
     var chase: Creature? = null
 
     val isAdult: Boolean get() = age >= sp.adultAge
+    val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat()
+    val flies: Boolean get() = sp.flies || realm >= 2
+    val maxMana: Float get() = if (talent < 0.25f && realm == 0) 0f else 10f + talent * 70f + realm * 25f
+    val powerMul: Float get() = Content.REALMS[realm.coerceIn(0, 10)].powerMul
 }
 
 class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, var cy: Float) : Serializable {
@@ -59,8 +86,54 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
     var tech: Int = 0               // tool level, makes work faster
     var site: Int = -1              // house under construction (tile index)
     var siteProgress: Int = 0
+    var siteType: Int = -1
+    // civilization
+    val techs: BooleanArray = BooleanArray(Content.TECHS.size)
+    var research: Float = 0f
+    var curTech: Int = -1
+    var stone: Int = 0
+    var metal: Int = 0
+    var gold: Int = 0
+    var faith: Float = 0f
+    val buildings = ArrayList<Building>()
+    val stock = ArrayList<Int>()
+    var warlike: Float = 0.5f
+    var scholarly: Float = 0.5f
+    var spiritual: Float = 0.5f
+    var mercantile: Float = 0.5f
+    var sectId: Int = -1
+    var era: Int = 0
+    var capacity: Int = 0
+    var effects: FloatArray = FloatArray(12)
+    var craftCd: Float = 0f
+    var sci: Float = 0f
+    var jobCount: IntArray = IntArray(16)
+    var atWar: Boolean = false
+    var tradeCd: Float = 0f
+
+    fun knows(id: String): Boolean { val t = Content.techById[id] ?: return false; return techs[t.index] }
+    fun techCount(): Int { var n = 0; for (b in techs) if (b) n++; return n }
     var fieldCd: Float = 0f
     val radius: Float get() = 5f + Math.sqrt(houses.size.toDouble()).toFloat() * 2.2f
+}
+
+class Building(val type: Int, val x: Int, val y: Int) : Serializable {
+    var level: Int = 1
+    val bt get() = Content.BUILDINGS[type]
+}
+
+class Sect(val id: Int, val name: String, val villageId: Int, val element: Int, val founded: Int) : Serializable {
+    var masterId: Int = -1
+    var masterName: String = "-"
+    var members: Int = 0
+}
+
+class SkyIsland(
+    val id: Int, val cx: Float, val cy: Float, val r: Float, val alt: Float,
+    val x0: Int, val y0: Int, val x1: Int, val y1: Int
+) : Serializable {
+    @Transient var dirty: Boolean = true
+    fun bob(time: Double): Float = alt + (Math.sin(time * 0.55 + id * 1.7) * 0.22).toFloat()
 }
 
 class Kingdom(val id: Int, val name: String, val speciesId: Int, val color: Int, val founded: Int) : Serializable {
@@ -76,6 +149,7 @@ class Zone(val type: Int, var x: Float, var y: Float, var r: Float, var life: Fl
     var vx: Float = 0f
     var vy: Float = 0f
     var maxLife: Float = life
+    var owner: Int = -1
 
     companion object {
         const val RAIN = 0
@@ -84,6 +158,7 @@ class Zone(val type: Int, var x: Float, var y: Float, var r: Float, var life: Fl
         const val BLACKHOLE = 3
         const val METEOR = 4
         const val VOLCANO = 5
+        const val TRIBULATION = 6
     }
 }
 
@@ -91,6 +166,10 @@ class Zone(val type: Int, var x: Float, var y: Float, var r: Float, var life: Fl
 class Fx(val type: Int, val x: Float, val y: Float, val life: Float, val r: Float, val color: Int = 0) {
     var t: Float = 0f
     var emitted: Boolean = false
+    var landed: Boolean = false
+    var x2: Float = 0f
+    var y2: Float = 0f
+    var element: Int = -1
 
     companion object {
         const val EXPLOSION = 0
@@ -100,6 +179,8 @@ class Fx(val type: Int, val x: Float, val y: Float, val life: Float, val r: Floa
         const val POOF = 4
         const val QUAKE = 5
         const val CURSE = 6
+        const val BOLT = 7
+        const val BURST = 8
     }
 }
 
@@ -118,7 +199,14 @@ object Job {
     const val MINE = 3
     const val BUILD = 4
     const val HUNT = 5
-    val NAMES = arrayOf("none", "Woodcutter", "Farmer", "Miner", "Builder", "Hunter")
+    const val SMITH = 6
+    const val SCHOLAR = 7
+    const val SOLDIER = 8
+    const val MERCHANT = 9
+    const val PRIEST = 10
+    const val MAGE = 11
+    const val CULTIVATOR = 12
+    val NAMES = arrayOf("none", "Woodcutter", "Farmer", "Miner", "Builder", "Hunter", "Smith", "Scholar", "Soldier", "Merchant", "Priest", "Mage", "Cultivator")
 }
 
 class Laws : Serializable {

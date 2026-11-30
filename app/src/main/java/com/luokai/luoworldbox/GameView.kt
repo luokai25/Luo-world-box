@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.os.Build
 import android.os.Handler
@@ -16,6 +18,10 @@ import com.luokai.luoworldbox.core.Act
 import com.luokai.luoworldbox.core.Creature
 import com.luokai.luoworldbox.core.Fx
 import com.luokai.luoworldbox.core.Job
+import com.luokai.luoworldbox.core.Sp
+import com.luokai.luoworldbox.core.civ.Content
+import com.luokai.luoworldbox.core.civ.Items
+import com.luokai.luoworldbox.core.civ.STYLE_OF_SPECIES
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
 import com.luokai.luoworldbox.core.SaveStore
@@ -106,11 +112,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val fx = Effects(resources.displayMetrics.density)
     @Volatile private var frameDt = 0.016f
     private var oomRetried = false
+    @Volatile var lastError: String = ""
     private val dst = RectF()
     private val rect = RectF()
     private val oval = RectF()
     private val bmpPaint = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
     private val mapPaint = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+    private val addPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    private val flyingSword: Int by lazy { Items.make(Content.kindById["flying_sword"]!!.index, Content.matById["spirit_iron"]!!.index, 4, 0) }
     private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38000000 }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -264,7 +273,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (!paused && !appPaused) {
                     acc += dt * speeds[speedIdx]
                     var n = 0
-                    while (acc >= STEP && n < 10) { w.step(STEP); acc -= STEP; n++ }
+                    while (acc >= STEP && n < 10) {
+                        try { w.step(STEP) } catch (e: Exception) { lastError = e.toString() }
+                        acc -= STEP; n++
+                    }
                     if (n == 10) acc = 0f
                     for (snd in w.drainSounds()) sfx?.play(snd)
                     for (t in w.drainToasts()) {
@@ -487,9 +499,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 for (v in w.villages) {
                     val dx = v.cx - wx; val dy = v.cy - wy
                     if (dx * dx + dy * dy < v.radius * v.radius) {
-                        val k = w.kingdomById(v.kingdomId)
                         title = "Village ${v.name}"
-                        body = "Kingdom: ${k?.name ?: "none"}\nPopulation: ${v.pop}\nHouses: ${v.houses.size}\nFood: ${v.food.toInt()}"
+                        body = Report.village(w, v)
                         break
                     }
                 }
@@ -618,32 +629,26 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
         }
 
-        // houses
-        if (s >= 2.5f) {
-            val hs = s * 1.6f
+        // buildings of every era, in the style of the people who built them
+        if (s >= 1.5f) {
             for (v in w.villages) {
+                val style = STYLE_OF_SPECIES[Sp.all[v.speciesId].key] ?: 0
                 val k = w.kingdomById(v.kingdomId)
                 val roof = k?.color ?: 0xFFCC4444.toInt()
-                val tier = if (v.houses.size < 3) 0 else if (v.houses.size < 8) 1 else 2
-                val spr = sprites.house(tier, roof)
-                if (v.site >= 0) {
+                if (v.site >= 0 && v.siteType >= 0) {
+                    val st = Content.BUILDINGS[v.siteType]
                     val sx = v.site % w.w
                     val sy = v.site / w.w
-                    if (sx in vx0..vx1 && sy in vy0..vy1) {
-                        val cx = ox + (sx + 0.5f) * s
-                        val bottom = oy + (sy + 1f) * s
-                        dst.set(cx - hs / 2, bottom - hs, cx + hs / 2, bottom)
+                    if (sx + st.w >= vx0 && sx <= vx1 && sy + st.h >= vy0 && sy <= vy1) {
+                        dst.set(ox + sx * s, oy + sy * s, ox + (sx + st.w) * s, oy + (sy + st.h) * s)
                         canvas.drawBitmap(sprites.site(v.siteProgress), null, dst, bmpPaint)
                     }
                 }
-                for (hi in v.houses) {
-                    val hx = hi % w.w
-                    val hy = hi / w.w
-                    if (hx < vx0 || hx > vx1 || hy < vy0 || hy > vy1) continue
-                    val cx = ox + (hx + 0.5f) * s
-                    val bottom = oy + (hy + 1f) * s
-                    dst.set(cx - hs / 2, bottom - hs, cx + hs / 2, bottom)
-                    canvas.drawBitmap(spr, null, dst, bmpPaint)
+                for (b in v.buildings) {
+                    val bt = b.bt
+                    if (b.x + bt.w < vx0 || b.x > vx1 || b.y + bt.h < vy0 || b.y > vy1) continue
+                    dst.set(ox + b.x * s, oy + b.y * s, ox + (b.x + bt.w) * s, oy + (b.y + bt.h) * s)
+                    canvas.drawBitmap(sprites.building(b.type, style, roof), null, dst, bmpPaint)
                 }
             }
         }
@@ -702,12 +707,30 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             // lunge when attacking
             var lunge = 0f
             if (c.chase != null && c.atkCd > 0.5f) lunge = (c.atkCd - 0.5f) * sz * 0.5f * (if (c.faceRight) 1f else -1f)
-            val flyLift = if (sp.flies) -sz * 0.35f - sin(w.time * 4.0 + c.id).toFloat() * sz * 0.05f else 0f
+            val fly = c.flies && !sp.flies
+            val flyLift = if (sp.flies) -sz * 0.35f - sin(w.time * 4.0 + c.id).toFloat() * sz * 0.05f else if (fly) -sz * 0.55f - sin(w.time * 3.0 + c.id).toFloat() * sz * 0.04f else 0f
             val px = cx + lunge
             if (s >= 3f) {
                 val shw = sz * 0.34f * (if (sp.flies) 0.7f else 1f)
                 oval.set(cx - shw, cy - sz * 0.03f, cx + shw, cy + sz * 0.10f)
                 canvas.drawOval(oval, shadow)
+            }
+            if (c.realm > 0 && s >= 3f) {
+                val col = Content.REALMS[c.realm.coerceIn(0, 10)].color and 0xFFFFFF
+                val pulse = 0.85f + 0.15f * sin(w.time * 3.0 + c.id).toFloat()
+                addPaint.color = (min(110, 36 + c.realm * 12) shl 24) or col
+                canvas.drawCircle(px, cy - sz * 0.4f + flyLift, sz * (0.42f + 0.04f * c.realm) * pulse, addPaint)
+                addPaint.color = (min(160, 60 + c.realm * 14) shl 24) or col
+                canvas.drawCircle(px, cy - sz * 0.4f + flyLift, sz * 0.22f * pulse, addPaint)
+            }
+            if (fly && sp.kind == Kind.SAPIENT) {
+                val ssz = sz * 0.9f
+                val sy0 = cy + flyLift + sz * 0.14f
+                canvas.save()
+                canvas.rotate(if (c.faceRight) 90f else -90f, px, sy0)
+                dst.set(px - ssz / 2, sy0 - ssz / 2, px + ssz / 2, sy0 + ssz / 2)
+                canvas.drawBitmap(sprites.item(flyingSword), null, dst, bmpPaint)
+                canvas.restore()
             }
             dst.set(px - sz / 2, cy - sz * 0.88f + bob + flyLift - sz * breathe, px + sz / 2, cy + sz * 0.12f + bob + flyLift)
             canvas.drawBitmap(sprites.creature(sp, frame, c.faceRight, if (sp.kind == Kind.MONSTER) 0 else c.id), null, dst, bmpPaint)
@@ -727,11 +750,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 fill.color = 0xFF66FF66.toInt()
                 canvas.drawCircle(px, dst.top - 4 * dp, 2.5f * dp, fill)
             }
-            if (s >= 5f && c.hp < sp.hp) {
+            if (s >= 5f && c.hp < c.maxHp) {
                 fill.color = 0xAA000000.toInt()
                 canvas.drawRect(px - sz / 2, dst.bottom + 1, px + sz / 2, dst.bottom + 1 + 3 * dp, fill)
                 fill.color = 0xFF3DDC55.toInt()
-                canvas.drawRect(px - sz / 2, dst.bottom + 1, px - sz / 2 + sz * (c.hp / sp.hp).coerceIn(0f, 1f), dst.bottom + 1 + 3 * dp, fill)
+                canvas.drawRect(px - sz / 2, dst.bottom + 1, px - sz / 2 + sz * (c.hp / c.maxHp).coerceIn(0f, 1f), dst.bottom + 1 + 3 * dp, fill)
             }
         }
     }
@@ -750,36 +773,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     /** Tool in the villager's hand: axe, hoe, pickaxe, hammer, spear or sword. It swings while working. */
     private fun drawTool(canvas: Canvas, w: World, c: Creature, cx: Float, cy: Float, sz: Float) {
-        var kind = 0
         val ch = c.chase
-        if (ch != null && c.isAdult) kind = if (c.job == Job.HUNT && ch.sp.kind == Kind.HERBIVORE) 5 else 6
-        else if (c.act == Act.GOTO_WORK || c.act == Act.WORK) kind = c.job
-        if (kind <= 0 || kind > 6) return
+        var code = 0
+        if (ch != null && c.isAdult) code = if (c.weapon != 0) c.weapon else c.tool
+        else if (c.act == Act.GOTO_WORK || c.act == Act.WORK) code = c.tool
+        if (code == 0) return
         val working = c.act == Act.WORK || (ch != null && c.atkCd > 0.2f)
         val ang = if (working) sin(w.time * 10.0 + c.id).toFloat() * 55f else -25f
-        val u = sz / 16f
         val dir = if (c.faceRight) 1f else -1f
+        val isz = sz * 0.78f
         canvas.save()
         canvas.translate(cx + dir * sz * 0.17f, cy - sz * 0.22f)
         canvas.scale(dir, 1f)
         canvas.rotate(ang)
-        val wood = 0xFF6A4A2A.toInt()
-        val steel = 0xFFC8CCD2.toInt()
-        when (kind) {
-            1 -> { fill.color = wood; canvas.drawRect(-0.5f * u, -7f * u, 0.5f * u, 1f * u, fill)
-                   fill.color = steel; canvas.drawRect(0.5f * u, -7f * u, 3.5f * u, -3.8f * u, fill) }
-            2 -> { fill.color = wood; canvas.drawRect(-0.5f * u, -7f * u, 0.5f * u, 1f * u, fill)
-                   fill.color = steel; canvas.drawRect(-0.2f * u, -7.4f * u, 3.6f * u, -6f * u, fill) }
-            3 -> { fill.color = wood; canvas.drawRect(-0.5f * u, -7f * u, 0.5f * u, 1f * u, fill)
-                   fill.color = steel; canvas.drawRect(-3.2f * u, -7.6f * u, 3.2f * u, -6.2f * u, fill) }
-            4 -> { fill.color = wood; canvas.drawRect(-0.5f * u, -6f * u, 0.5f * u, 1f * u, fill)
-                   fill.color = 0xFF5A5E66.toInt(); canvas.drawRect(-2f * u, -8f * u, 2f * u, -5.4f * u, fill) }
-            5 -> { fill.color = wood; canvas.drawRect(-0.4f * u, -9f * u, 0.4f * u, 2f * u, fill)
-                   fill.color = steel; canvas.drawRect(-1f * u, -11.5f * u, 1f * u, -8.8f * u, fill) }
-            else -> { fill.color = steel; canvas.drawRect(-0.7f * u, -9f * u, 0.7f * u, -2f * u, fill)
-                      fill.color = 0xFFC9A227.toInt(); canvas.drawRect(-2.2f * u, -2.2f * u, 2.2f * u, -1.4f * u, fill)
-                      fill.color = wood; canvas.drawRect(-0.5f * u, -1.4f * u, 0.5f * u, 1f * u, fill) }
-        }
+        dst.set(-isz * 0.5f, -isz * 0.95f, isz * 0.5f, isz * 0.05f)
+        canvas.drawBitmap(sprites.item(code), null, dst, bmpPaint)
         canvas.restore()
     }
 
@@ -793,25 +801,34 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (s < 4f) return
         val occ = HashSet<Int>()
         for (c in w.creatures) if (c.alive && c.inside && c.homeIdx >= 0) occ.add(c.homeIdx)
-        if (occ.isEmpty()) return
-        for (v in w.villages) for (hi in v.houses) {
-            if (!occ.contains(hi)) continue
-            val hx = hi % w.w
-            val hy = hi / w.w
-            val cx = ox + (hx + 0.5f) * s
-            val bottom = oy + (hy + 1f) * s
-            if (cx < -40 || cx > width + 40 || bottom < -60 || bottom > height + 80) continue
-            if (nl > 0.1f) {
+        for (v in w.villages) for (b in v.buildings) {
+            val bt = b.bt
+            val cx = ox + (b.x + bt.w / 2f) * s
+            val bottom = oy + (b.y + bt.h) * s
+            val top = oy + b.y * s
+            if (cx < -60 || cx > width + 60 || bottom < -40 || top > height + 80) continue
+            val busy = occ.contains(b.y * w.w + b.x)
+            val industrial = bt.effect('c') > 0f || bt.arch.startsWith("factory") || bt.arch.startsWith("forge")
+            if (busy && bt.housing && nl > 0.1f) {
                 fill.color = ((nl * 200).toInt() shl 24) or 0xFFD060
-                canvas.drawRect(cx - s * 0.42f, bottom - s * 0.62f, cx - s * 0.22f, bottom - s * 0.42f, fill)
-                canvas.drawRect(cx + s * 0.22f, bottom - s * 0.62f, cx + s * 0.42f, bottom - s * 0.42f, fill)
+                val wy = bottom - bt.h * s * 0.45f
+                canvas.drawRect(cx - bt.w * s * 0.3f, wy, cx - bt.w * s * 0.3f + s * 0.18f, wy + s * 0.2f, fill)
+                canvas.drawRect(cx + bt.w * s * 0.18f, wy, cx + bt.w * s * 0.18f + s * 0.18f, wy + s * 0.2f, fill)
             }
-            for (k in 0 until 3) {
-                val t = ((w.time * 0.7 + k / 3.0 + hi * 0.37) % 1.0).toFloat()
-                val px = cx + s * 0.32f + sin(t * 6f + hi).toFloat() * s * 0.08f
-                val py = bottom - s * 1.0f - t * s * 1.2f
-                fill.color = (((1f - t) * 150).toInt() shl 24) or 0xC8C8C8
-                canvas.drawCircle(px, py, s * 0.09f * (0.7f + t), fill)
+            if (bt.cat == "magic" || bt.cat == "cultivation") {
+                val col = if (bt.cat == "magic") 0xC888FF else 0x7AF0C8
+                addPaint.color = (((0.5f + 0.5f * sin(w.time * 2.0 + b.x).toFloat()) * (60 + nl * 90)).toInt() shl 24) or col
+                canvas.drawCircle(cx, bottom - bt.h * s * 0.5f, bt.w * s * 0.65f, addPaint)
+            }
+            if ((busy && bt.housing) || industrial) {
+                val n = if (industrial) 3 else 2
+                for (k in 0 until n) {
+                    val t = ((w.time * 0.7 + k / n.toDouble() + b.x * 0.37 + b.y * 0.11) % 1.0).toFloat()
+                    val px = cx + bt.w * s * 0.28f + sin(t * 6f + b.x).toFloat() * s * 0.08f
+                    val py = top + s * 0.1f - t * s * 1.1f
+                    fill.color = (((1f - t) * (if (industrial) 170 else 140)).toInt() shl 24) or (if (industrial) 0x9A9A9A else 0xC8C8C8)
+                    canvas.drawCircle(px, py, s * 0.1f * (0.7f + t), fill)
+                }
             }
         }
     }

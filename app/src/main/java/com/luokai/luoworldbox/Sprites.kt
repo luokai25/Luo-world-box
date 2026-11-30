@@ -2,6 +2,9 @@ package com.luokai.luoworldbox
 
 import android.graphics.Bitmap
 import com.luokai.luoworldbox.core.CreatureGen
+import com.luokai.luoworldbox.core.civ.BuildingGen
+import com.luokai.luoworldbox.core.civ.Content
+import com.luokai.luoworldbox.core.civ.ItemGen
 import com.luokai.luoworldbox.core.Species
 import com.luokai.luoworldbox.core.SpriteGen
 
@@ -11,6 +14,8 @@ class SpriteBank {
     private val houses = HashMap<Int, Bitmap>()
     private val trees = arrayOfNulls<Bitmap>(3)
     private val sites = arrayOfNulls<Bitmap>(7)
+    private val buildings = HashMap<Long, Bitmap>()
+    private val items = HashMap<Int, Bitmap>()
 
     private fun make(px: IntArray): Bitmap =
         Bitmap.createBitmap(px, SpriteGen.N, SpriteGen.N, Bitmap.Config.ARGB_8888)
@@ -29,6 +34,19 @@ class SpriteBank {
         var b = trees[k]
         if (b == null) { b = make(SpriteGen.tree(k)); trees[k] = b }
         return b
+    }
+
+    fun building(type: Int, style: Int, roof: Int): Bitmap {
+        val key = (type.toLong() shl 40) or (style.toLong() shl 32) or (roof.toLong() and 0xFFFFFFFFL)
+        return buildings.getOrPut(key) {
+            val s = BuildingGen.sprite(Content.BUILDINGS[type], style, roof)
+            Bitmap.createBitmap(s.px, s.w, s.h, Bitmap.Config.ARGB_8888)
+        }
+    }
+
+    fun item(code: Int): Bitmap {
+        if (items.size > 600) items.clear()
+        return items.getOrPut(code) { Bitmap.createBitmap(ItemGen.icon(code), ItemGen.N, ItemGen.N, Bitmap.Config.ARGB_8888) }
     }
 
     fun site(progress: Int): Bitmap {

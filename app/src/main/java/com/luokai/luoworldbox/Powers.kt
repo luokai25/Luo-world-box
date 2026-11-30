@@ -9,7 +9,8 @@ enum class Tab(val title: String, val icon: String) {
     CREATURES("Animals, Creatures and Monsters", "🐑"),
     NATURE("Nature and Disasters", "🌪"),
     DESTRUCTION("Destruction and Chaos", "💣"),
-    OTHER("Other various powers", "✨")
+    OTHER("Other various powers", "✨"),
+    CIVIL("Civilization, Magic and Cultivation", "🏛")
 }
 
 /**
@@ -82,6 +83,15 @@ object Powers {
         add(Power("magnet", "Magnet", "🧲", Tab.OTHER, 30, true))
         add(Power("feast", "Feast", "🍄", Tab.OTHER, 200, true))
         add(Power("finger", "Divine Finger", "👆", Tab.OTHER, 200, false))
+
+        // ---- Civilization, magic and cultivation
+        add(Power("gift_tech", "Gift Knowledge", "📜", Tab.CIVIL, 0, false))
+        add(Power("era_leap", "Leap of Ages", "⏩", Tab.CIVIL, 0, false))
+        add(Power("divine_tool", "Divine Tool", "🔨", Tab.CIVIL, 350, true))
+        add(Power("awaken", "Awaken Chi", "🧘", Tab.CIVIL, 300, true))
+        add(Power("boost_realm", "Breakthrough", "🌟", Tab.CIVIL, 500, true))
+        add(Power("teach_spell", "Teach Spells", "📖", Tab.CIVIL, 350, true))
+        add(Power("spirit_vein", "Spirit Vein", "💠", Tab.CIVIL, 0, false))
     }
 
     fun forTab(t: Tab): List<Power> = ALL.filter { it.tab == t }

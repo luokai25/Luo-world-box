@@ -1,5 +1,10 @@
 package com.luokai.luoworldbox.core
 
+import com.luokai.luoworldbox.core.civ.Content
+import com.luokai.luoworldbox.core.civ.Items
+import com.luokai.luoworldbox.core.civ.knowsSpell
+import com.luokai.luoworldbox.core.civ.qiNeed
+
 import kotlin.math.max
 
 /** Text reports shown in the statistics window. */
@@ -118,8 +123,89 @@ object Report {
                     else -> "wandering"
                 })
             }
+            if (c.tool != 0) appendLine("Tool: ${Items.describe(c.tool)}")
+            if (c.weapon != 0) appendLine("Weapon: ${Items.describe(c.weapon)}")
+            if (c.armor != 0) appendLine("Armour: ${Items.describe(c.armor)}")
+            if (c.realm > 0) appendLine("Cultivation: ${Content.REALMS[c.realm.coerceIn(0, 10)].name}, stage ${c.stage}  (qi ${c.qi.toInt()}/${qiNeed(c.realm, c.stage).toInt()})")
+            if (c.element >= 0 && (c.maxMana > 0f || c.spells != 0L)) {
+                appendLine("Element: ${Content.ELEMENTS[c.element.coerceIn(0, 8)]}   Mana ${c.mana.toInt()}/${c.maxMana.toInt()}")
+                val known = Content.SPELLS.filter { c.knowsSpell(it) }
+                if (known.isNotEmpty()) appendLine("Spells: " + known.joinToString { it.name })
+            }
+            if (c.talent > 0.6f) appendLine("Talent: gifted (${(c.talent * 100).toInt()})")
+            if (c.sectId >= 0) appendLine("Sect: ${w.sects.firstOrNull { it.id == c.sectId }?.name ?: "-"}")
+            val top = c.skill.withIndex().filter { it.index in 1..12 && it.value >= 3f }.sortedByDescending { it.value }.take(3)
+            if (top.isNotEmpty()) appendLine("Skills: " + top.joinToString { "${Job.NAMES[it.index]} ${it.value.toInt()}" })
             if (c.infected >= 0f) appendLine("Infected!")
             if (c.burning > 0f) appendLine("On fire!")
         }
+    }
+
+    fun village(w: World, v: Village): String = buildString {
+        val k = w.kingdomById(v.kingdomId)
+        appendLine("${v.name}  (${Sp.all[v.speciesId].name}s)")
+        appendLine("Kingdom: ${k?.name ?: "none"}${if (v.sectId >= 0) "   Sect: " + (w.sects.firstOrNull { it.id == v.sectId }?.name ?: "") else ""}")
+        appendLine("Era: ${Content.ERAS[v.era].name}   Technologies ${v.techCount()}/${Content.TECHS.size}")
+        if (v.curTech >= 0) { val t = Content.TECHS[v.curTech]; appendLine("Researching: ${t.name} (${(v.research / t.cost * 100).toInt().coerceIn(0, 100)}%)") }
+        appendLine("Population ${v.pop} / housing ${v.capacity}")
+        appendLine("Food ${v.food.toInt()}  Wood ${v.wood}  Stone ${v.stone}  Metal ${v.metal}  Gold ${v.gold}")
+        appendLine("Workers: " + v.jobCount.withIndex().filter { it.index in 1..12 && it.value > 0 }.joinToString { "${Job.NAMES[it.index]} ${it.value}" })
+        val groups = v.buildings.groupBy { it.bt.name }.map { "${it.key}${if (it.value.size > 1) " x${it.value.size}" else ""}" }
+        appendLine("Buildings (${v.buildings.size}): " + groups.joinToString())
+        if (v.site >= 0 && v.siteType >= 0) appendLine("Under construction: ${Content.BUILDINGS[v.siteType].name}")
+        if (v.stock.isNotEmpty()) {
+            appendLine("Stores: ${v.stock.size} items; finest: " + v.stock.sortedByDescending { Items.power(it) }.take(3).joinToString { Items.name(it) })
+        }
+    }
+
+    fun civ(w: World): String {
+        if (w.villages.isEmpty()) return "No civilizations yet."
+        return buildString {
+            val topEra = w.villages.maxOf { it.era }
+            appendLine("Most advanced era in the world: ${Content.ERAS[topEra].name}")
+            appendLine("Technologies discovered at least once: ${w.discovered.count { it }}/${Content.TECHS.size}")
+            appendLine()
+            for (kd in w.kingdoms.sortedByDescending { kk -> w.villages.filter { it.kingdomId == kk.id }.maxOfOrNull { it.techCount() } ?: 0 }) {
+                val vs = w.villages.filter { it.kingdomId == kd.id }
+                if (vs.isEmpty()) continue
+                val era = vs.maxOf { it.era }
+                appendLine("${kd.name} (${Sp.all[kd.speciesId].name}s) — ${Content.ERAS[era].name}")
+                appendLine("  ${vs.size} villages, population ${kd.pop}, best village knows ${vs.maxOf { it.techCount() }} technologies")
+                val best = vs.maxByOrNull { it.techCount() }!!
+                appendLine("  ${best.buildings.size} buildings in ${best.name}, e.g. " + best.buildings.map { it.bt.name }.distinct().take(5).joinToString())
+                appendLine()
+            }
+        }
+    }
+
+    fun techTree(w: World): String {
+        val v = w.villages.maxByOrNull { it.techCount() } ?: return "No villages yet."
+        return buildString {
+            appendLine("Technology of ${v.name} (${v.techCount()}/${Content.TECHS.size})")
+            appendLine("✓ known   · not yet")
+            for ((i, era) in Content.ERAS.withIndex()) {
+                val list = Content.TECHS.filter { it.era == i }
+                appendLine()
+                appendLine("${era.name}  (${list.count { v.techs[it.index] }}/${list.size})")
+                appendLine("  " + list.joinToString("  ") { (if (v.techs[it.index]) "✓" else "·") + it.name })
+            }
+        }
+    }
+
+    fun cultivation(w: World): String = buildString {
+        val realms = IntArray(11)
+        var beasts = 0
+        for (c in w.creatures) if (c.alive && c.realm > 0) { realms[c.realm]++; if (c.sp.kind != Kind.SAPIENT) beasts++ }
+        appendLine("Cultivators by realm")
+        for (r in 1..10) if (realms[r] > 0) appendLine("  ${Content.REALMS[r].name}: ${realms[r]}")
+        appendLine("Spirit beasts: $beasts")
+        appendLine()
+        appendLine("Sects")
+        if (w.sects.isEmpty()) appendLine("  none yet — a Sect Hall needs the Sect Formation technology")
+        for (s in w.sects) appendLine("  ${s.name}: ${s.members} members, master ${s.masterName}")
+        appendLine()
+        appendLine("Strongest cultivators")
+        for (c in w.creatures.filter { it.alive && it.realm > 0 }.sortedByDescending { it.realm * 10 + it.stage }.take(8))
+            appendLine("  ${c.title}${if (c.name.isEmpty()) c.sp.name else c.name}: ${Content.REALMS[c.realm].name} ${c.stage}")
     }
 }

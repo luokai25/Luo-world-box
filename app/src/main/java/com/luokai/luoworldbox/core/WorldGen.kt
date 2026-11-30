@@ -28,12 +28,13 @@ class WorldConfig(
     var removeMountains: Boolean = false,
     var climate: Climate = Climate.TEMPERATE,
     var populate: Boolean = true,
-    var seaBias: Float = 0f
+    var seaBias: Float = 0f,
+    var skyIslands: Int = -1       // -1 = automatic from world size, 0 = none
 ) {
     fun copyConfig() = WorldConfig(
         sizeIndex, randomShapes, noiseMain, noiseDetails, noiseBonus, randomBiomes, mountainEdges,
         spawnVegetation, spawnResources, centerLake, centerLand, roundEdges, squareEdges, treeRing,
-        lowGround, highGround, removeMountains, climate, populate, seaBias
+        lowGround, highGround, removeMountains, climate, populate, seaBias, skyIslands
     )
 
     companion object {

@@ -14,6 +14,8 @@ object Tile {
     const val LAVA = 9
     const val WASTE = 10
     const val FIELD = 11
+    const val SPIRIT = 12     // luminous spirit grass on floating islands
+    const val CRYSTAL = 13    // qi crystal outcrops (impassable)
 
     private fun c(rgb: Int): Int = rgb or (0xFF shl 24)
 
@@ -29,7 +31,9 @@ object Tile {
         c(0xF0F4F8), // snow
         c(0xE8480C), // lava
         c(0x4A4038), // wasteland (burnt)
-        c(0xC9B24A)  // farm field
+        c(0xC9B24A), // farm field
+        c(0x4AD8B0), // spirit grass
+        c(0x9A7AF0)  // qi crystal
     )
 
     fun isWater(t: Int) = t == DEEP || t == SHALLOW

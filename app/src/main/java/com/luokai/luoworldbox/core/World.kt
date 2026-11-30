@@ -1,5 +1,6 @@
 package com.luokai.luoworldbox.core
 
+import com.luokai.luoworldbox.core.civ.*
 import java.io.Serializable
 import java.util.Random
 import kotlin.math.abs
@@ -42,6 +43,16 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     val zones = ArrayList<Zone>()
     val wars = HashSet<Long>()
     val laws = Laws()
+    val sects = ArrayList<Sect>()
+    val islands = ArrayList<SkyIsland>()
+    var skyId: ShortArray? = null
+    val discovered = BooleanArray(com.luokai.luoworldbox.core.civ.Content.TECHS.size)
+    val eraFirst = BooleanArray(12)
+    var qi: FloatArray = FloatArray(0)
+    var qiMax: FloatArray = FloatArray(0)
+    var qiW: Int = 0
+    var nextSectId: Int = 1
+    var beastsAwakened: Int = 0
     val history = ArrayList<String>()
     val popHistory = ArrayList<Int>()
     private var lastAge = -1
@@ -49,7 +60,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     @Transient private var toastList: ArrayList<String>? = null
     @Transient private var soundList: ArrayList<String>? = null
     private val burning = ArrayList<Int>()
-    private val rnd = Random(seed xor 0x5DEECE66DL)
+    val rnd = Random(seed xor 0x5DEECE66DL)
 
     var time = 0.0
     var totalDeaths = 0
@@ -57,7 +68,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private var nextVillageId = 1
     private var nextKingdomId = 1
     private var accSlow = 0f
-    @Transient private var night = false
+    @Transient var night = false
     private val maxSapients: Int get() = (w * h / 200).coerceIn(900, 4500)
     private val maxAnimals: Int get() = (w * h / 250).coerceIn(1000, 4000)
     private val maxMonsters: Int get() = 300
@@ -96,7 +107,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
     // ---------------------------------------------------------------- dirty tracking
     fun markAllDirty() { dirtyMin = 0; dirtyMax = h - 1 }
-    private fun dirtyRow(y: Int) {
+    fun dirtyRow(y: Int) {
         if (dirtyMax < dirtyMin) { dirtyMin = y; dirtyMax = y } else {
             if (y < dirtyMin) dirtyMin = y
             if (y > dirtyMax) dirtyMax = y
@@ -251,9 +262,9 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (popHistory.size > 400) popHistory.removeAt(0)
         }
         accSlow += dt
-        if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce() }
+        if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
         accKingdom += dt
-        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy() }
+        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects() }
         val f = fxs()
         var k = 0
         while (k < f.size) {
@@ -287,18 +298,20 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (sp.kind == Kind.SAPIENT) c.name = Names.make(rnd)
         c.hunger = 0.7f + rnd.nextFloat() * 0.3f
         c.breedCd = 5f + rnd.nextFloat() * 10f
+        civInitCreature(c)
         creatures.add(c)
         return c
     }
 
-    private fun canEnter(c: Creature, x: Float, y: Float): Boolean {
+    fun canEnter(c: Creature, x: Float, y: Float): Boolean {
         if (x < 0f || y < 0f || x >= w - 0.01f || y >= h - 0.01f) return false
+        if (c.flies) return true
         val t = tiles[y.toInt() * w + x.toInt()].toInt()
         val sp = c.sp
-        if (sp.flies) return true
         return when (t) {
             Tile.DEEP -> sp.swims
             Tile.MOUNTAIN -> sp.climbs
+            Tile.CRYSTAL -> false
             Tile.LAVA -> false
             else -> true
         }
@@ -315,7 +328,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
     fun damage(c: Creature, amt: Float, by: Creature?) {
         if (!c.alive) return
-        c.hp -= amt
+        var a = amt
+        if (c.armor != 0) { val d = Items.defense(c.armor); a *= 1f - min(0.7f, d / (d + 30f)) }
+        if (c.shield > 0f) { val ab = min(c.shield, a); c.shield -= ab; a -= ab }
+        c.hp -= a
         if (by != null && c.hp > 0f) {
             val k = c.sp.kind
             if (k == Kind.SAPIENT || k == Kind.CARNIVORE || k == Kind.MONSTER) {
@@ -330,7 +346,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (by != null) {
                 by.kills++
                 by.hunger = min(1f, by.hunger + 0.6f)
-                if (by.sp.kind == Kind.SAPIENT && c.sp.kind == Kind.HERBIVORE) by.carry = 4
+                if (by.sp.kind == Kind.SAPIENT && c.sp.kind == Kind.HERBIVORE) { by.carry = 4; by.carryN = 1 }
+                by.skill[Job.SOLDIER] = min(300f, by.skill[Job.SOLDIER] + 0.5f)
             }
         }
     }
@@ -357,7 +374,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
             // ageing
             if (laws.aging && sp.kind != Kind.MONSTER || (laws.aging && sp === Sp.DRAGON)) c.age += dt / YEAR_SEC
-            if (!laws.immortal && c.age > sp.maxAge * c.lifeFactor) { kill(c); continue }
+            if (!laws.immortal && c.age > sp.maxAge * c.lifeFactor * Content.REALMS[c.realm.coerceIn(0, 10)].lifeMul) { kill(c); continue }
 
             // hunger
             if (laws.hunger && sp !== Sp.ZOMBIE) {
@@ -367,11 +384,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (sp === Sp.ZOMBIE) { damage(c, 0.4f * dt, null); if (!c.alive) continue }
 
             // terrain hazards
-            if (!sp.flies) {
+            if (!c.flies) {
                 if (t == Tile.DEEP && !sp.swims) { damage(c, 25f * dt, null); if (!c.alive) continue }
                 if (t == Tile.LAVA) { damage(c, 200f * dt, null); if (!c.alive) continue }
             }
-            if (fire[ti].toInt() != 0 && !sp.flies) c.burning = 6f
+            if (fire[ti].toInt() != 0 && !c.flies) c.burning = 6f
             if (c.burning > 0f) {
                 c.burning -= dt
                 if (t == Tile.SHALLOW || t == Tile.DEEP) c.burning = 0f
@@ -396,6 +413,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (c.mad > 0f) c.mad -= dt
             if (c.atkCd > 0f) c.atkCd -= dt
             if (c.breedCd > 0f) c.breedCd -= dt
+            manaTick(c, dt)
 
             if (c.inside) { updateInside(c, dt); continue }
             if (sp.kind == Kind.SAPIENT) workStep(c, dt)
@@ -411,7 +429,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         // newborn / spawned creatures were appended during the loop; nothing else to do
     }
 
-    private fun isEnemy(a: Creature, b: Creature): Boolean {
+    fun isEnemy(a: Creature, b: Creature): Boolean {
         val ka = a.sp.kind
         val kb = b.sp.kind
         if (a.mad > 0f) return true
@@ -488,13 +506,13 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         wander(c, 6f)
     }
 
-    private fun wander(c: Creature, radius: Float) {
+    fun wander(c: Creature, radius: Float) {
         val ang = rnd.nextFloat() * 6.2831855f
         val d = 2f + rnd.nextFloat() * radius
         setTarget(c, c.x + cos(ang) * d, c.y + sin(ang) * d)
     }
 
-    private fun setTarget(c: Creature, x: Float, y: Float) {
+    fun setTarget(c: Creature, x: Float, y: Float) {
         c.tx = x.coerceIn(0.5f, w - 1.5f)
         c.ty = y.coerceIn(0.5f, h - 1.5f)
         c.hasTarget = true
@@ -569,7 +587,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     // ---------------------------------------------------------------- daily life of villagers
-    private fun wanderAround(c: Creature, cx: Float, cy: Float, r: Float) {
+    fun wanderAround(c: Creature, cx: Float, cy: Float, r: Float) {
         val ang = rnd.nextFloat() * 6.2831855f
         val d = rnd.nextFloat() * r
         setTarget(c, cx + cos(ang) * d, cy + sin(ang) * d)
@@ -578,15 +596,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private fun pickHome(v: Village, c: Creature): Int =
         if (v.houses.isEmpty()) -1 else v.houses[(c.id * 7 + 3) % v.houses.size]
 
-    private fun pickJob(c: Creature, v: Village): Int {
-        if (v.site >= 0 && c.id % 3 == 0) return if (v.wood >= 1) Job.BUILD else Job.WOOD
-        return when (c.id % 8) {
-            0, 1, 2 -> if (v.fields.isNotEmpty()) Job.FARM else Job.WOOD
-            3, 4, 7 -> Job.WOOD
-            5 -> Job.MINE
-            else -> Job.HUNT
-        }
-    }
+    private fun pickJob(c: Creature, v: Village): Int = civPickJob(c, v)
 
     private fun findTile(v: Village, radius: Float, tries: Int, pred: (Int) -> Boolean): Int {
         for (k in 0 until tries) {
@@ -601,64 +611,17 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         return -1
     }
 
-    private fun startJob(c: Creature, v: Village, job: Int): Boolean {
-        var tile = -1
-        when (job) {
-            Job.WOOD -> {
-                tile = findTile(v, 18f, 14) { tiles[it].toInt() == Tile.FOREST && fire[it].toInt() == 0 }
-                if (tile < 0) tile = findTile(v, 34f, 22) { tiles[it].toInt() == Tile.FOREST && fire[it].toInt() == 0 }
-            }
-            Job.FARM -> if (v.fields.isNotEmpty()) tile = v.fields[rnd.nextInt(v.fields.size)]
-            Job.MINE -> tile = findTile(v, 40f, 30) {
-                val t = tiles[it].toInt()
-                (t == Tile.HILLS || t == Tile.MOUNTAIN) && (ore[it].toInt() != 0 || rnd.nextFloat() < 0.25f)
-            }
-            Job.BUILD -> tile = v.site
-            Job.HUNT -> {
-                val prey = nearest(c.x, c.y, 16f, c) { it.sp.kind == Kind.HERBIVORE && it.sp !== Sp.DOG }
-                if (prey != null) { c.chase = prey; c.job = Job.HUNT; return true }
-                return false
-            }
-        }
-        if (tile < 0) return false
-        var sx = tile % w
-        var sy = tile / w
-        if (job == Job.MINE && tiles[tile].toInt() == Tile.MOUNTAIN && !c.sp.climbs) {
-            // stand next to the rock face
-            var found = false
-            for (k in 0 until 4) {
-                val nx = sx + (if (k == 0) 1 else if (k == 1) -1 else 0)
-                val ny = sy + (if (k == 2) 1 else if (k == 3) -1 else 0)
-                if (!inBounds(nx, ny)) continue
-                val nt = tiles[ny * w + nx].toInt()
-                if (nt != Tile.MOUNTAIN && nt != Tile.DEEP && nt != Tile.LAVA) { sx = nx; sy = ny; found = true; break }
-            }
-            if (!found) return false
-        }
-        c.job = job
-        c.workTile = tile
-        c.act = Act.GOTO_WORK
-        setTarget(c, sx + 0.5f, sy + 0.95f)
-        return true
-    }
+    private fun startJob(c: Creature, v: Village, job: Int): Boolean = civStartJob(c, v, job)
 
-    private fun workTime(c: Creature, v: Village): Float {
-        val base = when (c.job) {
-            Job.WOOD -> 3.5f
-            Job.FARM -> 4.0f
-            Job.MINE -> 4.5f
-            else -> 3.2f
-        }
-        return base * (1f - 0.07f * v.tech) * (0.85f + rnd.nextFloat() * 0.3f)
-    }
+    private fun workTime(c: Creature, v: Village): Float = civWorkTime(c, v)
 
-    private fun goHome(c: Creature, v: Village): Boolean {
+    fun goHome(c: Creature, v: Village): Boolean {
         if (c.homeIdx < 0 || bld[c.homeIdx] != v.id + 1) c.homeIdx = pickHome(v, c)
         val hi = c.homeIdx
         if (hi < 0) return false
         c.act = Act.RETURN
         c.chase = null
-        setTarget(c, hi % w + 0.5f, hi / w + 0.95f)
+        val dd = civDoor(v, hi); setTarget(c, dd[0], dd[1])
         return true
     }
 
@@ -688,29 +651,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         }
     }
 
-    private fun finishWork(c: Creature, v: Village) {
-        val t = c.workTile
-        when (c.job) {
-            Job.WOOD -> if (t >= 0 && tiles[t].toInt() == Tile.FOREST) {
-                if (rnd.nextFloat() < 0.75f) setTile(t, Tile.GRASS)
-                c.carry = 1
-            }
-            Job.FARM -> if (t >= 0 && tiles[t].toInt() == Tile.FIELD) c.carry = 2
-            Job.MINE -> if (t >= 0) {
-                c.carry = 3
-                if (ore[t].toInt() != 0) { ore[t] = 0; dirtyRow(t / w); v.ore += 1 }
-            }
-            Job.BUILD -> if (v.site >= 0 && v.wood >= 1) {
-                v.wood--
-                v.siteProgress++
-                if (v.siteProgress >= 6) completeHouse(v)
-            }
-        }
-        c.act = Act.IDLE
-        c.workTile = -1
-        c.think = 0.1f
-        if (c.carry != 0) goHome(c, v)
-    }
+    private fun finishWork(c: Creature, v: Village) { civFinishWork(c, v) }
 
     private fun completeHouse(v: Village) {
         val s = v.site
@@ -723,16 +664,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     private fun enterHouse(c: Creature, v: Village) {
-        when (c.carry) {
-            1 -> v.wood++
-            2 -> v.food += 5f
-            3 -> { v.ore++; v.tech = min(5, v.ore / 8) }
-            4 -> v.food += 6f
-        }
-        c.carry = 0
+        civDeposit(c, v)
         if (c.hunger < 0.8f && v.food >= 1f) { v.food -= 1f; c.hunger = min(1f, c.hunger + 0.7f) }
         val hi = c.homeIdx
-        if (hi >= 0) { c.x = hi % w + 0.5f; c.y = hi / w + 0.6f }
+        if (hi >= 0) { val d = civDoor(v, hi); c.x = d[0]; c.y = d[1] - 0.35f }
         c.inside = true
         c.hasTarget = false
         c.chase = null
@@ -777,7 +712,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (mate == null) return
         if (sp.kind == Kind.SAPIENT) {
             val v = villageById(c.villageId) ?: return
-            if (v.pop >= v.houses.size * 4 + 2) return
+            if (v.pop >= v.capacity + 2) return
         }
         val chance = 0.5f * ageFx.birth
         c.breedCd = (if (sp.kind == Kind.SAPIENT) 22f else 32f) / ageFx.birth
@@ -786,16 +721,38 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         b.villageId = c.villageId
         b.kingdomId = c.kingdomId
         b.hunger = 0.9f
+        b.talent = ((c.talent + mate.talent) / 2f + (rnd.nextFloat() - 0.5f) * 0.3f).coerceIn(0f, 1f)
+        b.element = if (rnd.nextBoolean()) c.element else mate.element
     }
 
     private fun combat(c: Creature) {
         val t = c.chase ?: return
         if (!t.alive) { c.chase = null; return }
         val dx = t.x - c.x; val dy = t.y - c.y
-        if (dx * dx + dy * dy < 1.5f * 1.5f && c.atkCd <= 0f) {
+        val d2 = dx * dx + dy * dy
+        if (c.frozen > 0f) return
+        if (c.spells != 0L && c.castCd <= 0f && d2 < 11f * 11f && civCombatCast(c, t)) { c.atkCd = 0.6f; return }
+        val wk = Items.kindOf(c.weapon)
+        val ranged = c.weapon != 0 && wk.cls == 'R'
+        val reach = if (ranged) 7f else 1.5f
+        if (d2 < reach * reach && c.atkCd <= 0f) {
             val sp = c.sp
-            val dmg = sp.dmg * (0.7f + rnd.nextFloat() * 0.6f)
-            c.atkCd = 0.8f
+            var dmg = sp.dmg * (0.7f + rnd.nextFloat() * 0.6f) * c.powerMul
+            if (c.weapon != 0) dmg += Items.damage(c.weapon) * (0.8f + rnd.nextFloat() * 0.4f) * (1f + c.skill[Job.SOLDIER] / 200f)
+            c.atkCd = if (ranged) 1.1f else 0.8f
+            if (ranged) {
+                val col = when (wk.shape) { "bow", "crossbow", "sling" -> 0xFFC8A060.toInt(); "gun", "rifle" -> 0xFFFFE070.toInt(); else -> if (wk.id.startsWith("plasma")) 0xFFE070FF.toInt() else 0xFFFF5050.toInt() }
+                val f = Fx(Fx.BOLT, c.x, c.y - 0.5f, 0.18f, 0.3f, col)
+                f.x2 = t.x; f.y2 = t.y - 0.3f; f.element = -2
+                fxs().add(f)
+                if (wk.shape == "gun" || wk.shape == "rifle") sound("pop")
+            }
+            val el = Items.elementOf(c.weapon)
+            if (el >= 0 && rnd.nextFloat() < 0.4f) {
+                dmg *= 1.25f
+                if (el == 0) { t.burning = 4f; ignite(t.y.toInt().coerceIn(0, h - 1) * w + t.x.toInt().coerceIn(0, w - 1)) }
+                if (el == 5) t.frozen = max(t.frozen, 1f)
+            }
             if (sp === Sp.ZOMBIE && t.sp.kind != Kind.MONSTER && t.infected < 0f && rnd.nextFloat() < 0.7f) t.infected = 10f
             if (sp === Sp.DRAGON) {
                 val tx = t.x.toInt(); val ty = t.y.toInt()
@@ -807,6 +764,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     private fun move(c: Creature, dt: Float) {
+        if (c.frozen > 0f) return
         val ch = c.chase
         val tx: Float
         val ty: Float
@@ -815,8 +773,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val dy = ty - c.y
         val d = sqrt(dx * dx + dy * dy)
         if (d < 0.3f) { c.hasTarget = false; return }
+        if (ch != null && ch.alive && c.weapon != 0 && Items.kindOf(c.weapon).cls == 'R' && d < 5.5f) return
+        if (c.spells != 0L && ch != null && ch.alive && d < 6f && c.mana > 8f) return
         val t = tiles[c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)].toInt()
-        var sp = c.sp.speed * terrainSlow(t)
+        var sp = c.sp.speed * terrainSlow(t) * (1f + 0.06f * c.realm)
+        if (c.flies) sp = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f
         if (c.fleeing || c.burning > 0f) sp *= 1.4f
         if (abs(dx) > 0.02f) c.faceRight = dx > 0f
         val step = min(sp * dt, d)
@@ -872,8 +833,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         log("New village ${v.name} has been founded")
         founder.villageId = v.id; founder.kingdomId = kd.id
         mate.villageId = v.id; mate.kingdomId = kd.id
-        // first house
-        buildHouse(v, 0f)
+        civInit(v)
+        Content.buildingById["lean_to"]?.let { bt -> val sp = civFindSpot(v, bt); if (sp >= 0) civPlaceNow(v, bt, sp) }
     }
 
     private fun findHouseSpot(v: Village, spread: Float): Int {
@@ -908,17 +869,16 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     fun removeBuilding(i: Int) {
         val b = bld[i]
         if (b > 0) {
-            bld[i] = 0
-            villageById(b - 1)?.houses?.remove(i)
-            for (c in creatures) if (c.homeIdx == i) {
-                c.homeIdx = -1
-                if (c.inside) { c.inside = false; c.act = Act.IDLE; c.sleeping = false }
+            val v = villageById(b - 1)
+            if (v != null) {
+                val bd = buildingOf(v, i)
+                if (bd != null) { civDemolish(v, bd); return }
             }
+            bld[i] = 0
         }
     }
 
     private fun stepVillages(dt: Float) {
-        // residents per village
         for (v in villages) v.pop = 0
         for (c in creatures) {
             if (!c.alive || c.villageId < 0) continue
@@ -928,10 +888,12 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         while (vit.hasNext()) {
             val v = vit.next()
             v.fields.removeAll { tiles[it].toInt() != Tile.FIELD }
-            v.food = min(v.food + (v.houses.size * 0.9f + v.fields.size * 0.6f) * dt * age.growth, 40f + v.houses.size * 10f)
-            v.buildCd -= dt
+            civVillageTick(v, dt)
+            // foraging early on, farms later
+            val forage = if (v.knows("agriculture")) 0.12f else 0.35f
+            v.food = min(v.food + (forage * v.pop + v.fields.size * 0.6f) * dt * age.growth, 60f + v.capacity * 4f)
             v.fieldCd -= dt
-            if (v.pop >= 4 && v.fieldCd <= 0f && v.fields.size < v.houses.size * 3 / 2 + 1) {
+            if (v.pop >= 4 && v.knows("agriculture") && v.fieldCd <= 0f && v.fields.size < v.pop / 3 + 2) {
                 v.fieldCd = 5f
                 repeat(8) {
                     val ang = rnd.nextFloat() * 6.2831855f
@@ -949,15 +911,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 }
             }
             if (v.site >= 0 && (Tile.isWater(tiles[v.site].toInt()) || tiles[v.site].toInt() == Tile.LAVA || bld[v.site] != 0)) {
-                v.site = -1; v.siteProgress = 0
-            }
-            if (v.site < 0 && v.pop > v.houses.size * 3 - 1 && v.buildCd <= 0f && v.houses.size < 80) {
-                val si = findHouseSpot(v, v.houses.size * 0.4f)
-                if (si >= 0) { v.site = si; v.siteProgress = 0; v.buildCd = 4f } else v.buildCd = 3f
+                v.site = -1; v.siteType = -1; v.siteProgress = 0
             }
             if (v.pop == 0) v.emptyTime += dt else v.emptyTime = 0f
             if (v.emptyTime > 40f) {
-                for (hi in ArrayList(v.houses)) bld[hi] = 0
+                for (b in ArrayList(v.buildings)) civDemolish(v, b)
                 vit.remove()
             }
         }
@@ -1168,6 +1126,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                         setTile(i, Tile.DEEP)
                     }
                 }
+                Zone.TRIBULATION -> tribulationTick(z, dt)
                 Zone.METEOR -> if (z.life <= 0f) {
                     explode(z.x, z.y, 7f, 0.5f, true, 300f)
                 }
@@ -1387,7 +1346,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             }
             // ---- life
             "bless" -> forEachNear(x, y, r + 1.5f) {
-                it.hp = it.sp.hp; it.hunger = 1f; it.burning = 0f; it.infected = -1f; it.mad = 0f
+                it.hp = it.maxHp; it.hunger = 1f; it.burning = 0f; it.infected = -1f; it.mad = 0f
             }.also { fxs().add(Fx(Fx.RING, x, y, 0.9f, r + 1.5f)); sound("bless") }
             "curse" -> { forEachNear(x, y, r + 1.5f) { damage(it, it.sp.hp * 0.5f, null); it.mad = 10f }; fxs().add(Fx(Fx.CURSE, x, y, 1.0f, r + 1.5f)) }
             "friendship" -> {
@@ -1454,6 +1413,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             }
             "blackhole" -> zones.add(Zone(Zone.BLACKHOLE, x, y, 2f, 8f))
             // ---- other
+            "gift_tech", "era_leap", "divine_tool", "awaken", "spirit_vein", "teach_spell", "boost_realm" -> civPower(id, x, y, r)
             "magnet" -> forEachNear(x, y, r + 5f) {
                 val dx = x - it.x; val dy = y - it.y
                 val d = sqrt(dx * dx + dy * dy)

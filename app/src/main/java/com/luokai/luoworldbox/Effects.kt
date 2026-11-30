@@ -11,6 +11,7 @@ import com.luokai.luoworldbox.core.Job
 import com.luokai.luoworldbox.core.Tile
 import com.luokai.luoworldbox.core.World
 import com.luokai.luoworldbox.core.Zone
+import com.luokai.luoworldbox.core.civ.Content
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -132,6 +133,7 @@ class Effects(private val dp: Float) {
         flash = max(0f, flash - d * 2.4f)
         ps.update(d)
         for (f in w.fxs()) if (!f.emitted) { f.emitted = true; if (vis(f.x, f.y, 40f)) onFx(f) }
+        for (f in w.fxs()) if (f.type == Fx.BOLT) boltTick(f)
         for (z in w.zones) zoneTick(w, z, d)
         fireTick(w, d)
         workTick(w)
@@ -189,6 +191,7 @@ class Effects(private val dp: Float) {
                         0xFF6A5A48.toInt(), 0xFF4A3A2C.toInt(), 2, g = 18f)
                 }
             }
+            Fx.BURST -> elementBurst(f.x, f.y, f.r, f.element, f.color)
             Fx.CURSE -> {
                 for (i in 0 until 34) {
                     val a = rf() * 6.283f; val rr = f.r * (0.3f + rf() * 0.7f)
@@ -196,6 +199,52 @@ class Effects(private val dp: Float) {
                         0xDD8A3AE0.toInt(), 0x00381870, 0, dr = 0.4f)
                 }
             }
+        }
+    }
+
+    private fun boltTick(f: Fx) {
+        if (!vis(f.x, f.y, 30f) && !vis(f.x2, f.y2, 30f)) return
+        val p = (f.t / f.life).coerceIn(0f, 1f)
+        val x = f.x + (f.x2 - f.x) * p
+        val y = f.y + (f.y2 - f.y) * p
+        val col = f.color or (0xFF shl 24)
+        val small = f.element == -2
+        repeat(if (small) 1 else 3) {
+            ps.emit(x + rs() * 0.15f, y + rs() * 0.15f, 0.6f, rs() * 0.4f, rs() * 0.4f, rs() * 0.6f, 0.25f + rf() * 0.2f, if (small) 0.05f else 0.14f, col, argb(0, f.color), 1)
+        }
+        if (!f.landed && p >= 0.85f) {
+            f.landed = true
+            if (f.element >= 0) elementBurst(f.x2, f.y2, f.r * 2f, f.element, f.color)
+            else repeat(5) { ps.emit(f.x2, f.y2, 0.3f, rs() * 2f, rs(), 1f + rf() * 2f, 0.3f, 0.05f, 0xFFFFE8A0.toInt(), 0x00FF6020, 3, g = 8f) }
+        }
+    }
+
+    /** one burst design per element: flames, droplets, debris, wind streaks, sparks, ice shards, light, shadow, leaves */
+    private fun elementBurst(x: Float, y: Float, r: Float, el: Int, color: Int) {
+        if (!vis(x, y, 20f)) return
+        val base = color or (0xFF shl 24)
+        ps.emit(x, y, 0.4f, 0f, 0f, 0f, 0.3f, max(0.3f, r * 0.2f), lerpC(base, 0xFFFFFFFF.toInt(), 0.6f), argb(0, color), 1, gr = r * 0.9f)
+        val n = (10 + r * 5f).toInt().coerceAtMost(55)
+        when (el) {
+            0 -> repeat(n) { val a = rf() * 6.283f; val sp = rf() * r * 1.4f
+                ps.emit(x + cos(a) * 0.2f, y + sin(a) * 0.2f, 0.2f, cos(a) * sp, sin(a) * sp * 0.6f, 1.5f + rf() * 3f, 0.5f + rf() * 0.5f, 0.12f + rf() * 0.1f, 0xFFFFC858.toInt(), 0x00D82010, 1, gr = -0.1f) }
+            1 -> repeat(n) { val a = rf() * 6.283f; val sp = 1f + rf() * r * 1.2f
+                ps.emit(x, y, 0.3f, cos(a) * sp, sin(a) * sp * 0.6f, 3f + rf() * 4f, 0.6f + rf() * 0.4f, 0.07f, 0xFFA8D8FF.toInt(), 0x003A8AF0, 1, g = 14f) }
+            2 -> repeat(n) { val a = rf() * 6.283f; val sp = 1f + rf() * r
+                ps.emit(x, y, 0.3f, cos(a) * sp, sin(a) * sp * 0.6f, 4f + rf() * 5f, 0.8f + rf() * 0.5f, 0.08f + rf() * 0.06f, 0xFF8A7050.toInt(), 0xFF4A3A28.toInt(), 2, g = 20f) }
+            3 -> repeat(n) { val a = rf() * 6.283f; val sp = 4f + rf() * r * 2f
+                ps.emit(x, y, 0.3f, cos(a) * sp, sin(a) * sp * 0.6f, rs() * 1.5f, 0.4f + rf() * 0.3f, 0.06f, 0xFFE8FFF0.toInt(), 0x00B8E8D8, 3, dr = 1.5f) }
+            4 -> repeat(n) { val a = rf() * 6.283f; val sp = 6f + rf() * r * 3f
+                ps.emit(x, y, 0.3f, cos(a) * sp, sin(a) * sp * 0.6f, rs() * 2f, 0.25f + rf() * 0.25f, 0.06f, 0xFFFFF4A0.toInt(), 0x00F0C020, 3, dr = 2f) }
+            5 -> repeat(n) { val a = rf() * 6.283f; val sp = 1f + rf() * r
+                ps.emit(x, y, 0.3f, cos(a) * sp, sin(a) * sp * 0.6f, 2f + rf() * 4f, 0.8f + rf() * 0.4f, 0.07f + rf() * 0.05f, 0xFFC8F0FF.toInt(), 0x006AB8F0, 2, g = 10f) }
+            6 -> repeat(n) { val a = rf() * 6.283f; val sp = rf() * r
+                ps.emit(x + cos(a) * sp * 0.4f, y + sin(a) * sp * 0.3f, 0f, 0f, 0f, 1.5f + rf() * 2.5f, 0.8f + rf() * 0.6f, 0.1f, 0xFFFFF0A8.toInt(), 0x00FFC040, 1) }
+            7 -> repeat(n) { val a = rf() * 6.283f; val sp = rf() * r
+                ps.emit(x + cos(a) * sp * 0.4f, y + sin(a) * sp * 0.3f, 0.2f, -sin(a) * 0.8f, cos(a) * 0.5f, 1f + rf() * 2f, 0.9f + rf() * 0.6f, 0.15f, 0xDD8A3AE0.toInt(), 0x00201038, 0, gr = 0.3f) }
+            8 -> repeat(n) { val a = rf() * 6.283f; val sp = 1f + rf() * r
+                ps.emit(x, y, 0.4f, cos(a) * sp, sin(a) * sp * 0.6f, 2f + rf() * 3f, 0.9f + rf() * 0.5f, 0.07f, 0xFF7ADC5A.toInt(), 0xFF2A6A1E.toInt(), 2, g = 6f, dr = 0.6f) }
+            else -> repeat(n) { val a = rf() * 6.283f; ps.emit(x, y, 0.3f, cos(a) * r, sin(a) * r * 0.6f, 1f, 0.6f, 0.08f, base, argb(0, color), 1) }
         }
     }
 
@@ -306,6 +355,13 @@ class Effects(private val dp: Float) {
                 val c = if (rf() < 0.5f) 0xFF90E860.toInt() else 0xFFFFE070.toInt()
                 ps.emit(p[0], p[1], 0f, rs() * 0.3f, 0f, 1.4f + rf() * 1.4f, 1f, 0.09f, c, argb(0, c), 1)
             }
+            "awaken", "boost_realm", "teach_spell", "divine_tool" -> repeat(4 + r) {
+                val p = inDisc()
+                val c = when (id) { "awaken" -> 0xFF7AF0C8.toInt(); "boost_realm" -> 0xFFFFE070.toInt(); "teach_spell" -> 0xFFC888FF.toInt(); else -> 0xFFFFD86A.toInt() }
+                ps.emit(p[0], p[1], 0f, rs() * 0.3f, 0f, 1.6f + rf() * 1.6f, 1f + rf() * 0.5f, 0.1f, c, argb(0, c), 1)
+            }
+            "spirit_vein" -> { for (i in 0 until 40) { val a = rf() * 6.283f; val d = rf() * 5f
+                ps.emit(x + cos(a) * d, y + sin(a) * d * 0.6f, 0f, 0f, 0f, 2f + rf() * 4f, 1.5f, 0.1f, 0xFF7AF0C8.toInt(), 0x003A8AF0, 1) } }
             "finger" -> {
                 for (i in 0 until 16) ps.emit(x + rs() * 0.15f, y, 0f + i * 0.5f, 0f, 0f, 0f, 0.35f, 0.14f, 0xFFFFF8D0.toInt(), 0x00FFE070, 1)
                 repeat(6) { ps.emit(x, y, 0.2f, rs() * 2f, rs(), 2f + rf() * 3f, 0.6f, 0.06f, 0xFFFFE890.toInt(), 0x00FFB030, 3, g = 10f) }
@@ -380,6 +436,14 @@ class Effects(private val dp: Float) {
                     0x663A322E, 0x00201C1A, 0, dr = 0.3f, gr = 0.45f)
                 if (rf() < 0.1f) ps.emit(z.x, z.y, 0.5f, rs() * 5f, rs() * 3f, 8f + rf() * 6f, 1.6f, 0.16f, 0xFFFFA030.toInt(), 0x00C02008, 1, g = 14f)
             }
+            Zone.TRIBULATION -> {
+                repeat(4) {
+                    val a = rf() * 6.283f; val dd = 3f + rf() * 4f
+                    val sp = dd * 2.2f
+                    ps.emit(z.x + cos(a) * dd, z.y + sin(a) * dd * 0.6f, 0.2f, -cos(a) * sp, -sin(a) * sp * 0.6f, 0.5f, 0.5f, 0.07f, 0xFFD8B0FF.toInt(), 0x00F8F0FF, 1)
+                }
+                if (rf() < 0.2f) ps.emit(z.x + rs() * 2f, z.y - 7f + rs(), 6f, rs() * 2f, rs(), -9f, 0.6f, 0.05f, 0xFFF0E0FF.toInt(), 0x008060F0, 3)
+            }
             Zone.METEOR -> {
                 val fall = (z.life / 0.9f).coerceIn(0f, 1f)
                 val hx = z.x + fall * 6f
@@ -426,6 +490,10 @@ class Effects(private val dp: Float) {
     private fun workTick(w: World) {
         if (s < 6f) return
         for (c in w.creatures) {
+            if (c.alive && !c.inside && c.realm >= 2 && rf() < 0.03f && vis(c.x, c.y, 2f)) {
+                val col = 0xFF000000.toInt() or Content.REALMS[c.realm.coerceIn(0, 10)].color
+                ps.emit(c.x + rs() * 0.4f, c.y, 0.3f, rs() * 0.2f, 0f, 1f + rf() * 1.2f, 0.9f, 0.06f, col, argb(0, col), 1)
+            }
             if (!c.alive || c.inside || c.act != Act.WORK || !vis(c.x, c.y, 2f)) continue
             if (sin(w.time * 10.0 + c.id) < 0.9 || rf() > 0.35f) continue
             val t = c.workTile
@@ -562,6 +630,17 @@ class Effects(private val dp: Float) {
                     canvas.drawCircle(cx, cy, f.r * s * (0.3f + p * 1.0f), line)
                 }
                 Fx.LIGHTNING -> drawBolt(canvas, f, ox, oy, p)
+                Fx.BOLT -> {
+                    val bx = ox + (f.x + (f.x2 - f.x) * p) * s
+                    val by = oy + (f.y + (f.y2 - f.y) * p) * s
+                    val small = f.element == -2
+                    add.color = argb(110, f.color); canvas.drawCircle(bx, by, (if (small) 0.25f else 0.7f) * s + 5f * dp, add)
+                    add.color = argb(255, 0xFFFFFF); canvas.drawCircle(bx, by, (if (small) 0.08f else 0.22f) * s + 2f * dp, add)
+                }
+                Fx.BURST -> {
+                    line.color = argb(((1f - p) * 210).toInt(), f.color); line.strokeWidth = 2.5f * dp
+                    canvas.drawCircle(cx, cy, f.r * s * (0.2f + p * 0.9f), line)
+                }
             }
         }
         // zones
@@ -571,6 +650,15 @@ class Effects(private val dp: Float) {
             val rr = z.r * s
             if (cx + rr * 3 < 0 || cx - rr * 3 > vw || cy + rr * 4 < 0 || cy - rr * 6 > vh) continue
             when (z.type) {
+                Zone.TRIBULATION -> {
+                    val pulse = 0.6f + 0.4f * sin(clock * 7f)
+                    fill.color = 0x55100820; canvas.drawCircle(cx, cy, rr * 1.4f, fill)
+                    drawCloud(canvas, cx, cy - rr * 1.15f, rr * 1.9f, 0x1E1830, 248)
+                    drawCloud(canvas, cx + rr * 0.3f, cy - rr * 1.4f, rr * 1.2f, 0x3A2A5A, 235)
+                    addLine.color = argb((130 * pulse).toInt(), 0xB890FF); addLine.strokeWidth = 5f * dp
+                    canvas.drawCircle(cx, cy, rr * 0.45f * (0.8f + 0.2f * pulse), addLine)
+                    add.color = argb((50 * pulse).toInt(), 0xC8A0FF); canvas.drawCircle(cx, cy, rr * 0.6f, add)
+                }
                 Zone.RAIN -> {
                     fill.color = 0x2A2A4A78; canvas.drawCircle(cx, cy, rr, fill)
                     drawCloud(canvas, cx, cy - z.r * 0.95f * s, rr * 1.25f, 0x58667A, 215)
