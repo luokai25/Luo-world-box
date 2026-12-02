@@ -24,11 +24,13 @@ Turn villages from collections of individually productive buildings into planned
 - Candidate building sites are evaluated against the same link rules. The best compatible site wins; if no candidate creates a link, the first valid site remains the fallback.
 - civRecompute rebuilds ordinary building effects and district effects together. Research, cultivation and magic consume those effects at their existing action boundaries. The system does not run pairwise scans every frame.
 - District summaries are derived from current buildings; no district state is serialized.
+- Village technology reads/writes use the original BooleanArray for existing indexes and a Long bitset for indexes beyond a legacy save's array length. Save loading recomputes derived village effects after all sidecar data has loaded.
 
 ## Constraints
 - Android native Kotlin, current Gradle/AGP/Kotlin versions and Android 8.0 minimum remain unchanged.
 - Main branch only; no secondary branches.
-- Existing saves remain loadable; do not add fields to World, Village, Building or Creature.
+- Existing saves remain loadable. Village preserves its original serialVersionUID and adds a 64-bit overflow mask for appended technology flags; do not add serialized fields to World, Building or Creature.
+- Older World.discovered arrays are bounds-checked when appended technologies are first discovered.
 - No external runtime dependencies except JUnit 4 for local JVM tests.
 - Release workflow must run unit tests before building/publishing the APK.
 

@@ -192,8 +192,8 @@ object Report {
             for ((i, era) in Content.ERAS.withIndex()) {
                 val list = Content.TECHS.filter { it.era == i }
                 appendLine()
-                appendLine("${era.name}  (${list.count { v.techs[it.index] }}/${list.size})")
-                appendLine("  " + list.joinToString("  ") { (if (v.techs[it.index]) "✓" else "·") + it.name })
+                appendLine("${era.name}  (${list.count { v.knows(it.id) }}/${list.size})")
+                appendLine("  " + list.joinToString("  ") { (if (v.knows(it.id)) "✓" else "·") + it.name })
             }
         }
     }

@@ -32,7 +32,7 @@ fun World.styleOf(v: Village): Int = STYLE_OF_SPECIES[Sp.all[v.speciesId].key] ?
 
 // ------------------------------------------------------------------ village set-up
 fun World.civInit(v: Village) {
-    for (id in START_TECHS) v.techs[Content.techById[id]!!.index] = true
+    for (id in START_TECHS) v.setTech(Content.techById[id]!!.index)
     val key = Sp.all[v.speciesId].key
     var wl = 0.5f; var sc = 0.5f; var sp = 0.5f; var me = 0.5f
     when (key) {
@@ -58,7 +58,7 @@ fun World.civRecompute(v: Village) {
     DistrictSystems.apply(v.buildings, v.effects)
     v.capacity = cap
     var e = 0
-    for (t in Content.TECHS) if (v.techs[t.index] && t.era > e) e = t.era
+    for (t in Content.TECHS) if (v.knows(t.id) && t.era > e) e = t.era
     v.era = e
 }
 
@@ -75,9 +75,9 @@ fun World.civChooseTech(v: Village): Int {
     var best = -1
     var bestScore = -1f
     for (t in Content.TECHS) {
-        if (v.techs[t.index]) continue
+        if (v.knows(t.id)) continue
         var ok = true
-        for (p in t.prereq) if (!v.techs[Content.techById[p]!!.index]) { ok = false; break }
+        for (p in t.prereq) if (!v.knows(p)) { ok = false; break }
         if (!ok) continue
         val score = flavorWeight(v, t.id) / t.cost * (0.6f + rnd.nextFloat() * 0.8f)
         if (score > bestScore) { bestScore = score; best = t.index }
@@ -86,12 +86,12 @@ fun World.civChooseTech(v: Village): Int {
 }
 
 fun World.civLearn(v: Village, t: Tech, credit: Boolean) {
-    if (v.techs[t.index]) return
+    if (v.knows(t.id)) return
     val oldEra = v.era
-    v.techs[t.index] = true
+    v.setTech(t.index)
     civRecompute(v)
-    if (credit && !discovered[t.index]) {
-        discovered[t.index] = true
+    if (credit && (t.index >= discovered.size || !discovered[t.index])) {
+        if (t.index < discovered.size) discovered[t.index] = true
         log("${v.name} discovered ${t.name}")
     }
     if (v.era > oldEra && !eraFirst[v.era]) {
@@ -121,9 +121,9 @@ fun World.civShare() {
         val other = villages.filter { it !== v && it.kingdomId == v.kingdomId }.let { l -> if (l.isEmpty()) null else l[rnd.nextInt(l.size)] } ?: continue
         if (rnd.nextFloat() > 0.35f) continue
         for (t in Content.TECHS) {
-            if (!other.techs[t.index] || v.techs[t.index]) continue
+            if (!other.knows(t.id) || v.knows(t.id)) continue
             var ok = true
-            for (p in t.prereq) if (!v.techs[Content.techById[p]!!.index]) { ok = false; break }
+            for (p in t.prereq) if (!v.knows(p)) { ok = false; break }
             if (ok) { civLearn(v, t, false); break }
         }
     }
@@ -551,11 +551,11 @@ fun World.civTrade(c: Creature, v: Village) {
     // knowledge travels with traders
     for (t in Content.TECHS) {
         if (rnd.nextFloat() > 0.5f) break
-        val from = if (dest.techs[t.index] && !v.techs[t.index]) dest else if (v.techs[t.index] && !dest.techs[t.index]) v else null
+        val from = if (dest.knows(t.id) && !v.knows(t.id)) dest else if (v.knows(t.id) && !dest.knows(t.id)) v else null
         val to = if (from === dest) v else dest
         if (from == null) continue
         var ok = true
-        for (p in t.prereq) if (!to.techs[Content.techById[p]!!.index]) { ok = false; break }
+        for (p in t.prereq) if (!to.knows(p)) { ok = false; break }
         if (ok) { civLearn(to, t, false); break }
     }
 }

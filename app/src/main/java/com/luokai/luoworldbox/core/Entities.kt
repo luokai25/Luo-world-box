@@ -89,6 +89,8 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
     var siteType: Int = -1
     // civilization
     val techs: BooleanArray = BooleanArray(Content.TECHS.size)
+    // Older saves have a 144-entry tech array; this bitset stores appended techs without losing them.
+    var techsExtra: Long = 0L
     var research: Float = 0f
     var curTech: Int = -1
     var stone: Int = 0
@@ -111,8 +113,29 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
     var atWar: Boolean = false
     var tradeCd: Float = 0f
 
-    fun knows(id: String): Boolean { val t = Content.techById[id] ?: return false; return techs[t.index] }
-    fun techCount(): Int { var n = 0; for (b in techs) if (b) n++; return n }
+    fun knows(id: String): Boolean {
+        val t = Content.techById[id] ?: return false
+        if (t.index < techs.size) return techs[t.index]
+        val bit = t.index - techs.size
+        return bit in 0..63 && ((techsExtra ushr bit) and 1L) != 0L
+    }
+    fun setTech(index: Int, known: Boolean = true) {
+        if (index < 0) return
+        if (index < techs.size) { techs[index] = known; return }
+        val bit = index - techs.size
+        if (bit !in 0..63) return
+        val mask = 1L shl bit
+        techsExtra = if (known) techsExtra or mask else techsExtra and mask.inv()
+    }
+    fun techCount(): Int {
+        var n = 0
+        for (b in techs) if (b) n++
+        return n + java.lang.Long.bitCount(techsExtra)
+    }
+    companion object {
+        // Pinned to the original Village class UID so saves written before the extra bitset still load.
+        private const val serialVersionUID: Long = -1280351550988699679L
+    }
     var fieldCd: Float = 0f
     val radius: Float get() = 5f + Math.sqrt(houses.size.toDouble()).toFloat() * 2.2f
 }

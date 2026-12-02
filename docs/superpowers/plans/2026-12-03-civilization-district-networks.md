@@ -13,7 +13,7 @@
 ## Global Constraints
 - Main branch only; no secondary branches.
 - Android 8.0+; offline; no runtime network permissions or paid assets.
-- Do not add serialized fields to existing `Serializable` entities.
+- Preserve the original Village serialVersionUID (-1280351550988699679L); use a 64-bit overflow mask for appended technologies so 144-tech saves remain readable. Do not add serialized fields to World, Building or Creature.
 - Preserve the existing one-tile building clearance and terrain validation.
 - Run JVM unit tests before the signed APK release build.
 
@@ -22,7 +22,9 @@
 - Larger footprints use their full rectangle; no false links through a footprint gap.
 - District bonuses remain capped in large settlements.
 - Buildings with unsupported categories create no district bonus and never crash planning.
-- Existing saves with 11- or 12-element effect arrays remain safe; `Village.effects` is already initialized to 12 slots in current code.
+- Existing saves with 144-entry technology arrays must learn and report indexes 144–165 without array bounds failures.
+- Older World.discovered arrays must not be indexed beyond their saved length.
+- District bonuses must be rebuilt after loading, not only after the next building edit.
 
 ---
 
@@ -39,6 +41,7 @@
 - `DistrictSystems.describe(buildings: List<Building>): List<String>`
 
 - [ ] Write tests for knowledge campus, magic-cultivation compound, industry-trade quarter, one-tile spacing, diagonal exclusion, footprint overlap, unsupported categories, capped bonuses and placement preference.
+- [ ] Write legacy Village tests for 144-entry tech arrays, appended-tech serialization and the pinned serialVersionUID.
 - [ ] Run `gradle --no-daemon testDebugUnitTest`; confirm the new tests fail because `DistrictSystems` is not implemented.
 - [ ] Add JUnit 4 test dependency and implement the pure calculator with no world or Android dependencies.
 - [ ] Re-run the targeted unit tests; require all assertions to pass.
@@ -55,6 +58,9 @@
 - `civFindSpot` evaluates valid candidates using `DistrictSystems.placementScore`, preserving the existing fallback and clearance checks.
 - `civResearch` uses a bounded Insight multiplier.
 
+- [ ] Add the legacy technology overflow bitset to Village, keep its original serialVersionUID, and replace all direct technology-array indexing with safe Village accessors.
+- [ ] Bounds-check the World.discovered array when new technologies are learned from older saves.
+- [ ] Recompute every village after SaveStore.load so district effects are rebuilt.
 - [ ] Add a regression test for the district calculator's effect vector and caps before integration.
 - [ ] Wire district effects into `civRecompute` and district-aware site selection.
 - [ ] Verify capacity, ordinary building effects, and no-district fallback remain unchanged.

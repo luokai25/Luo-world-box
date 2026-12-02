@@ -1,5 +1,7 @@
 package com.luokai.luoworldbox.core.civ
 
+import com.luokai.luoworldbox.core.Building
+
 /**
  * Derived links between civilization buildings. District membership depends only on existing
  * building coordinates and categories, so it requires no serialized state or save migration.

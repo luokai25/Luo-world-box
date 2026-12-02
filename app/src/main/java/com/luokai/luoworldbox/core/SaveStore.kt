@@ -11,6 +11,7 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.GZIPInputStream
 import java.util.zip.Deflater
 import java.util.zip.GZIPOutputStream
+import com.luokai.luoworldbox.core.civ.civRecompute
 
 class SaveHeader(val year: Int, val pop: Int, val size: Int, val savedAt: Long) : Serializable
 
@@ -59,6 +60,8 @@ object SaveStore {
                 IdentitySystems.load(dir, slot, w)
                 PoliticsSystems.load(dir, slot, w)
                 SubspeciesSystems.load(dir, slot, w)
+                // Rebuild derived building and district effects for old and new saves.
+                for (v in w.villages) w.civRecompute(v)
                 w.markAllDirty()
                 w
             }
