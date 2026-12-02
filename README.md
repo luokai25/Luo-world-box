@@ -22,7 +22,7 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **Pixel-art everything:** every creature, tree and house is a real sprite (walk cycles, facing,
   kingdom-coloured roofs that grow from huts to big houses). Terrain has relief shading and foam shorelines.
 - **Civilization from the Stone Age to the Space Age:** 12 eras and 166 technologies that villages discover
-  on their own (their culture decides what they favour), 125 building types drawn in the style of each people
+  on their own (their culture decides what they favour), 126 building types drawn in the style of each people
   (human, elf, orc, dwarf), and about 85 kinds of tool, weapon, armour and artifact that smiths craft in 16
   materials, five-plus quality levels and magical affixes: tens of thousands of distinct items.
 - **Individual lives matter:** villagers build skills from what they actually do, choose professions from

@@ -4,6 +4,7 @@ import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.Items
 import com.luokai.luoworldbox.core.civ.knowsSpell
 import com.luokai.luoworldbox.core.civ.qiNeed
+import com.luokai.luoworldbox.core.civ.SkillTracks
 
 import kotlin.math.max
 
@@ -199,6 +200,12 @@ object Report {
         appendLine("Cultivators by realm")
         for (r in 1..10) if (realms[r] > 0) appendLine("  ${Content.REALMS[r].name}: ${realms[r]}")
         appendLine("Spirit beasts: $beasts")
+        val dao = w.creatures.filter { it.alive && it.skill.size > SkillTracks.DAO_INSIGHT && it.skill[SkillTracks.DAO_INSIGHT] > 0f }
+            .maxByOrNull { it.skill[SkillTracks.DAO_INSIGHT] }
+        val will = w.creatures.filter { it.alive && it.skill.size > SkillTracks.TRIBULATION_WILL && it.skill[SkillTracks.TRIBULATION_WILL] > 0f }
+            .maxByOrNull { it.skill[SkillTracks.TRIBULATION_WILL] }
+        appendLine("Highest Dao Insight: " + (dao?.let { "${it.name.ifBlank { it.sp.name }} — ${SkillTracks.rank(it.skill[SkillTracks.DAO_INSIGHT])}" } ?: "none yet"))
+        appendLine("Strongest Tribulation Will: " + (will?.let { "${it.name.ifBlank { it.sp.name }} — ${SkillTracks.rank(it.skill[SkillTracks.TRIBULATION_WILL])}" } ?: "none yet"))
         appendLine()
         appendLine("Sects")
         if (w.sects.isEmpty()) appendLine("  none yet — a Sect Hall needs the Sect Formation technology")

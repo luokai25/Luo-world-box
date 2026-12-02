@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
 import com.luokai.luoworldbox.core.civ.Content
+import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.Job
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
@@ -317,7 +318,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏰  Clans & chiefs", "FAMILY HOUSES", "Families gather into local clans with chiefs, influence and renown") { showClans() },
-            AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
+            AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
             AtlasEntry("📚  Knowledge archive & god powers", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and every divine power") { showKnowledgeHub() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
             AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
@@ -913,6 +914,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⚒  Equipment & materials", "${Content.MATS.size} MATERIALS · ${Content.KINDS.size - 1} ITEM KINDS", "Generated equipment, material tiers, qualities and affixes") { showEquipmentCatalogue() },
             AtlasEntry("✨  Spell compendium", "${Content.SPELLS.size} SPELLS · 9 ELEMENTS", "Mana costs, spell types, power and technology requirements") { showSpellCatalogue() },
             AtlasEntry("🧘  Cultivation realms", "${Content.REALMS.size} REALMS", "Life multipliers, power growth and flight progression") { showRealmCatalogue() },
+            AtlasEntry("🎓  Advanced skill disciplines", "${SkillTracks.NAMES.size} SPECIALIST TRACKS", "Inspect Dao Insight, Arcane Control and Tribulation Will mastery across the living population") { showSkillCatalogue() },
             AtlasEntry("🐉  Species & creatures", "${Sp.all.size} SPECIES", "Creature classes, movement, lifespan, combat and environmental abilities") { showSpeciesCatalogue() },
             AtlasEntry("🌍  Terrain atlas", "${Tile.COLORS.size} TERRAIN TYPES", "World tile distribution, water, flammability and adapted subspecies") { showTerrainAtlas() },
             AtlasEntry("👁  Divine powers", "${Powers.ALL.size} GOD POWERS", "World shaping, life, creatures, nature, destruction and civilization powers") { showPowerCatalogue() }
@@ -947,6 +949,31 @@ class MainActivity : Activity(), GameView.Host {
             "• ${it.name} — bonus ${(it.bonus * 100).toInt()}%  •  element ${if (it.element in 0..8) Content.ELEMENTS[it.element] else "None"}"
         }
         showAtlasText("EQUIPMENT & MATERIALS", "Generated equipment database", "MATERIALS\n$materials\n\nITEM KINDS\n$kinds\n\nQUALITY TIERS\n$qualities\n\nAFFIXES\n$affixes")
+    }
+
+    private fun showSkillCatalogue() {
+        view.queryGame({ w ->
+            val living = w.creatures.filter { it.alive }
+            val tracks = intArrayOf(SkillTracks.DAO_INSIGHT, SkillTracks.ARCANE_CONTROL, SkillTracks.TRIBULATION_WILL)
+            buildString {
+                appendLine("Advanced disciplines are learned through meaningful actions, not assigned at birth.")
+                appendLine("Mastery ranks: Novice → Apprentice → Adept → Expert → Master → Grandmaster → Transcendent")
+                for (i in SkillTracks.NAMES.indices) {
+                    val index = tracks[i]
+                    appendLine()
+                    appendLine(SkillTracks.NAMES[i].uppercase())
+                    val learners = living.filter { it.skill.size > index && it.skill[index] > 0f }
+                        .sortedByDescending { it.skill[index] }
+                    appendLine("Practitioners: ${learners.size}")
+                    if (learners.isEmpty()) appendLine("No one has developed this discipline yet.")
+                    for (creature in learners.take(8)) {
+                        val value = creature.skill[index]
+                        val name = creature.name.ifBlank { creature.sp.name }
+                        appendLine("• $name — ${SkillTracks.rank(value)} (${value.toInt()}/300)")
+                    }
+                }
+            }
+        }) { showAtlasText("ADVANCED SKILL DISCIPLINES", "Action-earned mastery • three specialist paths", it) }
     }
 
     private fun showSpellCatalogue() {
@@ -1010,6 +1037,9 @@ class MainActivity : Activity(), GameView.Host {
                 appendLine("Awakened magic users: ${gifted.size}")
                 appendLine("Total living mana: ${gifted.sumOf { it.mana.toDouble() }.toInt()}")
                 appendLine("Known spell unlocks: ${gifted.sumOf { java.lang.Long.bitCount(it.spells) }}")
+                val arcaneMasters = gifted.filter { it.skill.size > SkillTracks.ARCANE_CONTROL }
+                    .sortedByDescending { it.skill[SkillTracks.ARCANE_CONTROL] }.take(3)
+                appendLine("Arcane control leaders: " + (arcaneMasters.joinToString { it.name.ifBlank { it.sp.name } + " (" + SkillTracks.rank(it.skill[SkillTracks.ARCANE_CONTROL]) + ")" }.ifBlank { "none yet" }))
                 appendLine()
                 appendLine("Elemental affinities")
                 for ((element, users) in byElement.entries.sortedByDescending { it.value.size })
