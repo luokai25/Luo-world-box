@@ -315,6 +315,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
+            AtlasEntry("📚  Knowledge archive & god powers", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and every divine power") { showKnowledgeHub() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
             AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
             AtlasEntry("📜  World history", "CHRONICLE", "Read the events that shaped this world") { showHistory() },
@@ -752,6 +753,79 @@ class MainActivity : Activity(), GameView.Host {
                 appendLine("Children inherit their mother's family line; both parents remain recorded in each person's genealogy.")
             }
         }) { showAtlasText("FAMILY CHRONICLE", "Founders • descendants • generations", it) }
+    }
+
+    private fun showKnowledgeHub() {
+        showAtlasPanel("KNOWLEDGE ARCHIVE", "Explore the original Luo World Box content database", listOf(
+            AtlasEntry("🧠  Technology tree", "12 ERAS · 144 TECHNOLOGIES", "Prerequisites, research and civilization progression") { showCivilizations() },
+            AtlasEntry("🏗  Building catalogue", "${Content.BUILDINGS.size} BUILDING DEFINITIONS", "Categories, footprints, housing capacity, research requirements and effects") { showBuildingCatalogue() },
+            AtlasEntry("⚒  Equipment & materials", "${Content.MATS.size} MATERIALS · ${Content.KINDS.size - 1} ITEM KINDS", "Generated equipment, material tiers, qualities and affixes") { showEquipmentCatalogue() },
+            AtlasEntry("✨  Spell compendium", "${Content.SPELLS.size} SPELLS · 9 ELEMENTS", "Mana costs, spell types, power and technology requirements") { showSpellCatalogue() },
+            AtlasEntry("🧘  Cultivation realms", "${Content.REALMS.size} REALMS", "Life multipliers, power growth and flight progression") { showRealmCatalogue() },
+            AtlasEntry("🐉  Species & creatures", "${Sp.all.size} SPECIES", "Creature classes, movement, lifespan, combat and environmental abilities") { showSpeciesCatalogue() },
+            AtlasEntry("👁  Divine powers", "${Powers.ALL.size} GOD POWERS", "World shaping, life, creatures, nature, destruction and civilization powers") { showPowerCatalogue() }
+        ))
+    }
+
+    private fun showBuildingCatalogue() {
+        val effects = listOf(
+            's' to "Science", 'f' to "Food", 'w' to "Wood", 'o' to "Ore",
+            'd' to "Defense", 'p' to "Faith", 't' to "Trade", 'q' to "Qi",
+            'm' to "Mana", 'h' to "Happiness", 'c' to "Crafting"
+        )
+        val body = Content.BUILDINGS.joinToString("\\n\\n") { building ->
+            val active = effects.mapNotNull { (key, name) ->
+                val value = building.effect(key)
+                if (value == 0f) null else "$name ${if (value > 0) "+" else ""}$value"
+            }.joinToString(" • ")
+            "${building.name}\nCategory: ${building.cat}  •  Era tech: ${Content.techById[building.tech]?.name ?: building.tech}\nFootprint: ${building.w}×${building.h}  •  Capacity: ${building.cap}  •  Cost: ${building.cost}\nEffects: ${active.ifBlank { "Structural / decorative" }}"
+        }
+        showAtlasText("BUILDING CATALOGUE", "${Content.BUILDINGS.size} original building definitions", body)
+    }
+
+    private fun showEquipmentCatalogue() {
+        val materials = Content.MATS.joinToString("\\n") {
+            "• ${it.name} — tier ${it.tier}  •  resource ${it.res}  •  research: ${Content.techById[it.tech]?.name ?: it.tech}"
+        }
+        val kinds = Content.KINDS.drop(1).joinToString("\\n") {
+            "• ${it.name} — ${it.cls}  •  power ${it.power}  •  materials: ${it.mats}"
+        }
+        val qualities = Content.QUALITY.joinToString("  •  ")
+        val affixes = Content.AFFIXES.filter { it.name.isNotBlank() }.joinToString("\\n") {
+            "• ${it.name} — bonus ${(it.bonus * 100).toInt()}%  •  element ${if (it.element in 0..8) Content.ELEMENTS[it.element] else "None"}"
+        }
+        showAtlasText("EQUIPMENT & MATERIALS", "Generated equipment database", "MATERIALS\n$materials\n\nITEM KINDS\n$kinds\n\nQUALITY TIERS\n$qualities\n\nAFFIXES\n$affixes")
+    }
+
+    private fun showSpellCatalogue() {
+        val body = Content.SPELLS.joinToString("\\n\\n") { spell ->
+            val element = Content.ELEMENTS.getOrNull(spell.element) ?: "Unknown"
+            "${spell.name}  •  $element\nType: ${spell.kind}  •  Mana: ${spell.mana}  •  Power: ${spell.power}\nResearch: ${Content.techById[spell.tech]?.name ?: spell.tech}"
+        }
+        showAtlasText("SPELL COMPENDIUM", "${Content.SPELLS.size} spells across nine elemental traditions", body)
+    }
+
+    private fun showRealmCatalogue() {
+        val body = Content.REALMS.mapIndexed { index, realm ->
+            "${index + 1}. ${realm.name}\nLife multiplier: ×${realm.lifeMul}  •  Power multiplier: ×${realm.powerMul}\nFlight: ${if (realm.flies) "Unlocked" else "Not available"}"
+        }.joinToString("\\n\\n")
+        showAtlasText("CULTIVATION REALMS", "Realm progression • lifespan • power • flight", body)
+    }
+
+    private fun showSpeciesCatalogue() {
+        val body = Sp.all.joinToString("\\n\\n") { species ->
+            "${species.emoji} ${species.name}\nClass: ${species.kind}  •  Speed: ${species.speed}  •  Lifespan: ${species.maxAge} years\nAdult age: ${species.adultAge}  •  HP: ${species.hp}  •  Damage: ${species.dmg}\nMovement: ${listOfNotNull(if (species.swims) "Swims" else null, if (species.flies) "Flies" else null, if (species.climbs) "Climbs" else null).joinToString(", ").ifBlank { "Land movement" }}"
+        }
+        showAtlasText("SPECIES & CREATURES", "${Sp.all.size} species across four creature classes", body)
+    }
+
+    private fun showPowerCatalogue() {
+        val body = Tab.values().joinToString("\\n\\n") { tab ->
+            "${tab.icon} ${tab.title}\n" + Powers.forTab(tab).joinToString("\\n") { power ->
+                "${power.icon} ${power.name}  •  repeat ${if (power.repeatMs == 0) "single action" else "${power.repeatMs} ms"}  •  brush ${if (power.brush) "yes" else "no"}"
+            }
+        }
+        showAtlasText("DIVINE POWER ARCHIVE", "${Powers.ALL.size} god powers across seven categories", body)
     }
 
     private fun showCivilizations() {
