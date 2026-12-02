@@ -40,6 +40,7 @@ object SaveStore {
             }
             MetaSystems.save(dir, slot, world)
             IdentitySystems.save(dir, slot, world)
+            PoliticsSystems.save(dir, slot, world)
         } catch (e: Exception) {
             tmp.delete()
             throw e
@@ -55,6 +56,7 @@ object SaveStore {
                 val w = it.readObject() as World
                 MetaSystems.load(dir, slot, w)
                 IdentitySystems.load(dir, slot, w)
+                PoliticsSystems.load(dir, slot, w)
                 w.markAllDirty()
                 w
             }

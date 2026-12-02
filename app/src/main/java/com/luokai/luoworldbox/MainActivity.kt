@@ -33,6 +33,7 @@ import com.luokai.luoworldbox.core.Sp
 import com.luokai.luoworldbox.core.SaveStore
 import com.luokai.luoworldbox.core.MetaSystems
 import com.luokai.luoworldbox.core.IdentitySystems
+import com.luokai.luoworldbox.core.PoliticsSystems
 import com.luokai.luoworldbox.core.Template
 import com.luokai.luoworldbox.core.Templates
 import com.luokai.luoworldbox.core.WorldAges
@@ -308,6 +309,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
             AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
+            AtlasEntry("🛡  Armies & commanders", "ORGANIZED MILITARY", "Persistent army groups, captains, soldiers, targets and battle records") { showArmies() },
             AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
@@ -410,30 +412,93 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showWars() {
         view.queryGame({ w ->
-            val active = w.wars.sorted().mapNotNull { key ->
-                val a = w.kingdomById((key / 100000L).toInt()) ?: return@mapNotNull null
-                val b = w.kingdomById((key % 100000L).toInt()) ?: return@mapNotNull null
-                val soldiersA = w.creatures.count { it.alive && it.kingdomId == a.id && it.job == Job.SOLDIER }
-                val soldiersB = w.creatures.count { it.alive && it.kingdomId == b.id && it.job == Job.SOLDIER }
-                "${a.name}\t${b.name}\t$soldiersA\t$soldiersB"
-            }
+            val records = PoliticsSystems.wars(w)
+            val active = records.filter { it.endedYear < 0 }
             val soldiers = w.creatures.count { it.alive && it.job == Job.SOLDIER }
             val mages = w.creatures.count { it.alive && it.job == Job.MAGE }
             buildString {
-                appendLine("Military overview")
+                appendLine("MILITARY OVERVIEW")
                 appendLine("Living soldiers: $soldiers")
                 appendLine("Living mages: $mages")
                 appendLine("Active wars: ${active.size}")
                 appendLine()
-                appendLine("War fronts")
+                appendLine("ACTIVE FRONTS")
                 if (active.isEmpty()) appendLine("No active wars. The world is currently at peace.")
                 for (war in active) {
-                    val f = war.split("\t")
-                    appendLine("⚔ ${f[0]} vs ${f[1]}")
-                    appendLine("   Soldiers: ${f[2]} vs ${f[3]}")
+                    val a = w.kingdomById(war.kingdomAId)
+                    val b = w.kingdomById(war.kingdomBId)
+                    appendLine("⚔ ${war.kingdomAName} vs ${war.kingdomBName}")
+                    appendLine("   Population: ${a?.pop ?: 0} vs ${b?.pop ?: 0}")
+                    appendLine("   Estimated population decline during war: ${war.populationLossA} vs ${war.populationLossB}")
+                    appendLine("   Started in year ${war.startedYear}")
+                }
+                appendLine()
+                appendLine("RECENT WAR HISTORY")
+                val ended = records.filter { it.endedYear >= 0 }.take(12)
+                if (ended.isEmpty()) appendLine("No completed wars have been recorded yet.")
+                for (war in ended) {
+                    appendLine("${war.kingdomAName} vs ${war.kingdomBName}")
+                    appendLine("   ${war.result} • years ${war.startedYear}–${war.endedYear}")
+                    appendLine("   Population decline: ${war.populationLossA} / ${war.populationLossB}")
                 }
             }
-        }) { showAtlasText("WARS & MILITARY", "Conflict overview • current forces", it) }
+        }) { showAtlasText("WARS & MILITARY", "Active conflicts • outcomes • historical records", it) }
+    }
+
+    private fun showArmies() {
+        view.queryGame({ w ->
+            val alive = w.creatures.filter { it.alive }.associateBy { it.id }
+            PoliticsSystems.armies(w).joinToString("\n") { army ->
+                val kingdom = w.kingdomById(army.kingdomId)
+                val current = army.soldierIds.count { id -> alive[id]?.job == Job.SOLDIER }
+                val captain = alive[army.captainId]?.name ?: "Vacant command"
+                val target = w.kingdomById(army.targetKingdomId)?.name ?: "No active target"
+                listOf(army.id, army.name, kingdom?.name ?: "Fallen kingdom", army.active,
+                    current, army.soldierIds.size, captain, target, army.battles, army.formedYear).joinToString("\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\t")
+                if (f.size < 10) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    AtlasEntry("🛡  ${f[1]}", "${f[2]}  •  ${f[4]} active / ${f[5]} recorded soldiers",
+                        "Commander: ${f[6]}  •  Target: ${f[7]}  •  Battles: ${f[8]}") {
+                        showArmyDetails(id)
+                    }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText("ARMIES", "Military organizations", "No organized armies have formed. Kingdoms need at least three soldiers to assemble a host.")
+            else showAtlasPanel("ARMIES & COMMANDERS", "${entries.size} recorded military organizations", entries)
+        }
+    }
+
+    private fun showArmyDetails(id: Int) {
+        view.queryGame({ w ->
+            val army = PoliticsSystems.army(w, id) ?: return@queryGame "This army record no longer exists."
+            val kingdom = w.kingdomById(army.kingdomId)
+            val captain = w.creatures.firstOrNull { it.alive && it.id == army.captainId }
+            val target = w.kingdomById(army.targetKingdomId)
+            val members = army.soldierIds.mapNotNull { memberId ->
+                w.creatures.firstOrNull { it.alive && it.id == memberId }
+            }
+            buildString {
+                appendLine(army.name)
+                appendLine("Kingdom: ${kingdom?.name ?: "Fallen kingdom"}")
+                appendLine("Formed: year ${army.formedYear}")
+                appendLine("Status: ${if (army.active) "Active" else "Disbanded in year ${army.disbandedYear}"}")
+                appendLine("Commander: ${captain?.name ?: "No living commander"}")
+                appendLine("Orders: ${target?.let { "Advance against ${it.name}" } ?: "Defend / no active war target"}")
+                appendLine("Battles recorded: ${army.battles}")
+                appendLine("Recorded soldiers: ${army.soldierIds.size}")
+                appendLine()
+                appendLine("CURRENT ROSTER")
+                if (members.isEmpty()) appendLine("No living soldiers currently remain in this army.")
+                for (member in members.take(50)) {
+                    appendLine("• ${member.name}  —  ${member.realm} realm, ${member.kills} kills")
+                }
+                if (members.size > 50) appendLine("…and ${members.size - 50} more living soldiers")
+            }
+        }) { showAtlasText("ARMY RECORD", "Commander • orders • roster • history", it) }
     }
 
     private fun showIdentities() {
