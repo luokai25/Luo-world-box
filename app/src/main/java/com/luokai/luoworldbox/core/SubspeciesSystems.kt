@@ -144,6 +144,19 @@ object SubspeciesSystems {
             val terrain = world.tileAt(x, y)
             val baseId = dominant(residents, s)
             val base = s.groups[baseId] ?: continue
+            val adapted = s.groups.values
+                .filter { it.speciesId == village.speciesId && it.terrainId == terrain }
+                .maxByOrNull { it.members.size }
+            if (adapted != null) {
+                // A lineage already adapted to this terrain gradually attracts local members.
+                for (creature in residents) {
+                    val person = s.people[creature.id] ?: continue
+                    if (person.groupId != adapted.id && world.rnd.nextFloat() < 0.015f) {
+                        assign(s, person, adapted.id)
+                    }
+                }
+                continue
+            }
             if (base.terrainId < 0) {
                 base.terrainId = terrain
                 continue
@@ -152,10 +165,8 @@ object SubspeciesSystems {
             val splitKey = village.id.toLong() * 100000L + village.speciesId
             if (base.terrainId != terrain && splitKey !in s.splitKeys &&
                 world.year - base.foundedYear >= 25 && world.rnd.nextFloat() < 0.08f) {
-                val variant = s.groups.values.firstOrNull {
-                    it.speciesId == village.speciesId && it.terrainId == terrain
-                } ?: createGroup(s, world, village.speciesId, terrain, village.id)
-                val moved = residents.take(maxOf(2, residents.size / 4))
+                val variant = createGroup(s, world, village.speciesId, terrain, village.id)
+                val moved = residents.take(maxOf(2, residents.size / 3))
                 for (creature in moved) {
                     val person = s.people[creature.id] ?: continue
                     assign(s, person, variant.id)
@@ -167,7 +178,7 @@ object SubspeciesSystems {
             } else if (base.terrainId == terrain) {
                 for (creature in residents) {
                     val person = s.people[creature.id] ?: continue
-                    if (person.groupId != base.id && world.rnd.nextFloat() < 0.003f) {
+                    if (person.groupId != base.id && world.rnd.nextFloat() < 0.015f) {
                         assign(s, person, base.id)
                     }
                 }

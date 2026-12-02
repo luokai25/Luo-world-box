@@ -620,7 +620,7 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showIdentities() {
-        showAtlasPanel("CULTURE & BELIEF ARCHIVE", "Shared identities evolve with settlements and their people", listOf(
+        showAtlasPanel("IDENTITY & LINEAGE ARCHIVE", "Shared identities and species lineages evolve with settlements and their people", listOf(
             AtlasEntry("🏛  Cultures", "VALUES & CIVIC IDENTITY", "Warlike, scholarly, spiritual and mercantile traditions; conversion and cultural splits") {
                 showIdentityDirectory(IdentitySystems.CULTURE, "CULTURES", "Civic values • conversions • cultural splits")
             },
