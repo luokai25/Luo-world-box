@@ -389,8 +389,16 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
             // terrain hazards
             if (!c.flies) {
-                if (t == Tile.DEEP && !sp.swims) { damage(c, 25f * dt, null); if (!c.alive) continue }
-                if (t == Tile.LAVA) { damage(c, 200f * dt, null); if (!c.alive) continue }
+                if (t == Tile.DEEP && !sp.swims) {
+                    val hazard = SubspeciesSystems.hazardMultiplier(this, c.id, t)
+                    damage(c, 25f * dt * hazard, null)
+                    if (!c.alive) continue
+                }
+                if (t == Tile.LAVA) {
+                    val hazard = SubspeciesSystems.hazardMultiplier(this, c.id, t)
+                    damage(c, 200f * dt * hazard, null)
+                    if (!c.alive) continue
+                }
             }
             if (fire[ti].toInt() != 0 && !c.flies) c.burning = 6f
             if (c.burning > 0f) {
