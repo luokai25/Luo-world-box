@@ -699,7 +699,7 @@ class MainActivity : Activity(), GameView.Host {
                 }
                 appendLine()
                 appendLine("EVOLUTION")
-                appendLine("Adaptation strengthens with each year the lineage remains established in its home habitat. Sustained exposure in a different populated habitat can produce a descendant subspecies. Offspring inherit their mother's lineage.")
+                appendLine("Adaptation strengthens with each year the lineage remains established in its home habitat. Sustained exposure in a different populated habitat can produce a descendant subspecies. Offspring usually inherit their mother's lineage, with a small chance of inheriting their father's lineage when the parents belong to different subspecies.")
             }
         }) { showAtlasText("SUBSPECIES RECORD", "Species • terrain • lineage history", it) }
     }

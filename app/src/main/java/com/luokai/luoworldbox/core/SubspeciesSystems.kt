@@ -111,13 +111,26 @@ object SubspeciesSystems {
     }
 
     @Synchronized
-    fun onBirth(world: World, child: Creature, mother: Creature) {
+    fun onBirth(world: World, child: Creature, mother: Creature, father: Creature) {
         onSpawn(world, child)
         onSpawn(world, mother)
+        onSpawn(world, father)
         val s = state(world)
-        val parent = s.people[mother.id] ?: return
+        val maternal = s.people[mother.id] ?: return
+        val paternal = s.people[father.id] ?: return
         val baby = s.people[child.id] ?: return
-        if (parent.groupId >= 0) assign(s, baby, parent.groupId)
+        val maternalGroup = s.groups[maternal.groupId]
+        val paternalGroup = s.groups[paternal.groupId]
+        val inherited = when {
+            maternalGroup == null -> paternalGroup
+            paternalGroup == null -> maternalGroup
+            maternalGroup.id == paternalGroup.id -> maternalGroup
+            // Maternal lineage remains the usual inheritance path; a small
+            // paternal contribution allows related populations to exchange traits.
+            world.rnd.nextFloat() < 0.15f -> paternalGroup
+            else -> maternalGroup
+        }
+        if (inherited != null) assign(s, baby, inherited.id)
     }
 
     private fun dominant(residents: List<Creature>, s: SubspeciesState): Int {

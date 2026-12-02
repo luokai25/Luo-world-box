@@ -740,7 +740,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         b.element = if (rnd.nextBoolean()) c.element else mate.element
         MetaSystems.onBirth(this, b, c, mate)
         IdentitySystems.onBirth(this, b, c, mate)
-        SubspeciesSystems.onBirth(this, b, c)
+        SubspeciesSystems.onBirth(this, b, c, mate)
     }
 
     private fun combat(c: Creature) {
