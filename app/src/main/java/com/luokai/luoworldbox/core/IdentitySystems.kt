@@ -146,7 +146,7 @@ object IdentitySystems {
                 ?: defaultGroup(s, world, LANGUAGE, creature.spId).id
             assign(s, p, LANGUAGE, id)
         }
-        if (p.religionId < 0 && source?.religionId != null && source.religionId >= 0) {
+        if (p.religionId < 0 && source != null && source.religionId >= 0) {
             assign(s, p, RELIGION, source.religionId)
         }
     }
@@ -194,7 +194,6 @@ object IdentitySystems {
         }
     }
 
-    @Synchronized
     @Synchronized
     fun tick(world: World) {
         val s = state(world)
