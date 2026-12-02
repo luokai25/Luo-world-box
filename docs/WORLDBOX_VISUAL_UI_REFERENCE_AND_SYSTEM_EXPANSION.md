@@ -54,9 +54,18 @@ Screenshots inspected include kingdom overview, city resource/research detail, r
 - Civilization, technology, cultivation, magic, history, and demographic screens expose Luo's existing systems.
 - Family genealogy is stored in a versioned sidecar so the serialized World and Creature classes remain unchanged.
 - Family records track founding pairs, descendants, parent links, generations, births, deaths, and living members.
-- Dynastic succession now prefers an eligible adult from the former ruler's family before falling back to the oldest eligible adult.
+- Dynastic succession prefers an eligible adult from the former ruler's family before falling back to the oldest eligible adult.
 - Legacy family sidecars from the first genealogy release are migrated when loaded and rewritten in the versioned format on the next save.
 - The minimap has strategic overlay modes for kingdoms, population, technology, and spiritual geography.
+- Cultures and languages are persistent identities with inheritance, conversion, divergence and historical membership.
+- Religions can emerge through faith and priesthood, spread through settlements, and carry an elemental affinity.
+- Culture temperament feeds into kingdom diplomacy instead of remaining a display-only statistic.
+- Kingdom relations track trust, opinion, grievances and peaceful years; alliances form over time and allies can join one another's wars.
+- Political war-preparation plans record their reason, duration, progress, interruption and outcome before conflict begins.
+- War records preserve participants, dates, outcomes and estimated population decline; organized armies track captains, soldier lineages and targets.
+- Clans group related family lines by species and kingdom, with chiefs, influence, renown and succession.
+- Terrain-adapted subspecies can emerge in large settlements; inherited lineages gain a small movement advantage on their adapted terrain.
+- The Knowledge Archive exposes Luo's original buildings, equipment materials, spells, cultivation realms, species and god powers through dedicated catalogue pages.
 
 ## Engineering rules
 
@@ -71,12 +80,12 @@ Screenshots inspected include kingdom overview, city resource/research detail, r
 
 ## Recommended implementation order
 
-1. Finish and validate the World Atlas and genealogy foundation.
-2. Add culture, language, and religion as persistent identities with inheritance, spread, and controlled splits.
-3. Add army groups, captains, persistent war records, alliances, and political plans.
-4. Add clan structures and dynastic/political history.
-5. Add meta selection, map-linked inspection, favorites, and selection history.
-6. Expand subspecies, traits, biome adaptation, and knowledge integration.
-7. Add richer world-law categories, historical graphs, and performance controls.
+1. Expand political plans beyond war preparation to peace negotiations, succession disputes and rebellions.
+2. Add map-linked meta-object selection, favorites, inspection history and quick navigation between related records.
+3. Expand clan rivalries, influence contests and leadership disputes.
+4. Extend subspecies from terrain movement adaptation into deeper inherited traits and ecological suitability.
+5. Add richer demographic, military, cultural, religious and economic graphs with historical deltas.
+6. Improve world-law categories, simulation controls and low-memory performance.
+7. Run extended device gameplay tests on low-end Android hardware and tune simulation/render budgets from measurements.
 
 The goal is not feature count alone. Every new system must make the world behave differently, create stories, and remain understandable through its interface.
