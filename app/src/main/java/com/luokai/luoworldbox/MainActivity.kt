@@ -4,8 +4,10 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -20,7 +22,11 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
+import com.luokai.luoworldbox.core.Content
+import com.luokai.luoworldbox.core.Job
+import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
+import com.luokai.luoworldbox.core.Sp
 import com.luokai.luoworldbox.core.SaveStore
 import com.luokai.luoworldbox.core.Template
 import com.luokai.luoworldbox.core.Templates
@@ -140,43 +146,322 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
-    // ------------------------------------------------------------------ menu
-    override fun openMenu() {
-        runOnUiThread {
-            val entries = ArrayList<Pair<String, () -> Unit>>()
-            entries.add("Statistics and Kingdoms" to { view.queryGame({ Report.full(it) }) { showInfo("Statistics", it) } })
-            entries.add("Civilizations" to { view.queryGame({ Report.civ(it) }) { showInfo("Civilizations", it) } })
-            entries.add("Technology Tree" to { view.queryGame({ Report.techTree(it) }) { showInfo("Technology Tree", it) } })
-            entries.add("Cultivation and Sects" to { view.queryGame({ Report.cultivation(it) }) { showInfo("Cultivation and Sects", it) } })
-            entries.add("Population Graph" to { showGraph() })
-            entries.add("World History" to {
-                view.queryGame({ w ->
-                    if (w.history.isEmpty()) "Nothing has happened yet." else w.history.asReversed().joinToString("\n\n")
-                }) { showInfo("World History", it) }
+    // ------------------------------------------------------------------ WorldBox-inspired atlas and secondary panels
+    private data class AtlasEntry(
+        val title: String,
+        val metric: String,
+        val detail: String,
+        val action: () -> Unit
+    )
+
+    private fun panelSurface(color: Int = Color.rgb(43, 51, 41)): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(13).toFloat()
+            setStroke(dp(1), Color.rgb(91, 105, 78))
+        }
+
+    private fun showAtlasPanel(title: String, subtitle: String, entries: List<AtlasEntry>) {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(10))
+            background = panelSurface(Color.rgb(30, 37, 31))
+        }
+        root.addView(TextView(this).apply {
+            text = title
+            textSize = 21f
+            setTextColor(Color.rgb(255, 196, 91))
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(3), dp(2), dp(3), dp(4))
+        })
+        root.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(Color.rgb(190, 201, 180))
+            setPadding(dp(3), 0, dp(3), dp(12))
+        })
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        lateinit var dialog: AlertDialog
+        entries.forEach { entry ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(13), dp(10), dp(13), dp(10))
+                background = panelSurface()
+                isClickable = true
+                isFocusable = true
+            }
+            card.addView(TextView(this).apply {
+                text = entry.title
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.rgb(247, 225, 174))
             })
-            entries.add("World Laws" to { showLaws() })
-            entries.add("World Ages" to { showAges() })
-            entries.add("New World" to { showTemplates() })
-            entries.add("Save World" to { showSlots(true) })
-            entries.add("Load World" to { showSlots(false) })
-            entries.add((if (view.showBorders) "Kingdom borders: ON" else "Kingdom borders: OFF") to {
+            card.addView(TextView(this).apply {
+                text = entry.metric
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.rgb(151, 211, 151))
+                setPadding(0, dp(3), 0, dp(2))
+            })
+            card.addView(TextView(this).apply {
+                text = entry.detail
+                textSize = 12f
+                setTextColor(Color.rgb(216, 222, 208))
+            })
+            card.setOnClickListener {
+                dialog.dismiss()
+                entry.action()
+            }
+            list.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(list)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(470)
+        ))
+        dialog = present(AlertDialog.Builder(this).setView(root).setNegativeButton("Close", null))
+    }
+
+    private fun showAtlasText(title: String, subtitle: String, body: String) {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(12))
+            background = panelSurface(Color.rgb(30, 37, 31))
+        }
+        root.addView(TextView(this).apply {
+            text = title
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(255, 196, 91))
+        })
+        root.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(Color.rgb(190, 201, 180))
+            setPadding(0, dp(3), 0, dp(10))
+        })
+        val content = TextView(this).apply {
+            text = body
+            textSize = 13f
+            setTextColor(Color.rgb(229, 232, 220))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setLineSpacing(dp(3).toFloat(), 1f)
+            background = panelSurface()
+        }
+        root.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(470)
+        ))
+        present(AlertDialog.Builder(this).setView(root).setNegativeButton("Close", null))
+    }
+
+    override fun openMenu() {
+        runOnUiThread { showWorldAtlas() }
+    }
+
+    private fun showWorldAtlas() {
+        val entries = listOf(
+            AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
+            AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
+            AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
+            AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
+            AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
+            AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
+            AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
+            AtlasEntry("📜  World history", "CHRONICLE", "Read the events that shaped this world") { showHistory() },
+            AtlasEntry("📈  Population graph", "WORLD DEMOGRAPHICS", "Follow population changes through simulation time") { showGraph() },
+            AtlasEntry("⚖️  World laws & ages", "WORLD RULES", "Change simulation laws or inspect the seven world ages") { showRulesHub() },
+            AtlasEntry("🗺  Create a new world", "WORLD GENERATION", "Choose a template and tune terrain, climate and world size") { showTemplates() },
+            AtlasEntry("💾  Save & load", "WORLD ARCHIVE", "Manage the three manual save slots") { showSaveHub() },
+            AtlasEntry("⚙️  Settings & help", "INTERFACE", "Map layers, minimap, sound, controls and project information") { showSettingsHub() }
+        )
+        showAtlasPanel("LUO WORLD ATLAS", "A living-world control room • Select a record or system to inspect", entries)
+    }
+
+    private fun showOverview() {
+        view.queryGame({ w ->
+            Report.stats(w) + "\n— Population highlights —\n" + Report.interesting(w) +
+                "\n— Age distribution —\n" + Report.pyramid(w)
+        }) { showAtlasText("WORLD OVERVIEW", "Current state of the simulation", it) }
+    }
+
+    private fun showKingdoms() {
+        view.queryGame({ w ->
+            w.kingdoms.sortedByDescending { it.pop }.joinToString("\n") { k ->
+                listOf(k.id, k.name, Sp.all[k.speciesId].name, k.pop, k.villages, k.kingName, k.founded).joinToString("\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\t")
+                if (f.size < 7) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    AtlasEntry("👑  ${f[1]}", "${f[2]}  •  ${f[3]} inhabitants  •  ${f[4]} settlements",
+                        "Ruler: ${f[5]}  •  Founded in year ${f[6]}") { showKingdomDetails(id) }
+                }
+            }
+            if (entries.isEmpty()) {
+                showAtlasText("KINGDOMS", "Political directory", "No kingdoms have formed yet. Give sapient creatures time to establish settlements.")
+            } else showAtlasPanel("KINGDOMS", "${entries.size} political entities • Select a kingdom for its full record", entries)
+        }
+    }
+
+    private fun showKingdomDetails(id: Int) {
+        view.queryGame({ w ->
+            val k = w.kingdomById(id) ?: return@queryGame "This kingdom no longer exists."
+            val enemies = w.kingdoms.filter { it.id != k.id && w.atWar(k.id, it.id) }
+            buildString {
+                appendLine(k.name)
+                appendLine("${Sp.all[k.speciesId].name} kingdom")
+                appendLine()
+                appendLine("Population: ${k.pop}")
+                appendLine("Settlements: ${k.villages}")
+                appendLine("Founded: year ${k.founded}")
+                appendLine("Ruler: ${k.kingName}")
+                appendLine("Capital: ${w.villageById(k.capitalId)?.name ?: "Not established"}")
+                appendLine()
+                appendLine("Diplomatic status")
+                appendLine(if (enemies.isEmpty()) "At peace with every known kingdom" else "At war with: " + enemies.joinToString { it.name })
+                appendLine()
+                appendLine("Settlements")
+                for (v in w.villages.filter { it.kingdomId == k.id }.sortedByDescending { it.pop }) {
+                    appendLine("• ${v.name} — ${v.pop} people, ${v.houses.size} houses, ${v.gold} gold")
+                }
+                val soldiers = w.creatures.count { it.alive && it.kingdomId == k.id && it.job == Job.SOLDIER }
+                appendLine()
+                appendLine("Military population: $soldiers soldiers")
+            }
+        }) { showAtlasText("KINGDOM RECORD", "Political entity • live simulation data", it) }
+    }
+
+    private fun showCities() {
+        view.queryGame({ w ->
+            w.villages.sortedByDescending { it.pop }.joinToString("\n") { v ->
+                listOf(v.id, v.name, Sp.all[v.speciesId].name, v.pop, v.capacity, v.era,
+                    w.kingdomById(v.kingdomId)?.name ?: "Independent", v.techCount()).joinToString("\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\t")
+                if (f.size < 8) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    val era = f[5].toIntOrNull() ?: 0
+                    AtlasEntry("🏘  ${f[1]}", "${f[3]} / ${f[4]} population capacity  •  ${f[2]}",
+                        "${f[6]}  •  ${f[7]} technologies known  •  ${Content.ERAS[era.coerceIn(Content.ERAS.indices)].name}") {
+                        showCityDetails(id)
+                    }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText("SETTLEMENTS", "City directory", "No settlements have been founded yet.")
+            else showAtlasPanel("SETTLEMENTS", "${entries.size} settlements • Select one to inspect its economy and research", entries)
+        }
+    }
+
+    private fun showCityDetails(id: Int) {
+        view.queryGame({ w ->
+            val v = w.villageById(id) ?: return@queryGame "This settlement no longer exists."
+            Report.village(w, v) + "\n\nLocal identity\nKingdom: ${w.kingdomById(v.kingdomId)?.name ?: "Independent"}\nSect: ${w.sects.firstOrNull { it.id == v.sectId }?.name ?: "None"}"
+        }) { showAtlasText("SETTLEMENT RECORD", "Economy • population • buildings • research", it) }
+    }
+
+    private fun showWars() {
+        view.queryGame({ w ->
+            val active = w.wars.sorted().mapNotNull { key ->
+                val a = w.kingdomById((key / 100000L).toInt()) ?: return@mapNotNull null
+                val b = w.kingdomById((key % 100000L).toInt()) ?: return@mapNotNull null
+                val soldiersA = w.creatures.count { it.alive && it.kingdomId == a.id && it.job == Job.SOLDIER }
+                val soldiersB = w.creatures.count { it.alive && it.kingdomId == b.id && it.job == Job.SOLDIER }
+                "${a.name}\t${b.name}\t$soldiersA\t$soldiersB"
+            }
+            val soldiers = w.creatures.count { it.alive && it.job == Job.SOLDIER }
+            val mages = w.creatures.count { it.alive && it.job == Job.MAGE }
+            buildString {
+                appendLine("Military overview")
+                appendLine("Living soldiers: $soldiers")
+                appendLine("Living mages: $mages")
+                appendLine("Active wars: ${active.size}")
+                appendLine()
+                appendLine("War fronts")
+                if (active.isEmpty()) appendLine("No active wars. The world is currently at peace.")
+                for (war in active) {
+                    val f = war.split("\t")
+                    appendLine("⚔ ${f[0]} vs ${f[1]}")
+                    appendLine("   Soldiers: ${f[2]} vs ${f[3]}")
+                }
+            }
+        }) { showAtlasText("WARS & MILITARY", "Conflict overview • current forces", it) }
+    }
+
+    private fun showCivilizations() {
+        view.queryGame({ Report.civ(it) }) { showAtlasText("CIVILIZATIONS", "Technological development across settlements", it) }
+    }
+
+    private fun showCultivation() {
+        view.queryGame({ Report.cultivation(it) }) { showAtlasText("CULTIVATION & SECTS", "Qi • ten realms • spiritual organizations", it) }
+    }
+
+    private fun showMagic() {
+        view.queryGame({ w ->
+            val living = w.creatures.filter { it.alive }
+            val gifted = living.filter { it.maxMana > 0f || it.spells != 0L }
+            val byElement = gifted.filter { it.element in 0..8 }.groupBy { Content.ELEMENTS[it.element] }
+            buildString {
+                appendLine("Awakened magic users: ${gifted.size}")
+                appendLine("Total living mana: ${gifted.sumOf { it.mana.toDouble() }.toInt()}")
+                appendLine("Known spell unlocks: ${gifted.sumOf { java.lang.Long.bitCount(it.spells) }}")
+                appendLine()
+                appendLine("Elemental affinities")
+                for ((element, users) in byElement.entries.sortedByDescending { it.value.size })
+                    appendLine("• $element — ${users.size} beings")
+                appendLine()
+                appendLine("Magic is integrated with civilization research, creature talent, equipment and cultivation.")
+            }
+        }) { showAtlasText("MAGIC & ELEMENTS", "Nine elements • mana • spell knowledge", it) }
+    }
+
+    private fun showHistory() {
+        view.queryGame({ w ->
+            if (w.history.isEmpty()) "Nothing has happened yet. The chronicle will grow as civilizations rise, wars begin and ages change."
+            else w.history.asReversed().joinToString("\n\n")
+        }) { showAtlasText("WORLD CHRONICLE", "Recorded events • newest first", it) }
+    }
+
+    private fun showRulesHub() {
+        showAtlasPanel("WORLD LAWS & AGES", "The rules and eras that shape this world's evolution", listOf(
+            AtlasEntry("⚖️  World laws", "SIMULATION RULES", "Aging, hunger, reproduction, fire, war, immortality and explosive creatures") { showLaws() },
+            AtlasEntry("⌛  World ages", "SEVEN WORLD AGES", "Inspect the current age and the conditions of the next transition") { showAges() }
+        ))
+    }
+
+    private fun showSaveHub() {
+        showAtlasPanel("WORLD ARCHIVE", "Preserve, restore and continue your worlds", listOf(
+            AtlasEntry("💾  Save current world", "THREE MANUAL SLOTS + AUTOSAVE", "Write the current simulation to a save slot") { showSlots(true) },
+            AtlasEntry("📂  Load a world", "RESTORE A SAVED WORLD", "Choose one of your existing save slots") { showSlots(false) }
+        ))
+    }
+
+    private fun showSettingsHub() {
+        showAtlasPanel("SETTINGS & HELP", "Interface controls and project information", listOf(
+            AtlasEntry("🗺  Kingdom borders", if (view.showBorders) "ON" else "OFF", "Toggle colored political borders on the world map") {
                 view.showBorders = !view.showBorders
                 prefs.edit().putBoolean("borders", view.showBorders).apply()
-            })
-            entries.add((if (view.showMini) "Minimap: ON" else "Minimap: OFF") to {
+                showSettingsHub()
+            },
+            AtlasEntry("🔎  Minimap", if (view.showMini) "ON" else "OFF", "Toggle the minimap and world navigation") {
                 view.showMini = !view.showMini
                 prefs.edit().putBoolean("mini", view.showMini).apply()
-            })
-            entries.add((if (sfx.enabled) "Sound: ON" else "Sound: OFF") to {
+                showSettingsHub()
+            },
+            AtlasEntry("🔊  Sound", if (sfx.enabled) "ON" else "OFF", "Toggle game sound effects") {
                 sfx.enabled = !sfx.enabled
                 prefs.edit().putBoolean("sound", sfx.enabled).apply()
-            })
-            entries.add("How to play" to { showWelcome() })
-            entries.add("About" to { showAbout() })
-            present(AlertDialog.Builder(this).setTitle("Luo World Box")
-                .setItems(entries.map { it.first }.toTypedArray()) { _, which -> entries[which].second() }
-                .setNegativeButton("Back to game", null))
-        }
+                showSettingsHub()
+            },
+            AtlasEntry("📖  How to play", "CONTROLS & SYSTEMS", "Learn the core controls and simulation loop") { showWelcome() },
+            AtlasEntry("ⓘ  About Luo World Box", "PROJECT INFORMATION", "Version and project details") { showAbout() }
+        ))
     }
 
     private fun showWelcome() {
