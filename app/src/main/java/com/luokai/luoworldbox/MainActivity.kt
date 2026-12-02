@@ -733,9 +733,11 @@ class MainActivity : Activity(), GameView.Host {
             val kingdom = w.kingdomById(clan.kingdomId)
             val home = w.villageById(clan.homeVillageId)
             val chief = w.creatures.firstOrNull { it.alive && it.id == clan.chiefId }
+            val aliveIds = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
             buildString {
                 appendLine(clan.name)
                 appendLine("Kingdom: ${kingdom?.name ?: "Fallen kingdom"}")
+                appendLine("Species: ${Sp.all[clan.speciesId.coerceIn(0, Sp.all.lastIndex)].name}")
                 appendLine("Home settlement: ${home?.name ?: "Lost settlement"}")
                 appendLine("Founded: year ${clan.foundedYear}")
                 appendLine("Status: ${if (clan.dissolvedYear < 0) "Active" else "Dissolved in year ${clan.dissolvedYear}"}")
@@ -747,7 +749,7 @@ class MainActivity : Activity(), GameView.Host {
                 for (familyId in clan.familyIds) {
                     val family = MetaSystems.family(w, familyId) ?: continue
                     val living = MetaSystems.people(w, familyId).count { person ->
-                        w.creatures.any { it.alive && it.id == person.creatureId }
+                        person.creatureId in aliveIds
                     }
                     appendLine("• ${family.name} — $living living / ${family.members.size} recorded members")
                 }

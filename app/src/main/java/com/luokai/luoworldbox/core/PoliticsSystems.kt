@@ -79,6 +79,7 @@ class ClanRecord(
     val id: Int,
     var name: String,
     val kingdomId: Int,
+    val speciesId: Int,
     val homeVillageId: Int,
     val foundedYear: Int
 ) {
@@ -384,7 +385,9 @@ object PoliticsSystems {
 
     private fun updateClans(world: World, s: PoliticsState) {
         val livingById = world.creatures.filter { it.alive }.associateBy { it.id }
-        val familiesByHome = HashMap<Pair<Int, Int>, ArrayList<MetaFamily>>()
+        val familiesByPolity = HashMap<Pair<Int, Int>, ArrayList<MetaFamily>>()
+        val homeCounts = HashMap<Pair<Int, Int>, HashMap<Int, Int>>()
+
         for (family in MetaSystems.families(world)) {
             val locations = HashMap<Pair<Int, Int>, Int>()
             for (person in MetaSystems.people(world, family.id)) {
@@ -394,20 +397,28 @@ object PoliticsSystems {
                 locations[key] = (locations[key] ?: 0) + 1
             }
             val home = locations.maxByOrNull { it.value }?.key ?: continue
-            familiesByHome.getOrPut(home) { ArrayList() }.add(family)
+            val polity = Pair(home.first, family.speciesId)
+            familiesByPolity.getOrPut(polity) { ArrayList() }.add(family)
+            val byVillage = homeCounts.getOrPut(polity) { HashMap() }
+            byVillage[home.second] = (byVillage[home.second] ?: 0) + 1
         }
 
-        val validHomes = HashSet<Pair<Int, Int>>()
-        for ((home, families) in familiesByHome) {
+        val validPolities = HashSet<Pair<Int, Int>>()
+        for ((polity, families) in familiesByPolity) {
             if (families.size < 2) continue
-            val kingdom = world.kingdomById(home.first) ?: continue
-            val village = world.villageById(home.second) ?: continue
-            validHomes.add(home)
+            val kingdom = world.kingdomById(polity.first) ?: continue
+            val homeVillageId = homeCounts[polity]?.maxByOrNull { it.value }?.key ?: -1
+            val homeVillage = world.villageById(homeVillageId) ?: continue
+            validPolities.add(polity)
             var clan = s.clans.firstOrNull {
-                it.dissolvedYear < 0 && it.kingdomId == home.first && it.homeVillageId == home.second
+                it.dissolvedYear < 0 && it.kingdomId == polity.first && it.speciesId == polity.second
             }
             if (clan == null) {
-                clan = ClanRecord(s.nextClanId++, "Clan of ${village.name}", kingdom.id, village.id, world.year)
+                val speciesName = Sp.all[polity.second.coerceIn(0, Sp.all.lastIndex)].name
+                clan = ClanRecord(
+                    s.nextClanId++, "$speciesName Clan of ${kingdom.name}",
+                    kingdom.id, polity.second, homeVillage.id, world.year
+                )
                 s.clans.add(clan)
                 world.log("${clan.name} emerged within ${kingdom.name}")
             }
@@ -416,7 +427,7 @@ object PoliticsSystems {
             val members = clan.familyIds.asSequence()
                 .flatMap { MetaSystems.people(world, it).asSequence() }
                 .mapNotNull { livingById[it.creatureId] }
-                .filter { it.kingdomId == clan.kingdomId }
+                .filter { it.kingdomId == clan.kingdomId && it.spId == clan.speciesId }
                 .distinctBy { it.id }
                 .toList()
             val chief = members.filter { it.isAdult }.maxByOrNull {
@@ -431,8 +442,8 @@ object PoliticsSystems {
 
         for (clan in s.clans) {
             if (clan.dissolvedYear >= 0) continue
-            val home = Pair(clan.kingdomId, clan.homeVillageId)
-            if (world.kingdomById(clan.kingdomId) == null || world.villageById(clan.homeVillageId) == null || home !in validHomes) {
+            val polity = Pair(clan.kingdomId, clan.speciesId)
+            if (world.kingdomById(clan.kingdomId) == null || polity !in validPolities) {
                 clan.dissolvedYear = world.year
                 world.log("${clan.name} dissolved")
             }
@@ -575,7 +586,7 @@ object PoliticsSystems {
                 out.writeInt(s.nextClanId)
                 out.writeInt(s.clans.size)
                 for (clan in s.clans) {
-                    out.writeInt(clan.id); out.writeUTF(clan.name); out.writeInt(clan.kingdomId)
+                    out.writeInt(clan.id); out.writeUTF(clan.name); out.writeInt(clan.kingdomId); out.writeInt(clan.speciesId)
                     out.writeInt(clan.homeVillageId); out.writeInt(clan.foundedYear); out.writeInt(clan.chiefId)
                     out.writeFloat(clan.influence); out.writeInt(clan.renown); out.writeInt(clan.dissolvedYear)
                     out.writeInt(clan.familyIds.size)
@@ -670,7 +681,7 @@ object PoliticsSystems {
                 val clanCount = input.readInt().coerceIn(0, 100000)
                 repeat(clanCount) {
                     val clan = ClanRecord(
-                        input.readInt(), input.readUTF(), input.readInt(), input.readInt(), input.readInt()
+                        input.readInt(), input.readUTF(), input.readInt(), input.readInt(), input.readInt(), input.readInt()
                     )
                     clan.chiefId = input.readInt()
                     clan.influence = input.readFloat()
