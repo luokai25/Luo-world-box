@@ -452,14 +452,15 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showIdentityDirectory(kind: Int, title: String, subtitle: String) {
         view.queryGame({ w ->
-            IdentitySystems.groups(w, kind).joinToString("\\n") { g ->
-                val living = IdentitySystems.people(w, g.id).count { p -> w.creatures.any { it.alive && it.id == p.creatureId } }
+            val aliveIds = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
+            IdentitySystems.groups(w, kind).joinToString("\n") { g ->
+                val living = IdentitySystems.people(w, g.id).count { p -> p.creatureId in aliveIds }
                 listOf(g.id, g.name, g.speciesId, g.foundedYear, g.members.size, living,
-                    g.conversions, g.splits, g.element, g.warlike, g.scholarly, g.spiritual, g.mercantile).joinToString("\\t")
+                    g.conversions, g.splits, g.element, g.warlike, g.scholarly, g.spiritual, g.mercantile).joinToString("\t")
             }
         }) { raw ->
             val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
-                val f = line.split("\\t")
+                val f = line.split("\t")
                 if (f.size < 13) null else {
                     val id = f[0].toIntOrNull() ?: return@mapNotNull null
                     val species = f[2].toIntOrNull()?.coerceIn(0, Sp.all.lastIndex) ?: 0
@@ -516,8 +517,9 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showFamilies() {
         view.queryGame({ w ->
+            val aliveIds = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
             MetaSystems.families(w).joinToString("\n") { family ->
-                val living = family.members.count { id -> w.creatures.any { it.alive && it.id == id } }
+                val living = family.members.count { id -> id in aliveIds }
                 listOf(family.id, family.name, Sp.all[family.speciesId].name, family.members.size,
                     living, family.births, family.deaths, family.foundedYear).joinToString("\t")
             }
