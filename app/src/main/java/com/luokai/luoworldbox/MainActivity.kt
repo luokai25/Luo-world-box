@@ -28,6 +28,7 @@ import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
 import com.luokai.luoworldbox.core.Sp
 import com.luokai.luoworldbox.core.SaveStore
+import com.luokai.luoworldbox.core.MetaSystems
 import com.luokai.luoworldbox.core.Template
 import com.luokai.luoworldbox.core.Templates
 import com.luokai.luoworldbox.core.WorldAges
@@ -268,6 +269,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
             AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
+            AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
             AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
@@ -392,6 +394,62 @@ class MainActivity : Activity(), GameView.Host {
                 }
             }
         }) { showAtlasText("WARS & MILITARY", "Conflict overview • current forces", it) }
+    }
+
+    private fun showFamilies() {
+        view.queryGame({ w ->
+            MetaSystems.families(w).joinToString("\n") { family ->
+                val living = family.members.count { id -> w.creatures.any { it.alive && it.id == id } }
+                listOf(family.id, family.name, Sp.all[family.speciesId].name, family.members.size,
+                    living, family.births, family.deaths, family.foundedYear).joinToString("\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\t")
+                if (f.size < 8) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    AtlasEntry("👨‍👩‍👧‍👦  ${f[1]}", "${f[2]}  •  ${f[4]} living / ${f[3]} recorded members",
+                        "Founded year ${f[7]}  •  ${f[5]} births  •  ${f[6]} recorded deaths") {
+                        showFamilyDetails(id)
+                    }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText("FAMILIES", "Genealogy archive", "No family records exist yet. Families are founded as creatures enter the world and grow through births.")
+            else showAtlasPanel("FAMILIES & GENEALOGY", "${entries.size} recorded family lines • Select a house to inspect its generations", entries)
+        }
+    }
+
+    private fun showFamilyDetails(id: Int) {
+        view.queryGame({ w ->
+            val family = MetaSystems.family(w, id) ?: return@queryGame "This family record no longer exists."
+            val members = MetaSystems.people(w, id)
+            val byId = members.associateBy { it.creatureId }
+            val aliveIds = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
+            val founderA = byId[family.founderA]?.name ?: "Unknown"
+            val founderB = byId[family.founderB]?.name ?: "Unknown"
+            buildString {
+                appendLine(family.name)
+                appendLine("${Sp.all[family.speciesId].name} bloodline")
+                appendLine()
+                appendLine("Founded: year ${family.foundedYear}")
+                appendLine("Founders: $founderA" + if (family.founderB >= 0) " and $founderB" else "")
+                appendLine("Recorded members: ${members.size}")
+                appendLine("Births: ${family.births}   Deaths: ${family.deaths}")
+                appendLine("Living members: ${members.count { it.creatureId in aliveIds }}")
+                appendLine()
+                appendLine("GENERATION RECORD")
+                if (members.isEmpty()) appendLine("No surviving person records.")
+                for (person in members) {
+                    appendLine("Generation ${person.generation}  •  ${person.name}")
+                    appendLine(if (person.creatureId in aliveIds) "  Living" else "  Died in year ${person.deathYear.takeIf { it >= 0 } ?: "unknown"}")
+                    if (person.motherId >= 0 || person.fatherId >= 0) {
+                        appendLine("  Parents: mother #${person.motherId}, father #${person.fatherId}")
+                    }
+                }
+                appendLine()
+                appendLine("Children inherit their mother's family line; both parents remain recorded in each person's genealogy.")
+            }
+        }) { showAtlasText("FAMILY CHRONICLE", "Founders • descendants • generations", it) }
     }
 
     private fun showCivilizations() {
