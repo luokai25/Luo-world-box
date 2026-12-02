@@ -395,7 +395,7 @@ class MainActivity : Activity(), GameView.Host {
         }) { raw ->
             val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
                 val f = line.split("\t")
-                if (f.size < 8) null else {
+                if (f.size < 12) null else {
                     val id = f[0].toIntOrNull() ?: return@mapNotNull null
                     val era = f[5].toIntOrNull() ?: 0
                     AtlasEntry("🏘  ${f[1]}", "${f[3]} / ${f[4]} population capacity  •  ${f[2]}",
@@ -631,7 +631,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⛪  Religions", "FAITH & ELEMENTAL TRADITIONS", "Faith can emerge through priesthood and spiritual settlements, with an elemental affinity") {
                 showIdentityDirectory(IdentitySystems.RELIGION, "RELIGIONS", "Followers • priesthood • elemental affinity")
             },
-            AtlasEntry("🧬  Subspecies & adaptations", "TERRAIN EVOLUTION", "Lineages adapt to their home terrain and gain a small movement advantage there") {
+            AtlasEntry("🧬  Subspecies & adaptations", "TERRAIN EVOLUTION", "Track habitat exposure, inherited adaptation strength, survival resistance and lineage splits") {
                 showSubspeciesDirectory()
             }
         ))
@@ -643,7 +643,8 @@ class MainActivity : Activity(), GameView.Host {
             SubspeciesSystems.groups(w).joinToString("\n") { group ->
                 val living = SubspeciesSystems.people(w, group.id).count { it.creatureId in aliveIds }
                 listOf(group.id, group.name, group.speciesId, group.terrainId, group.foundedYear,
-                    group.members.size, living, group.splits).joinToString("\t")
+                    group.members.size, living, group.splits, (group.adaptationStrength * 100).toInt(),
+                    group.exposureYears.toInt(), group.generations, group.parentGroupId).joinToString("\t")
             }
         }) { raw ->
             val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
@@ -653,7 +654,7 @@ class MainActivity : Activity(), GameView.Host {
                     val speciesId = f[2].toIntOrNull()?.coerceIn(0, Sp.all.lastIndex) ?: 0
                     val terrainId = f[3].toIntOrNull() ?: -1
                     AtlasEntry("🧬  ${f[1]}", "${Sp.all[speciesId].name}  •  ${f[6]} living / ${f[5]} recorded",
-                        "${if (terrainId >= 0) SubspeciesSystems.terrainName(terrainId) else "Unadapted"}  •  ${f[7]} lineage splits") {
+                        "${if (terrainId >= 0) SubspeciesSystems.terrainName(terrainId) else "Unadapted"}  •  ${f[8]}% adaptation  •  ${f[7]} lineage splits") {
                         showSubspeciesDetails(id)
                     }
                 }
@@ -675,9 +676,30 @@ class MainActivity : Activity(), GameView.Host {
                 appendLine("Founded: year ${group.foundedYear}")
                 appendLine("Population: $living living / ${group.members.size} recorded")
                 appendLine("Lineage splits: ${group.splits}")
+                appendLine("Generations since divergence: ${group.generations}")
+                appendLine("Parent lineage: ${if (group.parentGroupId >= 0) SubspeciesSystems.group(w, group.parentGroupId)?.name ?: "Extinct / unavailable" else "Founding lineage"}")
+                appendLine("Habitat exposure: ${group.exposureYears.toInt()} years")
+                appendLine("Adaptation strength: ${(group.adaptationStrength * 100).toInt()}%")
                 appendLine()
-                appendLine("MOVEMENT ADAPTATION")
-                appendLine(if (group.terrainId >= 0) "Members move 6% faster on their adapted terrain and 4% slower elsewhere." else "This lineage has not yet developed a terrain specialization.")
+                appendLine("ADAPTIVE BENEFITS")
+                if (group.terrainId >= 0) {
+                    val movement = (12f * group.adaptationStrength).toInt()
+                    appendLine("Movement on adapted terrain: +$movement%")
+                    appendLine("Movement elsewhere: -${(2.5f * group.adaptationStrength).toInt()}%")
+                    val hazard = when (group.terrainId) {
+                        Tile.LAVA -> 65
+                        Tile.DEEP -> 55
+                        Tile.SNOW -> 20
+                        Tile.WASTE -> 25
+                        else -> 15
+                    }
+                    appendLine("Matching terrain hazard resistance: up to ${(hazard * group.adaptationStrength).toInt()}%")
+                } else {
+                    appendLine("This lineage has not yet developed a terrain specialization.")
+                }
+                appendLine()
+                appendLine("EVOLUTION")
+                appendLine("Adaptation strengthens with each year the lineage remains established in its home habitat. Sustained exposure in a different populated habitat can produce a descendant subspecies. Offspring inherit their mother's lineage.")
             }
         }) { showAtlasText("SUBSPECIES RECORD", "Species • terrain • lineage history", it) }
     }
