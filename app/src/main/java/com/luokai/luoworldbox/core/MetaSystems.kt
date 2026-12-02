@@ -4,6 +4,8 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.ObjectInputStream
+import java.io.Serializable
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -43,7 +45,7 @@ class MetaPerson(
     var deathYear: Int = -1
 }
 
-private class WorldMetaState {
+private class WorldMetaState : Serializable {
     var nextFamilyId: Int = 1
     val families = LinkedHashMap<Int, MetaFamily>()
     val people = HashMap<Int, MetaPerson>()
@@ -55,13 +57,8 @@ object MetaSystems {
     private val states = WeakHashMap<World, WorldMetaState>()
 
     @Synchronized
-    private fun state(world: World): WorldMetaState {
-        val result = states.getOrPut(world) { WorldMetaState() }
-        for (creature in world.creatures) {
-            if (creature.alive && !result.people.containsKey(creature.id)) register(result, world, creature)
-        }
-        return result
-    }
+    private fun state(world: World): WorldMetaState =
+        states.getOrPut(world) { WorldMetaState() }
 
     private fun register(s: WorldMetaState, world: World, creature: Creature): MetaPerson {
         s.people[creature.id]?.let { return it }
@@ -172,6 +169,8 @@ object MetaSystems {
     fun save(dir: File, slot: String, world: World) {
         if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("Could not create save directory")
         val s = state(world)
+        // Repair any missing records once at save time without scanning on every UI query.
+        for (creature in world.creatures) if (creature.alive && !s.people.containsKey(creature.id)) register(s, world, creature)
         val tmp = File(dir, "$slot.meta.tmp")
         val dst = File(dir, "$slot.meta")
         try {
@@ -217,43 +216,54 @@ object MetaSystems {
         }
     }
 
+    private fun readBinary(file: File, world: World): WorldMetaState? = try {
+        DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
+            if (input.readInt() != MAGIC || input.readInt() != VERSION) return@use null
+            if (input.readUTF() != fingerprint(world)) return@use null
+            val s = WorldMetaState()
+            s.nextFamilyId = input.readInt().coerceAtLeast(1)
+            val familyCount = input.readInt().coerceIn(0, 100000)
+            repeat(familyCount) {
+                val family = MetaFamily(
+                    input.readInt(), input.readUTF(), input.readInt(), input.readInt(),
+                    input.readInt(), input.readInt()
+                )
+                family.births = input.readInt()
+                family.deaths = input.readInt()
+                val memberCount = input.readInt().coerceIn(0, 1000000)
+                repeat(memberCount) { family.members.add(input.readInt()) }
+                s.families[family.id] = family
+            }
+            val peopleCount = input.readInt().coerceIn(0, 1000000)
+            repeat(peopleCount) {
+                val person = MetaPerson(
+                    input.readInt(), input.readUTF(), input.readInt(), input.readInt(),
+                    input.readInt(), input.readInt(), input.readInt(), input.readInt()
+                )
+                person.deathYear = input.readInt()
+                s.people[person.creatureId] = person
+            }
+            s
+        }
+    } catch (_: Exception) { null }
+
+    /** v0.1.11 wrote a Java-serialized sidecar; migrate it on the next save. */
+    private fun readLegacy(file: File, world: World): WorldMetaState? = try {
+        ObjectInputStream(BufferedInputStream(file.inputStream())).use { input ->
+            val envelope = input.readObject() as? MetaEnvelope ?: return@use null
+            if (envelope.fingerprint == fingerprint(world)) envelope.state else null
+        }
+    } catch (_: Exception) { null }
+
     @Synchronized
     fun load(dir: File, slot: String, world: World) {
         val file = File(dir, "$slot.meta")
-        val restored = if (file.exists()) {
-            try {
-                DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
-                    if (input.readInt() != MAGIC || input.readInt() != VERSION) return@use null
-                    if (input.readUTF() != fingerprint(world)) return@use null
-                    val s = WorldMetaState()
-                    s.nextFamilyId = input.readInt().coerceAtLeast(1)
-                    val familyCount = input.readInt().coerceIn(0, 100000)
-                    repeat(familyCount) {
-                        val family = MetaFamily(
-                            input.readInt(), input.readUTF(), input.readInt(), input.readInt(),
-                            input.readInt(), input.readInt()
-                        )
-                        family.births = input.readInt()
-                        family.deaths = input.readInt()
-                        val memberCount = input.readInt().coerceIn(0, 1000000)
-                        repeat(memberCount) { family.members.add(input.readInt()) }
-                        s.families[family.id] = family
-                    }
-                    val peopleCount = input.readInt().coerceIn(0, 1000000)
-                    repeat(peopleCount) {
-                        val person = MetaPerson(
-                            input.readInt(), input.readUTF(), input.readInt(), input.readInt(),
-                            input.readInt(), input.readInt(), input.readInt(), input.readInt()
-                        )
-                        person.deathYear = input.readInt()
-                        s.people[person.creatureId] = person
-                    }
-                    s
-                }
-            } catch (_: Exception) { null }
-        } else null
-        states[world] = restored ?: WorldMetaState()
-        // Legacy worlds receive honest single-person starting records; no invented ancestry.
-        state(world)
+        val restored = if (file.exists()) readBinary(file, world) ?: readLegacy(file, world) else null
+        val s = restored ?: WorldMetaState()
+        states[world] = s
+        // Legacy .sav worlds receive honest single-person records; no invented ancestry.
+        if (restored == null) {
+            for (creature in world.creatures) if (creature.alive) register(s, world, creature)
+        }
     }
 }

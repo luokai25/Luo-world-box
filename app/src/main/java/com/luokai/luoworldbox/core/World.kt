@@ -976,8 +976,22 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             }
             k.pop = pop
             if (king == null && oldest != null) {
-                k.kingId = oldest.id; k.kingName = oldest.name
-                log("${oldest.name} has become the new king of ${k.name}")
+                val previousRuler = k.kingName
+                val formerFamilyId = MetaSystems.person(this, k.kingId)?.familyId ?: -1
+                val dynasticHeir = if (formerFamilyId >= 0) {
+                    creatures.asSequence()
+                        .filter { it.alive && it.isAdult && it.kingdomId == k.id }
+                        .filter { MetaSystems.person(this, it.id)?.familyId == formerFamilyId }
+                        .maxByOrNull { it.realm * 500f + it.stage * 25f + it.kills * 8f + it.age * 0.25f + it.talent * 80f }
+                } else null
+                val successor = dynasticHeir ?: oldest
+                k.kingId = successor.id
+                k.kingName = successor.name
+                if (dynasticHeir != null) {
+                    log("${successor.name} inherited the crown of ${k.name} from $previousRuler")
+                } else {
+                    log("${successor.name} has become the new king of ${k.name}")
+                }
             }
         }
     }

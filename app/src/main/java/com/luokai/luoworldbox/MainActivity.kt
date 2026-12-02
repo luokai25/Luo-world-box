@@ -6,6 +6,9 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -155,6 +158,59 @@ class MainActivity : Activity(), GameView.Host {
         val action: () -> Unit
     )
 
+    private class AtlasBannerView(
+        context: Context,
+        private val heading: String,
+        private val caption: String
+    ) : View(context) {
+        private val d = context.resources.displayMetrics.density
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            setMeasuredDimension(resolveSize((320 * d).toInt(), widthMeasureSpec), (88 * d).toInt())
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val radius = 12 * d
+            paint.shader = LinearGradient(0f, 0f, w, h,
+                intArrayOf(0xFF243E35.toInt(), 0xFF263B45.toInt(), 0xFF4A3427.toInt()),
+                null, Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(RectF(0f, 0f, w, h), radius, radius, paint)
+            paint.shader = null
+
+            // Original Luo pixel-landscape motif: layered hills, ruins and stars.
+            val baseY = h * 0.70f
+            paint.color = 0x553B7151
+            canvas.drawRect(w * 0.54f, baseY, w, h, paint)
+            paint.color = 0xAA1D332A.toInt()
+            canvas.drawRect(w * 0.67f, h * 0.58f, w, h, paint)
+            paint.color = 0xFF6D7650.toInt()
+            for (i in 0..7) {
+                val x = w * 0.67f + i * 7f * d
+                val y = h * (0.58f + (i % 3) * 0.045f)
+                canvas.drawRect(x, y, x + 5f * d, y + 5f * d, paint)
+            }
+            paint.color = 0xFFFFD27A.toInt()
+            for (i in 0..5) {
+                val x = w * 0.76f + i * 13f * d
+                val y = h * (0.18f + (i % 2) * 0.14f)
+                canvas.drawRect(x, y, x + 2f * d, y + 2f * d, paint)
+            }
+            paint.textAlign = Paint.Align.LEFT
+            paint.typeface = Typeface.DEFAULT_BOLD
+            paint.textSize = 18f * d
+            paint.color = 0xFFFFD27A.toInt()
+            canvas.drawText(heading, 14f * d, 34f * d, paint)
+            paint.typeface = Typeface.DEFAULT
+            paint.textSize = 10f * d
+            paint.color = 0xFFE3E8D8.toInt()
+            val safeCaption = if (paint.measureText(caption) > w - 28f * d) caption.take(42) + "…" else caption
+            canvas.drawText(safeCaption, 14f * d, 55f * d, paint)
+        }
+    }
+
     private fun panelSurface(color: Int = Color.rgb(43, 51, 41)): GradientDrawable =
         GradientDrawable().apply {
             setColor(color)
@@ -168,19 +224,9 @@ class MainActivity : Activity(), GameView.Host {
             setPadding(dp(14), dp(14), dp(14), dp(10))
             background = panelSurface(Color.rgb(30, 37, 31))
         }
-        root.addView(TextView(this).apply {
-            text = title
-            textSize = 21f
-            setTextColor(Color.rgb(255, 196, 91))
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(3), dp(2), dp(3), dp(4))
-        })
-        root.addView(TextView(this).apply {
-            text = subtitle
-            textSize = 12f
-            setTextColor(Color.rgb(190, 201, 180))
-            setPadding(dp(3), 0, dp(3), dp(12))
-        })
+        root.addView(AtlasBannerView(this, title, subtitle), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(88)
+        ).apply { bottomMargin = dp(12) })
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         lateinit var dialog: AlertDialog
         entries.forEach { entry ->
@@ -233,18 +279,9 @@ class MainActivity : Activity(), GameView.Host {
             setPadding(dp(14), dp(14), dp(14), dp(12))
             background = panelSurface(Color.rgb(30, 37, 31))
         }
-        root.addView(TextView(this).apply {
-            text = title
-            textSize = 20f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(255, 196, 91))
-        })
-        root.addView(TextView(this).apply {
-            text = subtitle
-            textSize = 12f
-            setTextColor(Color.rgb(190, 201, 180))
-            setPadding(0, dp(3), 0, dp(10))
-        })
+        root.addView(AtlasBannerView(this, title, subtitle), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(88)
+        ).apply { bottomMargin = dp(12) })
         val content = TextView(this).apply {
             text = body
             textSize = 13f
@@ -443,7 +480,9 @@ class MainActivity : Activity(), GameView.Host {
                     appendLine("Generation ${person.generation}  •  ${person.name}")
                     appendLine(if (person.creatureId in aliveIds) "  Living" else "  Died in year ${person.deathYear.takeIf { it >= 0 } ?: "unknown"}")
                     if (person.motherId >= 0 || person.fatherId >= 0) {
-                        appendLine("  Parents: mother #${person.motherId}, father #${person.fatherId}")
+                        val mother = MetaSystems.person(w, person.motherId)?.name ?: "Unknown"
+                        val father = MetaSystems.person(w, person.fatherId)?.name ?: "Unknown"
+                        appendLine("  Parents: $mother and $father")
                     }
                 }
                 appendLine()
