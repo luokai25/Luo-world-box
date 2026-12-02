@@ -773,7 +773,7 @@ class MainActivity : Activity(), GameView.Host {
             'd' to "Defense", 'p' to "Faith", 't' to "Trade", 'q' to "Qi",
             'm' to "Mana", 'h' to "Happiness", 'c' to "Crafting"
         )
-        val body = Content.BUILDINGS.joinToString("\\n\\n") { building ->
+        val body = Content.BUILDINGS.joinToString("\n\n") { building ->
             val active = effects.mapNotNull { (key, name) ->
                 val value = building.effect(key)
                 if (value == 0f) null else "$name ${if (value > 0) "+" else ""}$value"
@@ -784,21 +784,21 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showEquipmentCatalogue() {
-        val materials = Content.MATS.joinToString("\\n") {
+        val materials = Content.MATS.joinToString("\n") {
             "• ${it.name} — tier ${it.tier}  •  resource ${it.res}  •  research: ${Content.techById[it.tech]?.name ?: it.tech}"
         }
-        val kinds = Content.KINDS.drop(1).joinToString("\\n") {
+        val kinds = Content.KINDS.drop(1).joinToString("\n") {
             "• ${it.name} — ${it.cls}  •  power ${it.power}  •  materials: ${it.mats}"
         }
         val qualities = Content.QUALITY.joinToString("  •  ")
-        val affixes = Content.AFFIXES.filter { it.name.isNotBlank() }.joinToString("\\n") {
+        val affixes = Content.AFFIXES.filter { it.name.isNotBlank() }.joinToString("\n") {
             "• ${it.name} — bonus ${(it.bonus * 100).toInt()}%  •  element ${if (it.element in 0..8) Content.ELEMENTS[it.element] else "None"}"
         }
         showAtlasText("EQUIPMENT & MATERIALS", "Generated equipment database", "MATERIALS\n$materials\n\nITEM KINDS\n$kinds\n\nQUALITY TIERS\n$qualities\n\nAFFIXES\n$affixes")
     }
 
     private fun showSpellCatalogue() {
-        val body = Content.SPELLS.joinToString("\\n\\n") { spell ->
+        val body = Content.SPELLS.joinToString("\n\n") { spell ->
             val element = Content.ELEMENTS.getOrNull(spell.element) ?: "Unknown"
             "${spell.name}  •  $element\nType: ${spell.kind}  •  Mana: ${spell.mana}  •  Power: ${spell.power}\nResearch: ${Content.techById[spell.tech]?.name ?: spell.tech}"
         }
@@ -808,20 +808,20 @@ class MainActivity : Activity(), GameView.Host {
     private fun showRealmCatalogue() {
         val body = Content.REALMS.mapIndexed { index, realm ->
             "${index + 1}. ${realm.name}\nLife multiplier: ×${realm.lifeMul}  •  Power multiplier: ×${realm.powerMul}\nFlight: ${if (realm.flies) "Unlocked" else "Not available"}"
-        }.joinToString("\\n\\n")
+        }.joinToString("\n\n")
         showAtlasText("CULTIVATION REALMS", "Realm progression • lifespan • power • flight", body)
     }
 
     private fun showSpeciesCatalogue() {
-        val body = Sp.all.joinToString("\\n\\n") { species ->
+        val body = Sp.all.joinToString("\n\n") { species ->
             "${species.emoji} ${species.name}\nClass: ${species.kind}  •  Speed: ${species.speed}  •  Lifespan: ${species.maxAge} years\nAdult age: ${species.adultAge}  •  HP: ${species.hp}  •  Damage: ${species.dmg}\nMovement: ${listOfNotNull(if (species.swims) "Swims" else null, if (species.flies) "Flies" else null, if (species.climbs) "Climbs" else null).joinToString(", ").ifBlank { "Land movement" }}"
         }
         showAtlasText("SPECIES & CREATURES", "${Sp.all.size} species across four creature classes", body)
     }
 
     private fun showPowerCatalogue() {
-        val body = Tab.values().joinToString("\\n\\n") { tab ->
-            "${tab.icon} ${tab.title}\n" + Powers.forTab(tab).joinToString("\\n") { power ->
+        val body = Tab.values().joinToString("\n\n") { tab ->
+            "${tab.icon} ${tab.title}\n" + Powers.forTab(tab).joinToString("\n") { power ->
                 "${power.icon} ${power.name}  •  repeat ${if (power.repeatMs == 0) "single action" else "${power.repeatMs} ms"}  •  brush ${if (power.brush) "yes" else "no"}"
             }
         }
