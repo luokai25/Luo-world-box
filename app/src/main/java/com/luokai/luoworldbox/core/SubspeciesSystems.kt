@@ -171,6 +171,7 @@ object SubspeciesSystems {
         if (s.lastUpdateYear == world.year) return
         s.lastUpdateYear = world.year
 
+        val strengthenedGroups = HashSet<Int>()
         val byVillage = HashMap<Int, ArrayList<Creature>>()
         for (creature in world.creatures) {
             if (!creature.alive || creature.villageId < 0) continue
@@ -191,22 +192,28 @@ object SubspeciesSystems {
                 .maxByOrNull { it.adaptationStrength * 1000f + it.members.size }
 
             if (matching != null) {
-                matching.exposureYears += 1f
-                matching.adaptationStrength = (matching.adaptationStrength + 0.025f).coerceAtMost(1f)
+                if (strengthenedGroups.add(matching.id)) {
+                    matching.exposureYears += 1f
+                    matching.adaptationStrength = (matching.adaptationStrength + 0.025f).coerceAtMost(1f)
+                }
                 recruitToAdaptedLineage(world, residents, matching, s)
                 continue
             }
 
             if (base.terrainId < 0) {
                 base.terrainId = terrain
-                base.exposureYears += 1f
-                base.adaptationStrength = (base.adaptationStrength + 0.025f).coerceAtMost(1f)
+                if (strengthenedGroups.add(base.id)) {
+                    base.exposureYears += 1f
+                    base.adaptationStrength = (base.adaptationStrength + 0.025f).coerceAtMost(1f)
+                }
                 continue
             }
 
             if (base.terrainId == terrain) {
-                base.exposureYears += 1f
-                base.adaptationStrength = (base.adaptationStrength + 0.025f).coerceAtMost(1f)
+                if (strengthenedGroups.add(base.id)) {
+                    base.exposureYears += 1f
+                    base.adaptationStrength = (base.adaptationStrength + 0.025f).coerceAtMost(1f)
+                }
                 continue
             }
 
