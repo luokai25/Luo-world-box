@@ -92,6 +92,7 @@ private class PoliticsState {
  * remains unchanged; this state is written to its own versioned sidecar.
  */
 object PoliticsSystems {
+    const val WAR_PREPARATION = 0
     private const val MAGIC = 0x4C574250 // "LWBP"
     private const val VERSION = 3
     private val states = WeakHashMap<World, PoliticsState>()
