@@ -26,7 +26,7 @@ class MetaFamily(
     val foundedYear: Int,
     var founderA: Int,
     var founderB: Int
-) {
+) : Serializable {
     val members = LinkedHashSet<Int>()
     var births: Int = 0
     var deaths: Int = 0
@@ -41,7 +41,7 @@ class MetaPerson(
     var motherId: Int = -1,
     var fatherId: Int = -1,
     var generation: Int = 0
-) {
+) : Serializable {
     var deathYear: Int = -1
 }
 
@@ -50,6 +50,8 @@ private class WorldMetaState : Serializable {
     val families = LinkedHashMap<Int, MetaFamily>()
     val people = HashMap<Int, MetaPerson>()
 }
+
+private class MetaEnvelope(val fingerprint: String, val state: WorldMetaState) : Serializable
 
 object MetaSystems {
     private const val MAGIC = 0x4C57424D // "LWBM"
