@@ -39,6 +39,7 @@ object SaveStore {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
             MetaSystems.save(dir, slot, world)
+            IdentitySystems.save(dir, slot, world)
         } catch (e: Exception) {
             tmp.delete()
             throw e
@@ -53,6 +54,7 @@ object SaveStore {
                 it.readObject() // header
                 val w = it.readObject() as World
                 MetaSystems.load(dir, slot, w)
+                IdentitySystems.load(dir, slot, w)
                 w.markAllDirty()
                 w
             }

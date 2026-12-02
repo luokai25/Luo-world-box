@@ -32,6 +32,7 @@ import com.luokai.luoworldbox.core.Report
 import com.luokai.luoworldbox.core.Sp
 import com.luokai.luoworldbox.core.SaveStore
 import com.luokai.luoworldbox.core.MetaSystems
+import com.luokai.luoworldbox.core.IdentitySystems
 import com.luokai.luoworldbox.core.Template
 import com.luokai.luoworldbox.core.Templates
 import com.luokai.luoworldbox.core.WorldAges
@@ -307,6 +308,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
             AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
+            AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
@@ -432,6 +434,84 @@ class MainActivity : Activity(), GameView.Host {
                 }
             }
         }) { showAtlasText("WARS & MILITARY", "Conflict overview • current forces", it) }
+    }
+
+    private fun showIdentities() {
+        showAtlasPanel("CULTURE & BELIEF ARCHIVE", "Shared identities evolve with settlements and their people", listOf(
+            AtlasEntry("🏛  Cultures", "VALUES & CIVIC IDENTITY", "Warlike, scholarly, spiritual and mercantile traditions; conversion and cultural splits") {
+                showIdentityDirectory(IdentitySystems.CULTURE, "CULTURES", "Civic values • conversions • cultural splits")
+            },
+            AtlasEntry("🗣  Languages", "SPEAKERS & DIFFUSION", "Shared tongues spread through nearby populations and can diverge in isolated settlements") {
+                showIdentityDirectory(IdentitySystems.LANGUAGE, "LANGUAGES", "Speakers • conversion • language divergence")
+            },
+            AtlasEntry("⛪  Religions", "FAITH & ELEMENTAL TRADITIONS", "Faith can emerge through priesthood and spiritual settlements, with an elemental affinity") {
+                showIdentityDirectory(IdentitySystems.RELIGION, "RELIGIONS", "Followers • priesthood • elemental affinity")
+            }
+        ))
+    }
+
+    private fun showIdentityDirectory(kind: Int, title: String, subtitle: String) {
+        view.queryGame({ w ->
+            IdentitySystems.groups(w, kind).joinToString("\\n") { g ->
+                val living = IdentitySystems.people(w, g.id).count { p -> w.creatures.any { it.alive && it.id == p.creatureId } }
+                listOf(g.id, g.name, g.speciesId, g.foundedYear, g.members.size, living,
+                    g.conversions, g.splits, g.element, g.warlike, g.scholarly, g.spiritual, g.mercantile).joinToString("\\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\\t")
+                if (f.size < 13) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    val species = f[2].toIntOrNull()?.coerceIn(0, Sp.all.lastIndex) ?: 0
+                    AtlasEntry(f[1], "${f[5]} living / ${f[4]} recorded  •  ${Sp.all[species].name}",
+                        "Founded year ${f[3]}  •  ${f[6]} conversions  •  ${f[7]} splits") {
+                        showIdentityDetails(id, kind, title)
+                    }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText(title, subtitle, "No groups have emerged yet. Cultures and languages form with sapient populations; religions can emerge as faith and priesthood develop.")
+            else showAtlasPanel(title, "${entries.size} identity groups • Select one to inspect its history and members", entries)
+        }
+    }
+
+    private fun showIdentityDetails(id: Int, kind: Int, title: String) {
+        view.queryGame({ w ->
+            val group = IdentitySystems.group(w, id) ?: return@queryGame "This identity record no longer exists."
+            val members = IdentitySystems.people(w, id)
+            val alive = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
+            buildString {
+                appendLine(group.name)
+                appendLine(when (kind) {
+                    IdentitySystems.CULTURE -> "Culture"
+                    IdentitySystems.LANGUAGE -> "Language"
+                    else -> "Religion"
+                })
+                appendLine(Sp.all[group.speciesId.coerceIn(0, Sp.all.lastIndex)].name)
+                appendLine()
+                appendLine("Founded: year ${group.foundedYear}")
+                appendLine("Members: ${members.count { it.creatureId in alive }} living / ${members.size} recorded")
+                appendLine("Conversions: ${group.conversions}")
+                appendLine("Splits: ${group.splits}")
+                if (kind == IdentitySystems.CULTURE) {
+                    appendLine()
+                    appendLine("CULTURAL VALUES")
+                    appendLine("Warlike: ${(group.warlike * 100).toInt()}%")
+                    appendLine("Scholarly: ${(group.scholarly * 100).toInt()}%")
+                    appendLine("Spiritual: ${(group.spiritual * 100).toInt()}%")
+                    appendLine("Mercantile: ${(group.mercantile * 100).toInt()}%")
+                }
+                if (kind == IdentitySystems.RELIGION && group.element in 0..8) {
+                    appendLine()
+                    appendLine("Elemental affinity: ${Content.ELEMENTS[group.element]}")
+                }
+                appendLine()
+                appendLine("RECORDED MEMBERS")
+                for (person in members.take(60)) {
+                    appendLine((if (person.creatureId in alive) "• " else "† ") + person.name)
+                }
+                if (members.size > 60) appendLine("…and ${members.size - 60} more recorded members")
+            }
+        }) { showAtlasText(title, "Identity record • live members and historical totals", it) }
     }
 
     private fun showFamilies() {

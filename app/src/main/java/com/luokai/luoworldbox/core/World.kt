@@ -264,7 +264,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         accSlow += dt
         if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
         accKingdom += dt
-        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects() }
+        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this) }
         val f = fxs()
         var k = 0
         while (k < f.size) {
@@ -301,6 +301,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         civInitCreature(c)
         creatures.add(c)
         MetaSystems.onSpawn(this, c)
+        IdentitySystems.onSpawn(this, c)
         return c
     }
 
@@ -729,6 +730,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         b.talent = ((c.talent + mate.talent) / 2f + (rnd.nextFloat() - 0.5f) * 0.3f).coerceIn(0f, 1f)
         b.element = if (rnd.nextBoolean()) c.element else mate.element
         MetaSystems.onBirth(this, b, c, mate)
+        IdentitySystems.onBirth(this, b, c, mate)
     }
 
     private fun combat(c: Creature) {
@@ -1033,7 +1035,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 soldiers += (v.jobCount.getOrNull(Job.SOLDIER) ?: 0).toFloat()
                 people += v.pop.coerceAtLeast(0).toFloat()
             }
-            hostility[k.id] = if (own.isEmpty()) 0.5f else temperament / own.size
+            val civicTemperament = if (own.isEmpty()) 0.5f else temperament / own.size
+            val culturalTemperament = IdentitySystems.kingdomWarlike(this, k.id)
+            hostility[k.id] = if (culturalTemperament == null) civicTemperament else
+                civicTemperament * 0.7f + culturalTemperament * 0.3f
             militarization[k.id] = (soldiers / max(1f, people)).coerceIn(0f, 0.5f)
         }
 
