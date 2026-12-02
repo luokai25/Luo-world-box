@@ -909,7 +909,7 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showKnowledgeHub() {
         showAtlasPanel("KNOWLEDGE ARCHIVE", "Explore the original Luo World Box content database", listOf(
-            AtlasEntry("🧠  Technology tree", "12 ERAS · 144 TECHNOLOGIES", "Prerequisites, research and civilization progression") { showCivilizations() },
+            AtlasEntry("🧠  Technology tree", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Prerequisites, research and civilization progression") { showCivilizations() },
             AtlasEntry("🏗  Building catalogue", "${Content.BUILDINGS.size} BUILDING DEFINITIONS", "Categories, footprints, housing capacity, research requirements and effects") { showBuildingCatalogue() },
             AtlasEntry("⚒  Equipment & materials", "${Content.MATS.size} MATERIALS · ${Content.KINDS.size - 1} ITEM KINDS", "Generated equipment, material tiers, qualities and affixes") { showEquipmentCatalogue() },
             AtlasEntry("✨  Spell compendium", "${Content.SPELLS.size} SPELLS · 9 ELEMENTS", "Mana costs, spell types, power and technology requirements") { showSpellCatalogue() },
