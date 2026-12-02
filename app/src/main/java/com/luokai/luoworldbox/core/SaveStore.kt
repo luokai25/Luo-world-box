@@ -4,6 +4,10 @@ import java.io.File
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.io.Serializable
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.zip.GZIPInputStream
 import java.util.zip.Deflater
 import java.util.zip.GZIPOutputStream
@@ -16,17 +20,28 @@ object SaveStore {
     private fun file(dir: File, slot: String) = File(dir, "$slot.sav")
 
     fun save(dir: File, slot: String, world: World) {
+        require(slot.matches(Regex("[A-Za-z0-9_-]{1,40}"))) { "Invalid save slot name" }
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("Could not create save directory")
         val tmp = File(dir, "$slot.tmp")
-        val gz = object : GZIPOutputStream(tmp.outputStream().buffered(), 1 shl 16) {
-            init { def.setLevel(Deflater.BEST_SPEED) }
-        }
-        ObjectOutputStream(gz).use {
-            it.writeObject(SaveHeader(world.year, world.population(), world.w, System.currentTimeMillis()))
-            it.writeObject(world)
-        }
         val dst = file(dir, slot)
-        if (dst.exists()) dst.delete()
-        tmp.renameTo(dst)
+        try {
+            val gz = object : GZIPOutputStream(tmp.outputStream().buffered(), 1 shl 16) {
+                init { def.setLevel(Deflater.BEST_SPEED) }
+            }
+            ObjectOutputStream(gz).use {
+                it.writeObject(SaveHeader(world.year, world.population(), world.w, System.currentTimeMillis()))
+                it.writeObject(world)
+                it.flush()
+            }
+            try {
+                Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } catch (e: Exception) {
+            tmp.delete()
+            throw e
+        }
     }
 
     fun load(dir: File, slot: String): World? {

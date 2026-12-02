@@ -987,21 +987,78 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     fun warKey(a: Int, b: Int): Long = min(a, b).toLong() * 100000L + max(a, b).toLong()
     fun atWar(a: Int, b: Int) = wars.contains(warKey(a, b))
 
+    /**
+     * Kingdom diplomacy is evaluated from the living world, not a flat species-based coin flip.
+     * Border pressure, civic temperament and actual military investment all influence escalation.
+     * The calculation deliberately uses existing saved fields so old world saves remain readable.
+     */
     private fun stepDiplomacy() {
         if (kingdoms.size < 2) return
-        for (i in 0 until kingdoms.size) for (j in i + 1 until kingdoms.size) {
-            val a = kingdoms[i]; val b = kingdoms[j]
-            var close = 1e9f
-            for (va in villages) if (va.kingdomId == a.id) for (vb in villages) if (vb.kingdomId == b.id) {
-                val dx = va.cx - vb.cx; val dy = va.cy - vb.cy
-                close = min(close, sqrt(dx * dx + dy * dy))
+
+        val settlements = HashMap<Int, ArrayList<Village>>()
+        for (v in villages) {
+            if (v.kingdomId < 0) continue
+            settlements.getOrPut(v.kingdomId) { ArrayList() }.add(v)
+        }
+
+        val hostility = HashMap<Int, Float>()
+        val militarization = HashMap<Int, Float>()
+        for (k in kingdoms) {
+            val own = settlements[k.id] ?: continue
+            var temperament = 0f
+            var soldiers = 0f
+            var people = 0f
+            for (v in own) {
+                temperament += v.warlike.coerceIn(0f, 1f)
+                soldiers += (v.jobCount.getOrNull(Job.SOLDIER) ?: 0).toFloat()
+                people += v.pop.coerceAtLeast(0).toFloat()
             }
+            hostility[k.id] = if (own.isEmpty()) 0.5f else temperament / own.size
+            militarization[k.id] = (soldiers / max(1f, people)).coerceIn(0f, 0.5f)
+        }
+
+        for (i in 0 until kingdoms.size) for (j in i + 1 until kingdoms.size) {
+            val a = kingdoms[i]
+            val b = kingdoms[j]
+            val av = settlements[a.id] ?: continue
+            val bv = settlements[b.id] ?: continue
+            var closeSq = Float.MAX_VALUE
+            for (va in av) for (vb in bv) {
+                val dx = va.cx - vb.cx
+                val dy = va.cy - vb.cy
+                val d = dx * dx + dy * dy
+                if (d < closeSq) closeSq = d
+            }
+            val close = sqrt(closeSq)
             val key = warKey(a.id, b.id)
             if (wars.contains(key)) {
-                if (!laws.wars || rnd.nextFloat() < 0.08f) { wars.remove(key); log("${a.name} and ${b.name} made peace") }
-            } else if (laws.wars && close < 55f) {
-                val p = if (a.speciesId != b.speciesId) 0.30f else 0.10f
-                if (rnd.nextFloat() < p) { wars.add(key); sound("horn"); log("${a.name} declared war on ${b.name}") }
+                val distanceRelief = if (close > 70f) 0.035f else 0f
+                val exhaustionRelief = if (a.pop + b.pop < 30) 0.035f else 0f
+                val peaceChance = (0.025f + distanceRelief + exhaustionRelief).coerceAtMost(0.09f)
+                if (!laws.wars || rnd.nextFloat() < peaceChance) {
+                    wars.remove(key)
+                    log("${a.name} and ${b.name} made peace")
+                }
+                continue
+            }
+            if (!laws.wars || close >= 60f) continue
+
+            val borderPressure = ((60f - close) / 60f).coerceIn(0f, 1f)
+            val culturalTension = if (a.speciesId != b.speciesId) 1f else 0f
+            val temperament = ((hostility[a.id] ?: 0.5f) + (hostility[b.id] ?: 0.5f)) * 0.5f
+            val armsRace = ((militarization[a.id] ?: 0f) + (militarization[b.id] ?: 0f)).coerceIn(0f, 1f)
+            val declarationChance = (
+                0.006f +
+                borderPressure * 0.042f +
+                culturalTension * 0.014f +
+                temperament * 0.020f +
+                armsRace * 0.012f
+            ).coerceAtMost(0.085f)
+
+            if (rnd.nextFloat() < declarationChance) {
+                wars.add(key)
+                sound("horn")
+                log("${a.name} declared war on ${b.name}")
             }
         }
     }
