@@ -310,6 +310,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
             AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
             AtlasEntry("🛡  Armies & commanders", "ORGANIZED MILITARY", "Persistent army groups, captains, soldiers, targets and battle records") { showArmies() },
+            AtlasEntry("🤝  Alliances & diplomacy", "KINGDOM RELATIONSHIPS", "Treaties, trust, grievances, coalition membership and shared wars") { showAlliances() },
             AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
@@ -499,6 +500,58 @@ class MainActivity : Activity(), GameView.Host {
                 if (members.size > 50) appendLine("…and ${members.size - 50} more living soldiers")
             }
         }) { showAtlasText("ARMY RECORD", "Commander • orders • roster • history", it) }
+    }
+
+    private fun showAlliances() {
+        view.queryGame({ w ->
+            PoliticsSystems.alliances(w).joinToString("\\n") { alliance ->
+                val members = alliance.memberIds.mapNotNull { w.kingdomById(it)?.name }.joinToString(", ")
+                listOf(alliance.id, alliance.name, alliance.foundedYear, alliance.dissolvedYear,
+                    alliance.renown, alliance.warsWon, alliance.memberIds.size, members).joinToString("\\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\\t")
+                if (f.size < 8) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    val status = if (f[3].toIntOrNull() ?: -1 < 0) "Active alliance" else "Dissolved in year ${f[3]}"
+                    AtlasEntry("🤝  ${f[1]}", "${f[6]} kingdoms  •  ${f[4]} renown  •  ${f[5]} wars won",
+                        "$status  •  Members: ${f[7]}") { showAllianceDetails(id) }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText("ALLIANCES", "Diplomatic relationships", "No alliances have formed yet. Kingdoms build trust through years of peace; shared enemies can bring them together.")
+            else showAtlasPanel("ALLIANCES & DIPLOMACY", "${entries.size} current and historical accords", entries)
+        }
+    }
+
+    private fun showAllianceDetails(id: Int) {
+        view.queryGame({ w ->
+            val alliance = PoliticsSystems.alliance(w, id) ?: return@queryGame "This alliance record no longer exists."
+            val members = alliance.memberIds.mapNotNull { w.kingdomById(it) }
+            buildString {
+                appendLine(alliance.name)
+                appendLine(if (alliance.dissolvedYear < 0) "Active coalition" else "Dissolved in year ${alliance.dissolvedYear}")
+                appendLine("Founded: year ${alliance.foundedYear}")
+                appendLine("Renown: ${alliance.renown}")
+                appendLine("Wars won: ${alliance.warsWon}")
+                appendLine()
+                appendLine("MEMBER KINGDOMS")
+                for (kingdom in members) {
+                    appendLine("• ${kingdom.name} — ${kingdom.pop} people, ${kingdom.villages} settlements")
+                }
+                appendLine()
+                appendLine("DIPLOMATIC RELATIONSHIPS")
+                for (i in members.indices) for (j in i + 1 until members.size) {
+                    val relation = PoliticsSystems.relation(w, members[i].id, members[j].id)
+                    if (relation != null) {
+                        appendLine("${members[i].name} ↔ ${members[j].name}")
+                        appendLine("  Trust ${relation.trust.toInt()}  •  Opinion ${relation.opinion.toInt()}  •  Peaceful years ${relation.peaceYears}")
+                    }
+                }
+                appendLine()
+                appendLine("Allies join one another's wars. Kingdoms in the same alliance are protected from declaring war on each other.")
+            }
+        }) { showAtlasText("ALLIANCE RECORD", "Members • diplomatic standing • coalition history", it) }
     }
 
     private fun showIdentities() {

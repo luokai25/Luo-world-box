@@ -1066,6 +1066,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 }
                 continue
             }
+            if (PoliticsSystems.areAllied(this, a.id, b.id)) continue
             if (!laws.wars || close >= 60f) continue
 
             val borderPressure = ((60f - close) / 60f).coerceIn(0f, 1f)

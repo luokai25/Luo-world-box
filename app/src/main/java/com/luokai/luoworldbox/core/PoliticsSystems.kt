@@ -41,11 +41,33 @@ class ArmyRecord(
     val soldierIds = LinkedHashSet<Int>()
 }
 
+class AllianceRecord(val id: Int, var name: String, val foundedYear: Int) {
+    val memberIds = LinkedHashSet<Int>()
+    var renown: Int = 0
+    var warsWon: Int = 0
+    var dissolvedYear: Int = -1
+}
+
+class KingdomRelation(
+    val kingdomAId: Int,
+    val kingdomBId: Int,
+    var lastYear: Int
+) {
+    var opinion: Float = 0f
+    var trust: Float = 55f
+    var grievance: Float = 0f
+    var peaceYears: Int = 0
+    var allianceId: Int = -1
+}
+
 private class PoliticsState {
     var nextWarId: Int = 1
     var nextArmyId: Int = 1
+    var nextAllianceId: Int = 1
     val wars = ArrayList<WarRecord>()
     val armies = ArrayList<ArmyRecord>()
+    val alliances = ArrayList<AllianceRecord>()
+    val relations = HashMap<Long, KingdomRelation>()
 }
 
 /**
@@ -54,7 +76,7 @@ private class PoliticsState {
  */
 object PoliticsSystems {
     private const val MAGIC = 0x4C574250 // "LWBP"
-    private const val VERSION = 1
+    private const val VERSION = 2
     private val states = WeakHashMap<World, PoliticsState>()
 
     @Synchronized
@@ -101,6 +123,15 @@ object PoliticsSystems {
                 record.winnerId == record.kingdomAId -> "${record.kingdomAName} prevailed"
                 record.winnerId == record.kingdomBId -> "${record.kingdomBName} prevailed"
                 else -> "Peace treaty"
+            }
+            if (record.winnerId >= 0) {
+                val winningAlliance = s.alliances.firstOrNull {
+                    it.dissolvedYear < 0 && record.winnerId in it.memberIds
+                }
+                if (winningAlliance != null) {
+                    winningAlliance.warsWon++
+                    winningAlliance.renown += 10 + record.populationLossA + record.populationLossB
+                }
             }
         }
     }
@@ -168,12 +199,131 @@ object PoliticsSystems {
         }
     }
 
+    private fun inActiveAlliance(s: PoliticsState, kingdomId: Int): Boolean =
+        s.alliances.any { it.dissolvedYear < 0 && kingdomId in it.memberIds }
+
+    private fun updateRelations(world: World, s: PoliticsState) {
+        val kingdoms = world.kingdoms
+        for (i in 0 until kingdoms.size) for (j in i + 1 until kingdoms.size) {
+            val a = kingdoms[i]
+            val b = kingdoms[j]
+            val key = world.warKey(a.id, b.id)
+            val relation = s.relations.getOrPut(key) {
+                KingdomRelation(minOf(a.id, b.id), maxOf(a.id, b.id), world.year)
+            }
+            val atWar = world.atWar(a.id, b.id)
+            if (atWar) {
+                relation.opinion = (relation.opinion - 2.5f).coerceAtLeast(-100f)
+                relation.trust = (relation.trust - 3f).coerceAtLeast(0f)
+                relation.grievance = (relation.grievance + 1.5f).coerceAtMost(100f)
+                relation.peaceYears = 0
+            } else {
+                relation.peaceYears += (world.year - relation.lastYear).coerceAtLeast(0)
+                val sameSpecies = a.speciesId == b.speciesId
+                relation.trust = (relation.trust + 0.12f + if (sameSpecies) 0.16f else 0f).coerceAtMost(100f)
+                relation.opinion = (relation.opinion + 0.08f + if (sameSpecies) 0.12f else 0f -
+                    relation.grievance * 0.001f).coerceIn(-100f, 100f)
+                relation.grievance = (relation.grievance - 0.05f).coerceAtLeast(0f)
+            }
+            relation.lastYear = world.year
+
+            if (!atWar && relation.trust >= 76f && relation.opinion >= 8f && relation.peaceYears >= 2 &&
+                !inActiveAlliance(s, a.id) && !inActiveAlliance(s, b.id)) {
+                val alliance = AllianceRecord(
+                    s.nextAllianceId++, "${Names.make(world.rnd, 2)} Accord", world.year
+                )
+                alliance.memberIds.add(a.id)
+                alliance.memberIds.add(b.id)
+                s.alliances.add(alliance)
+                relation.allianceId = alliance.id
+                world.log("${a.name} and ${b.name} formed the ${alliance.name}")
+            }
+        }
+
+        // A third kingdom may join an existing accord after building trust with every member.
+        for (alliance in s.alliances.filter { it.dissolvedYear < 0 }) {
+            for (candidate in kingdoms) {
+                if (candidate.id in alliance.memberIds || inActiveAlliance(s, candidate.id)) continue
+                val links = alliance.memberIds.mapNotNull { memberId ->
+                    s.relations[world.warKey(candidate.id, memberId)]
+                }
+                if (links.size != alliance.memberIds.size || links.isEmpty()) continue
+                if (links.all { it.trust >= 72f && it.peaceYears >= 2 } &&
+                    alliance.memberIds.none { world.atWar(candidate.id, it) }) {
+                    alliance.memberIds.add(candidate.id)
+                    for (memberId in alliance.memberIds) {
+                        s.relations[world.warKey(candidate.id, memberId)]?.allianceId = alliance.id
+                    }
+                    world.log("${candidate.name} joined the ${alliance.name}")
+                }
+            }
+        }
+    }
+
+    private fun updateAlliances(world: World, s: PoliticsState) {
+        for (alliance in s.alliances) {
+            if (alliance.dissolvedYear >= 0) continue
+            alliance.memberIds.removeAll { world.kingdomById(it) == null }
+            val members = alliance.memberIds.toList()
+            val internalWar = members.indices.any { i ->
+                (i + 1 until members.size).any { j -> world.atWar(members[i], members[j]) }
+            }
+            if (members.size < 2 || internalWar) {
+                alliance.dissolvedYear = world.year
+                for (relation in s.relations.values) if (relation.allianceId == alliance.id) relation.allianceId = -1
+                world.log("The ${alliance.name} dissolved")
+                continue
+            }
+
+            val activeWars = s.wars.filter { it.endedYear < 0 }
+            for (war in activeWars) {
+                val alliedSide = when {
+                    war.kingdomAId in alliance.memberIds -> war.kingdomAId
+                    war.kingdomBId in alliance.memberIds -> war.kingdomBId
+                    else -> -1
+                }
+                if (alliedSide < 0) continue
+                val enemyId = if (alliedSide == war.kingdomAId) war.kingdomBId else war.kingdomAId
+                if (enemyId in alliance.memberIds) continue
+                for (allyId in alliance.memberIds) {
+                    if (allyId == alliedSide || world.kingdomById(allyId) == null || world.atWar(allyId, enemyId)) continue
+                    val ally = world.kingdomById(allyId) ?: continue
+                    val enemy = world.kingdomById(enemyId) ?: continue
+                    world.wars.add(world.warKey(allyId, enemyId))
+                    world.log("${ally.name} joined ${war.kingdomAName} and ${war.kingdomBName} through the ${alliance.name}")
+                }
+            }
+        }
+    }
+
     @Synchronized
     fun tick(world: World) {
         val s = state(world)
         updateWarHistory(world, s)
+        updateRelations(world, s)
+        updateAlliances(world, s)
         updateArmies(world, s)
     }
+
+    @Synchronized
+    fun areAllied(world: World, aId: Int, bId: Int): Boolean {
+        if (aId == bId) return false
+        val s = state(world)
+        return s.alliances.any {
+            it.dissolvedYear < 0 && aId in it.memberIds && bId in it.memberIds
+        }
+    }
+
+    @Synchronized
+    fun alliances(world: World): List<AllianceRecord> =
+        state(world).alliances.sortedWith(compareBy<AllianceRecord> { it.dissolvedYear >= 0 }.thenByDescending { it.renown }).toList()
+
+    @Synchronized
+    fun alliance(world: World, id: Int): AllianceRecord? = state(world).alliances.firstOrNull { it.id == id }
+
+    @Synchronized
+    fun relation(world: World, aId: Int, bId: Int): KingdomRelation? =
+        state(world).relations[world.warKey(aId, bId)]
 
     @Synchronized
     fun wars(world: World): List<WarRecord> =
@@ -220,6 +370,20 @@ object PoliticsSystems {
                     out.writeInt(army.soldierIds.size)
                     for (id in army.soldierIds) out.writeInt(id)
                 }
+                out.writeInt(s.nextAllianceId)
+                out.writeInt(s.alliances.size)
+                for (alliance in s.alliances) {
+                    out.writeInt(alliance.id); out.writeUTF(alliance.name); out.writeInt(alliance.foundedYear)
+                    out.writeInt(alliance.renown); out.writeInt(alliance.warsWon); out.writeInt(alliance.dissolvedYear)
+                    out.writeInt(alliance.memberIds.size)
+                    for (memberId in alliance.memberIds) out.writeInt(memberId)
+                }
+                out.writeInt(s.relations.size)
+                for (relation in s.relations.values) {
+                    out.writeInt(relation.kingdomAId); out.writeInt(relation.kingdomBId); out.writeInt(relation.lastYear)
+                    out.writeFloat(relation.opinion); out.writeFloat(relation.trust); out.writeFloat(relation.grievance)
+                    out.writeInt(relation.peaceYears); out.writeInt(relation.allianceId)
+                }
             }
             try {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -234,7 +398,9 @@ object PoliticsSystems {
 
     private fun read(file: File, world: World): PoliticsState? = try {
         DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
-            if (input.readInt() != MAGIC || input.readInt() != VERSION) return@use null
+            val magic = input.readInt()
+            val version = input.readInt()
+            if (magic != MAGIC || version !in 1..VERSION) return@use null
             if (input.readUTF() != fingerprint(world)) return@use null
             val s = PoliticsState()
             s.nextWarId = input.readInt().coerceAtLeast(1)
@@ -263,6 +429,29 @@ object PoliticsSystems {
                 val memberCount = input.readInt().coerceIn(0, 1000000)
                 repeat(memberCount) { army.soldierIds.add(input.readInt()) }
                 s.armies.add(army)
+            }
+            if (version >= 2) {
+                s.nextAllianceId = input.readInt().coerceAtLeast(1)
+                val allianceCount = input.readInt().coerceIn(0, 100000)
+                repeat(allianceCount) {
+                    val alliance = AllianceRecord(input.readInt(), input.readUTF(), input.readInt())
+                    alliance.renown = input.readInt()
+                    alliance.warsWon = input.readInt()
+                    alliance.dissolvedYear = input.readInt()
+                    val memberCount = input.readInt().coerceIn(0, 100000)
+                    repeat(memberCount) { alliance.memberIds.add(input.readInt()) }
+                    s.alliances.add(alliance)
+                }
+                val relationCount = input.readInt().coerceIn(0, 1000000)
+                repeat(relationCount) {
+                    val relation = KingdomRelation(input.readInt(), input.readInt(), input.readInt())
+                    relation.opinion = input.readFloat()
+                    relation.trust = input.readFloat()
+                    relation.grievance = input.readFloat()
+                    relation.peaceYears = input.readInt()
+                    relation.allianceId = input.readInt()
+                    s.relations[world.warKey(relation.kingdomAId, relation.kingdomBId)] = relation
+                }
             }
             s
         }
