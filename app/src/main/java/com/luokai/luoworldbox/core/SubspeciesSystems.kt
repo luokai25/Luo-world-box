@@ -133,13 +133,20 @@ object SubspeciesSystems {
         (villageId.toLong() shl 32) or
             ((speciesId.toLong() and 0xFFFFL) shl 16) or (terrainId.toLong() and 0xFFFFL)
 
+    /** Samples the settlement's immediate surroundings, not just the exact tile under each resident. */
     private fun livingTerrain(world: World, residents: List<Creature>): Int {
         val counts = HashMap<Int, Int>()
         for (creature in residents) {
-            val x = creature.x.toInt().coerceIn(0, world.w - 1)
-            val y = creature.y.toInt().coerceIn(0, world.h - 1)
-            val terrain = world.tileAt(x, y)
-            counts[terrain] = (counts[terrain] ?: 0) + 1
+            val cx = creature.x.toInt().coerceIn(0, world.w - 1)
+            val cy = creature.y.toInt().coerceIn(0, world.h - 1)
+            for (dy in -2..2) for (dx in -2..2) {
+                val x = cx + dx
+                val y = cy + dy
+                if (x !in 0 until world.w || y !in 0 until world.h) continue
+                val weight = 3 - maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy))
+                val terrain = world.tileAt(x, y)
+                counts[terrain] = (counts[terrain] ?: 0) + weight
+            }
         }
         return counts.maxByOrNull { it.value }?.key ?: -1
     }
@@ -263,6 +270,23 @@ object SubspeciesSystems {
         else 1f - 0.025f * strength
     }
 
+    /** Mature lineages can cross terrain that their ancestral species could not. */
+    @Synchronized
+    fun canTraverse(world: World, creatureId: Int, terrainId: Int): Boolean {
+        val s = state(world)
+        val person = s.people[creatureId] ?: return false
+        val group = s.groups[person.groupId] ?: return false
+        if (group.terrainId != terrainId) return false
+        val threshold = when (terrainId) {
+            Tile.LAVA -> 0.72f
+            Tile.DEEP -> 0.58f
+            Tile.MOUNTAIN -> 0.52f
+            Tile.CRYSTAL -> 0.58f
+            else -> 1.1f
+        }
+        return group.adaptationStrength >= threshold
+    }
+
     /** Damage multiplier for terrain hazards; adaptation mitigates but never removes danger. */
     @Synchronized
     fun hazardMultiplier(world: World, creatureId: Int, terrainId: Int): Float {
@@ -272,8 +296,8 @@ object SubspeciesSystems {
         val strength = group.adaptationStrength.coerceIn(0f, 1f)
         if (group.terrainId != terrainId) return 1f
         val resistance = when (terrainId) {
-            Tile.LAVA -> 0.65f
-            Tile.DEEP -> 0.55f
+            Tile.LAVA -> 0.95f
+            Tile.DEEP -> 0.90f
             Tile.SNOW -> 0.20f
             Tile.WASTE -> 0.25f
             else -> 0.15f

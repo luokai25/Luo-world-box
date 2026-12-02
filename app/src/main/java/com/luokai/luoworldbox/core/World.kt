@@ -312,10 +312,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val t = tiles[y.toInt() * w + x.toInt()].toInt()
         val sp = c.sp
         return when (t) {
-            Tile.DEEP -> sp.swims
-            Tile.MOUNTAIN -> sp.climbs
-            Tile.CRYSTAL -> false
-            Tile.LAVA -> false
+            Tile.DEEP -> sp.swims || SubspeciesSystems.canTraverse(this, c.id, Tile.DEEP)
+            Tile.MOUNTAIN -> sp.climbs || SubspeciesSystems.canTraverse(this, c.id, Tile.MOUNTAIN)
+            Tile.CRYSTAL -> SubspeciesSystems.canTraverse(this, c.id, Tile.CRYSTAL)
+            Tile.LAVA -> SubspeciesSystems.canTraverse(this, c.id, Tile.LAVA)
             else -> true
         }
     }
