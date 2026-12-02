@@ -331,7 +331,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
     fun damage(c: Creature, amt: Float, by: Creature?) {
         if (!c.alive) return
-        var a = amt
+        var a = amt / TechniqueSystems.defenseMultiplier(c)
         if (c.armor != 0) { val d = Items.defense(c.armor); a *= 1f - min(0.7f, d / (d + 30f)) }
         if (c.shield > 0f) { val ab = min(c.shield, a); c.shield -= ab; a -= ab }
         c.hp -= a
@@ -756,7 +756,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val reach = if (ranged) 7f else 1.5f
         if (d2 < reach * reach && c.atkCd <= 0f) {
             val sp = c.sp
-            var dmg = sp.dmg * (0.7f + rnd.nextFloat() * 0.6f) * c.powerMul
+            var dmg = sp.dmg * (0.7f + rnd.nextFloat() * 0.6f) * c.powerMul * TechniqueSystems.attackMultiplier(c)
             if (c.weapon != 0) dmg += Items.damage(c.weapon) * (0.8f + rnd.nextFloat() * 0.4f) * (1f + c.skill[Job.SOLDIER] / 200f)
             c.atkCd = if (ranged) 1.1f else 0.8f
             if (ranged) {

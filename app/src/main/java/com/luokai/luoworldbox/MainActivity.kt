@@ -27,6 +27,8 @@ import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.SkillTracks
+import com.luokai.luoworldbox.core.civ.TechniqueSystems
+import com.luokai.luoworldbox.core.civ.ElementalReactions
 import com.luokai.luoworldbox.core.Job
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
@@ -912,6 +914,8 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🧠  Technology tree", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Prerequisites, research and civilization progression") { showCivilizations() },
             AtlasEntry("🏗  Building catalogue", "${Content.BUILDINGS.size} BUILDING DEFINITIONS", "Categories, footprints, housing capacity, research requirements and effects") { showBuildingCatalogue() },
             AtlasEntry("🏙  District networks", "LIVE CIVILIZATION SYSTEM", "Knowledge campuses, arcane academies, sect compounds, guild quarters and their research and cultivation bonuses") { showDistricts() },
+            AtlasEntry("📜  Sect technique lineages", "${TechniqueSystems.ALL.size} TECHNIQUES", "Masters transmit learned arts to disciples; requirements and personal mastery shape each lineage") { showTechniqueLineages() },
+            AtlasEntry("⚡  Elemental reactions", "${ElementalReactions.ALL.size} REACTIONS", "Directional elemental matchups and terrain affinity change spell outcomes") { showElementalReactions() },
             AtlasEntry("⚒  Equipment & materials", "${Content.MATS.size} MATERIALS · ${Content.KINDS.size - 1} ITEM KINDS", "Generated equipment, material tiers, qualities and affixes") { showEquipmentCatalogue() },
             AtlasEntry("✨  Spell compendium", "${Content.SPELLS.size} SPELLS · 9 ELEMENTS", "Mana costs, spell types, power and technology requirements") { showSpellCatalogue() },
             AtlasEntry("🧘  Cultivation realms", "${Content.REALMS.size} REALMS", "Life multipliers, power growth and flight progression") { showRealmCatalogue() },
@@ -920,6 +924,16 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🌍  Terrain atlas", "${Tile.COLORS.size} TERRAIN TYPES", "World tile distribution, water, flammability and adapted subspecies") { showTerrainAtlas() },
             AtlasEntry("👁  Divine powers", "${Powers.ALL.size} GOD POWERS", "World shaping, life, creatures, nature, destruction and civilization powers") { showPowerCatalogue() }
         ))
+    }
+
+    private fun showTechniqueLineages() {
+        view.queryGame({ w -> Report.techniques(w) }) {
+            showAtlasText("SECT TECHNIQUE LINEAGES", "Inherited mastery • research gates • realm requirements", it)
+        }
+    }
+
+    private fun showElementalReactions() {
+        showAtlasText("ELEMENTAL REACTIONS", "Nine elements • directional affinity • terrain resonance", Report.elementalReactions())
     }
 
     private fun showDistricts() {

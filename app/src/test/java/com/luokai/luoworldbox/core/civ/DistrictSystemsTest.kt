@@ -68,6 +68,21 @@ class DistrictSystemsTest {
     }
 
     @Test
+    fun overlappingFootprintsDoNotCreateDistrictLinks() {
+        val effects = FloatArray(12)
+        DistrictSystems.apply(listOf(building("library", 0, 0), building("university", 1, 0)), effects)
+        assertTrue(effects.all { it == 0f })
+    }
+
+    @Test
+    fun districtBonusesAccumulateOnTopOfExistingBuildingEffects() {
+        val effects = FloatArray(12)
+        effects[FX_SCI] = 1f
+        DistrictSystems.apply(listOf(building("library", 0, 0), building("university", 3, 0)), effects)
+        assertEquals(1.45f, effects[FX_SCI], 0.0001f)
+    }
+
+    @Test
     fun elevenSlotEffectArraysRemainSupported() {
         val effects = FloatArray(11)
         DistrictSystems.apply(listOf(building("library", 0, 0), building("university", 3, 0)), effects)

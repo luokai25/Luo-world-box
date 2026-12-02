@@ -1,6 +1,6 @@
 # Civilization District Networks Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make compatible village buildings form districts whose bonuses influence research, specialist training, cultivation and magic.
 
@@ -40,11 +40,11 @@
 - `DistrictSystems.placementScore(type: BType, x: Int, y: Int, buildings: List<Building>): Float`
 - `DistrictSystems.describe(buildings: List<Building>): List<String>`
 
-- [ ] Write tests for knowledge campus, magic-cultivation compound, industry-trade quarter, one-tile spacing, diagonal exclusion, footprint overlap, unsupported categories, capped bonuses and placement preference.
-- [ ] Write legacy Village tests for 144-entry tech arrays, appended-tech serialization and the pinned serialVersionUID.
-- [ ] Run `gradle --no-daemon testDebugUnitTest`; confirm the new tests fail because `DistrictSystems` is not implemented.
-- [ ] Add JUnit 4 test dependency and implement the pure calculator with no world or Android dependencies.
-- [ ] Re-run the targeted unit tests; require all assertions to pass.
+- [x] Write tests for knowledge campus, magic-cultivation compound, industry-trade quarter, one-tile spacing, diagonal exclusion, footprint overlap, unsupported categories, capped bonuses and placement preference.
+- [x] Write legacy Village tests for 144-entry tech arrays, appended-tech serialization and the pinned serialVersionUID.
+- [x] Run `gradle --no-daemon testDebugUnitTest`; confirm the new tests fail because `DistrictSystems` is not implemented.
+- [x] Add JUnit 4 test dependency and implement the pure calculator with no world or Android dependencies.
+- [x] Re-run the targeted unit tests; require all assertions to pass.
 
 ### Task 2: Civilization and building integration
 
@@ -58,12 +58,12 @@
 - `civFindSpot` evaluates valid candidates using `DistrictSystems.placementScore`, preserving the existing fallback and clearance checks.
 - `civResearch` uses a bounded Insight multiplier.
 
-- [ ] Add the legacy technology overflow bitset to Village, keep its original serialVersionUID, and replace all direct technology-array indexing with safe Village accessors.
-- [ ] Bounds-check the World.discovered array when new technologies are learned from older saves.
-- [ ] Recompute every village after SaveStore.load so district effects are rebuilt.
-- [ ] Add a regression test for the district calculator's effect vector and caps before integration.
-- [ ] Wire district effects into `civRecompute` and district-aware site selection.
-- [ ] Verify capacity, ordinary building effects, and no-district fallback remain unchanged.
+- [x] Add the legacy technology overflow bitset to Village, keep its original serialVersionUID, and replace all direct technology-array indexing with safe Village accessors.
+- [x] Bounds-check the World.discovered array when new technologies are learned from older saves.
+- [x] Recompute every village after SaveStore.load so district effects are rebuilt.
+- [x] Add a regression test for the district calculator's effect vector and caps before integration.
+- [x] Wire district effects into `civRecompute` and district-aware site selection.
+- [x] Verify capacity, ordinary building effects, and no-district fallback remain unchanged.
 
 ### Task 3: Skills, cultivation and magic
 
@@ -76,9 +76,9 @@
 - Mage work grows Arcane Control; district Mana and Insight effects give bounded spell-power and mana-cost modifiers.
 - Creatures outside villages retain their current baseline behavior.
 
-- [ ] Add tests for the bounded multiplier helpers (no district, positive district, very large district).
-- [ ] Apply the helpers at existing cultivation and casting action boundaries.
-- [ ] Verify no-district output is mathematically identical to the current baseline.
+- [x] Add tests for the bounded multiplier helpers (no district, positive district, very large district).
+- [x] Apply the helpers at existing cultivation and casting action boundaries.
+- [x] Verify no-district output is mathematically identical to the current baseline.
 
 ### Task 4: World Atlas reporting and release gate
 
@@ -87,8 +87,8 @@
 - Modify: `app/src/main/java/com/luokai/luoworldbox/MainActivity.kt`
 - Modify: `.github/workflows/release.yml`
 
-- [ ] Add a derived district report grouped by village and district family.
-- [ ] Add a World Atlas entry that reports active links and their bonuses.
-- [ ] Run `gradle --no-daemon testDebugUnitTest` and `gradle --no-daemon --stacktrace assembleRelease`.
-- [ ] Update CI so tests run before APK build and release.
-- [ ] Confirm only `main` exists and the release attaches an APK for the tested commit.
+- [x] Add a derived district report grouped by village and district family.
+- [x] Add a World Atlas entry that reports active links and their bonuses.
+- [x] Run `gradle --no-daemon testDebugUnitTest` and `gradle --no-daemon --stacktrace assembleRelease`.
+- [x] Update CI so tests run before APK build and release.
+- [x] Confirm only `main` exists and the release attaches an APK for the tested commit.

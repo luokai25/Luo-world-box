@@ -6,6 +6,8 @@ import com.luokai.luoworldbox.core.civ.knowsSpell
 import com.luokai.luoworldbox.core.civ.qiNeed
 import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.civ.DistrictSystems
+import com.luokai.luoworldbox.core.civ.TechniqueSystems
+import com.luokai.luoworldbox.core.civ.ElementalReactions
 import com.luokai.luoworldbox.core.civ.FX_SCI
 import com.luokai.luoworldbox.core.civ.FX_QI
 import com.luokai.luoworldbox.core.civ.FX_MANA
@@ -196,6 +198,38 @@ object Report {
                 appendLine("  " + list.joinToString("  ") { (if (v.knows(it.id)) "✓" else "·") + it.name })
             }
         }
+    }
+
+    fun techniques(w: World): String = buildString {
+        appendLine("Sect technique inheritance")
+        val trained = w.creatures.count { it.alive && TechniqueSystems.count(it) > 0 }
+        appendLine("Cultivators and mages with learned techniques: $trained")
+        for (sect in w.sects.sortedByDescending { it.members }) {
+            val members = w.creatures.filter { it.alive && it.sectId == sect.id }
+            if (members.isEmpty()) continue
+            appendLine()
+            appendLine("${sect.name} — master ${sect.masterName} — ${members.size} members")
+            for (technique in TechniqueSystems.ALL) {
+                val holders = members.count { TechniqueSystems.has(it, technique) }
+                if (holders > 0) appendLine("  ${technique.name}: $holders disciples")
+            }
+        }
+        appendLine()
+        appendLine("Technique archive")
+        for (technique in TechniqueSystems.ALL) {
+            appendLine("${technique.name} [${technique.path}] — realm ${technique.minRealm}+ — ${technique.requiredTech}")
+            appendLine("  ${technique.description}")
+        }
+        appendLine("Masters teach only arts they have personally learned. Disciples must meet research, realm and skill requirements.")
+    }
+
+    fun elementalReactions(): String = buildString {
+        appendLine("Directional elemental reactions")
+        for (line in ElementalReactions.describe()) appendLine("• $line")
+        appendLine()
+        appendLine("Terrain affinity")
+        for (line in ElementalReactions.terrainNotes()) appendLine("• $line")
+        appendLine("Reaction damage and terrain affinity are each applied once; targets without an elemental affinity receive no matchup reaction.")
     }
 
     fun districts(w: World): String = buildString {

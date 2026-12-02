@@ -38,7 +38,9 @@ fun World.civBeastSpells(c: Creature) {
 
 fun World.civMageWork(c: Creature, v: Village) {
     c.mana = c.maxMana
+    if (v.sectId >= 0) c.sectId = v.sectId
     c.skill[SkillTracks.ARCANE_CONTROL] = min(300f, c.skill[SkillTracks.ARCANE_CONTROL] + 0.15f + DistrictSystems.insightTrainingBonus(v.effects[FX_INSIGHT]))
+    studySectTechnique(c, v)
     civLearnSpell(c, v)
     civSupportCast(c)
 }
@@ -50,6 +52,7 @@ private fun World.spellPower(c: Creature, s: Spell): Float {
     val districtMana = village?.effects?.getOrNull(FX_MANA) ?: 0f
     val districtInsight = village?.effects?.getOrNull(FX_INSIGHT) ?: 0f
     p *= DistrictSystems.spellPowerMultiplier(districtMana, districtInsight)
+    p *= TechniqueSystems.spellPowerMultiplier(c)
     val k = Items.kindOf(c.tool)
     if (k.cls == 'M') p *= 1f + Items.power(c.tool) / 8f
     return p
@@ -69,18 +72,29 @@ private fun World.burstFx(x: Float, y: Float, r: Float, element: Int) {
 }
 
 private fun World.elementHit(c: Creature, t: Creature, s: Spell, dmg: Float) {
-    damage(t, dmg, c)
+    val tx = t.x.toInt().coerceIn(0, w - 1)
+    val ty = t.y.toInt().coerceIn(0, h - 1)
+    val tile = tiles[ty * w + tx].toInt()
+    val reaction = ElementalReactions.resolve(s.element, t.element)
+    val actualDamage = dmg * (reaction?.damageMultiplier ?: 1f) * ElementalReactions.terrainMultiplier(s.element, tile)
+    damage(t, actualDamage, c)
     when (s.element) {
-        0 -> { val i = t.y.toInt().coerceIn(0, h - 1) * w + t.x.toInt().coerceIn(0, w - 1); ignite(i); t.burning = 4f }
+        0 -> { ignite(ty * w + tx); t.burning = max(t.burning, 4f) }
         4 -> {
             val other = nearest(t.x, t.y, 4f, t) { isEnemy(c, it) }
-            if (other != null) { val f = Fx(Fx.BOLT, t.x, t.y - 0.4f, 0.2f, 0.4f, 0xFFF0E050.toInt()); f.x2 = other.x; f.y2 = other.y - 0.3f; f.element = 4; fxs().add(f); damage(other, dmg * 0.5f, c) }
+            if (other != null) { val f = Fx(Fx.BOLT, t.x, t.y - 0.4f, 0.2f, 0.4f, 0xFFF0E050.toInt()); f.x2 = other.x; f.y2 = other.y - 0.3f; f.element = 4; fxs().add(f); damage(other, actualDamage * 0.5f, c) }
         }
         5 -> t.frozen = max(t.frozen, 1.5f)
         3 -> { val dx = t.x - c.x; val dy = t.y - c.y; val d = sqrt(dx * dx + dy * dy).coerceAtLeast(0.1f); t.x = (t.x + dx / d * 1.8f).coerceIn(0.5f, w - 1.5f); t.y = (t.y + dy / d * 1.8f).coerceIn(0.5f, h - 1.5f) }
-        7 -> c.hp = min(c.maxHp, c.hp + dmg * 0.2f)
-        8 -> { t.frozen = max(t.frozen, 0.8f); c.hp = min(c.maxHp, c.hp + dmg * 0.1f) }
-        6 -> if (t.sp.kind == CKind.MONSTER) damage(t, dmg * 0.3f, c)
+        7 -> c.hp = min(c.maxHp, c.hp + actualDamage * 0.2f)
+        8 -> { t.frozen = max(t.frozen, 0.8f); c.hp = min(c.maxHp, c.hp + actualDamage * 0.1f) }
+        6 -> if (t.sp.kind == CKind.MONSTER) damage(t, actualDamage * 0.3f, c)
+    }
+    if (reaction != null) {
+        if (reaction.extinguish) t.burning = 0f
+        if (reaction.burnSeconds > 0f) t.burning = max(t.burning, reaction.burnSeconds)
+        if (reaction.freezeSeconds > 0f) t.frozen = max(t.frozen, reaction.freezeSeconds)
+        if (reaction.casterHealRatio > 0f) c.hp = min(c.maxHp, c.hp + actualDamage * reaction.casterHealRatio)
     }
 }
 
@@ -88,7 +102,7 @@ fun World.castSpell(c: Creature, s: Spell, tx: Float, ty: Float, target: Creatur
     val village = villageById(c.villageId)
     val districtMana = village?.effects?.getOrNull(FX_MANA) ?: 0f
     val manaCost = s.mana * SkillTracks.manaCostMultiplier(c.skill[SkillTracks.ARCANE_CONTROL]) *
-        DistrictSystems.manaCostMultiplier(districtMana)
+        DistrictSystems.manaCostMultiplier(districtMana) * TechniqueSystems.manaCostMultiplier(c)
     if (c.mana < manaCost) return false
     c.mana -= manaCost
     c.skill[SkillTracks.ARCANE_CONTROL] = min(300f, c.skill[SkillTracks.ARCANE_CONTROL] + 0.35f)

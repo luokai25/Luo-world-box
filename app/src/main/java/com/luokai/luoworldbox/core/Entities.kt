@@ -54,6 +54,8 @@ class Creature(
     var element: Int = -1
     var mana: Float = 0f
     var spells: Long = 0L
+    // Learned sect techniques are separate from spell ownership and survive save/load.
+    var cultivationTechniques: Long = 0L
     var shield: Float = 0f
     var frozen: Float = 0f
     var castCd: Float = 0f
@@ -71,6 +73,10 @@ class Creature(
     val flies: Boolean get() = sp.flies || realm >= 2
     val maxMana: Float get() = if (talent < 0.25f && realm == 0) 0f else 10f + talent * 70f + realm * 25f
     val powerMul: Float get() = Content.REALMS[realm.coerceIn(0, 10)].powerMul
+    companion object {
+        // Original Creature UID; old saves default cultivationTechniques to zero.
+        private const val serialVersionUID: Long = -7614730535761488645L
+    }
 }
 
 class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, var cy: Float) : Serializable {

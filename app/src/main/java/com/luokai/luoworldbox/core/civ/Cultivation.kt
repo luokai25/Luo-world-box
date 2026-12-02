@@ -169,7 +169,7 @@ fun World.tribulationTick(z: Zone, dt: Float) {
         fxs().add(f)
         sound("zap")
         val dmg = c.maxHp * (0.10f + 0.012f * c.realm) / (1f + c.talent * 1.5f) *
-            SkillTracks.tribulationDamageMultiplier(c.skill[SkillTracks.TRIBULATION_WILL])
+            SkillTracks.tribulationDamageMultiplier(c.skill[SkillTracks.TRIBULATION_WILL]) * TechniqueSystems.tribulationMultiplier(c)
         var take = dmg
         if (c.shield > 0f) { val a = min(c.shield, take); c.shield -= a; take -= a }
         c.hp -= take
@@ -200,6 +200,7 @@ fun World.civCultivateSession(c: Creature, v: Village) {
     gain *= SubspeciesSystems.qiMultiplier(this, c.id, terrain)
     gain *= DistrictSystems.cultivationMultiplier(v.effects[FX_QI], v.effects[FX_INSIGHT])
     gain *= SkillTracks.daoGainMultiplier(c.skill[SkillTracks.DAO_INSIGHT])
+    gain *= TechniqueSystems.qiMultiplier(c)
     gain *= (1f + Items.power(c.tool) / 14f) * 4f
     qiTake(c.x, c.y, gain * 0.05f)
     if (c.realm == 0) {
@@ -207,6 +208,7 @@ fun World.civCultivateSession(c: Creature, v: Village) {
     } else gainQi(c, gain)
     c.skill[Job.CULTIVATOR] = min(300f, c.skill[Job.CULTIVATOR] + 0.5f)
     c.skill[SkillTracks.DAO_INSIGHT] = min(300f, c.skill[SkillTracks.DAO_INSIGHT] + 0.35f + c.talent * 0.1f + DistrictSystems.insightTrainingBonus(v.effects[FX_INSIGHT]))
+    studySectTechnique(c, v)
 }
 
 /** once per second for every creature that is cultivating or could start */
@@ -224,7 +226,7 @@ fun World.cultTick(c: Creature) {
     val districtInsight = village?.effects?.getOrNull(FX_INSIGHT) ?: 0f
     val gain = k * (0.5f + c.talent) * (0.3f + local * 0.3f) *
         (1f + c.realm * 0.2f) * SubspeciesSystems.qiMultiplier(this, c.id, terrain) *
-        DistrictSystems.cultivationMultiplier(districtQi, districtInsight)
+        DistrictSystems.cultivationMultiplier(districtQi, districtInsight) * TechniqueSystems.qiMultiplier(c)
     if (gain > 0f) { qiTake(c.x, c.y, gain * 0.05f); gainQi(c, gain) }
 }
 

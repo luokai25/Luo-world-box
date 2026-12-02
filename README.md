@@ -30,6 +30,8 @@ kingdoms that trade, fight and burn. Free for everyone:
   cultivators...), wear the best gear their village can make, and march to war with it.
 - **District networks:** complementary knowledge, magic, cultivation, trade, industry, food and defense buildings form neighborhood links. Their bonuses feed research, specialist training, qi cultivation, spell power and mana efficiency.
 - **Magic:** nine elements, 50 spells, mana, elemental bolts and bursts, healing, wards, blinks and tornadoes.
+- **Sect technique inheritance:** 14 research-gated arts passed from masters to disciples, with realm and skill requirements plus bounded cultivation, combat and spellcraft bonuses.
+- **Elemental reactions:** ten directional matchups and terrain affinities that change spell damage, burning, freezing and healing.
   Mages learn spells from study; spirit beasts and dragons are born with the magic of their element.
 - **Cultivation:** qi lives in the land (mountains, ancient forests, spirit veins). Any creature can follow the
   path through 10 realms of 9 stages each; from Core Formation upwards a breakthrough summons heavenly
