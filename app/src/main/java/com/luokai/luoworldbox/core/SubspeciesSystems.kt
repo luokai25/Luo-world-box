@@ -35,6 +35,7 @@ private class SubspeciesState {
     val people = HashMap<Int, SubspeciesPerson>()
     val splitKeys = HashSet<Long>()
     val exposureYearsByHabitat = HashMap<Long, Float>()
+    val lastExposureYearByHabitat = HashMap<Long, Int>()
 }
 
 /**
@@ -44,7 +45,7 @@ private class SubspeciesState {
  */
 object SubspeciesSystems {
     private const val MAGIC = 0x4C574253 // "LWBS"
-    private const val VERSION = 2
+    private const val VERSION = 3
     private val states = WeakHashMap<World, SubspeciesState>()
 
     @Synchronized
@@ -246,8 +247,11 @@ object SubspeciesSystems {
             }
 
             val key = habitatKey(village.id, village.speciesId, terrain)
-            val exposure = (s.exposureYearsByHabitat[key] ?: 0f) + 1f
+            val lastYear = s.lastExposureYearByHabitat[key] ?: (world.year - 1)
+            val previousExposure = if (lastYear == world.year - 1) s.exposureYearsByHabitat[key] ?: 0f else 0f
+            val exposure = previousExposure + 1f
             s.exposureYearsByHabitat[key] = exposure
+            s.lastExposureYearByHabitat[key] = world.year
             // A sustained, populated habitat creates a new lineage; no random one-shot roll.
             if (exposure < 12f || key in s.splitKeys) continue
 
@@ -401,6 +405,8 @@ object SubspeciesSystems {
                 for (key in s.splitKeys) out.writeLong(key)
                 out.writeInt(s.exposureYearsByHabitat.size)
                 for ((key, years) in s.exposureYearsByHabitat) { out.writeLong(key); out.writeFloat(years) }
+                out.writeInt(s.lastExposureYearByHabitat.size)
+                for ((key, year) in s.lastExposureYearByHabitat) { out.writeLong(key); out.writeInt(year) }
             }
             try {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -455,6 +461,16 @@ object SubspeciesSystems {
                     val years = input.readFloat().coerceAtLeast(0f)
                     s.exposureYearsByHabitat[key] = years
                 }
+            }
+            if (version >= 3) {
+                val lastYearCount = input.readInt().coerceIn(0, 1000000)
+                repeat(lastYearCount) {
+                    s.lastExposureYearByHabitat[input.readLong()] = input.readInt()
+                }
+            } else if (version == 2) {
+                // Existing v2 exposure was cumulative; require a fresh uninterrupted run
+                // rather than treating old accumulated exposure as consecutive years.
+                s.exposureYearsByHabitat.clear()
             }
             s
         }
