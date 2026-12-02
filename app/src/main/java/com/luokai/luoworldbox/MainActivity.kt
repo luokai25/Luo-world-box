@@ -504,22 +504,23 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showAlliances() {
         view.queryGame({ w ->
-            PoliticsSystems.alliances(w).joinToString("\\n") { alliance ->
+            PoliticsSystems.alliances(w).joinToString("\n") { alliance ->
                 val members = alliance.memberIds.mapNotNull { w.kingdomById(it)?.name }.joinToString(", ")
                 listOf(alliance.id, alliance.name, alliance.foundedYear, alliance.dissolvedYear,
-                    alliance.renown, alliance.warsWon, alliance.memberIds.size, members).joinToString("\\t")
+                    alliance.renown, alliance.warsWon, alliance.memberIds.size, members).joinToString("\t")
             }
         }) { raw ->
             val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
-                val f = line.split("\\t")
+                val f = line.split("\t")
                 if (f.size < 8) null else {
                     val id = f[0].toIntOrNull() ?: return@mapNotNull null
-                    val status = if (f[3].toIntOrNull() ?: -1 < 0) "Active alliance" else "Dissolved in year ${f[3]}"
+                    val endYear = f[3].toIntOrNull() ?: -1
+                    val status = if (endYear < 0) "Active alliance" else "Dissolved in year ${f[3]}"
                     AtlasEntry("🤝  ${f[1]}", "${f[6]} kingdoms  •  ${f[4]} renown  •  ${f[5]} wars won",
                         "$status  •  Members: ${f[7]}") { showAllianceDetails(id) }
                 }
             }
-            if (entries.isEmpty()) showAtlasText("ALLIANCES", "Diplomatic relationships", "No alliances have formed yet. Kingdoms build trust through years of peace; shared enemies can bring them together.")
+            if (entries.isEmpty()) showAtlasText("ALLIANCES", "Diplomatic relationships", "No alliances have formed yet. Kingdoms build trust through years of peace; long-term peace and shared enemies can bring them together.")
             else showAtlasPanel("ALLIANCES & DIPLOMACY", "${entries.size} current and historical accords", entries)
         }
     }

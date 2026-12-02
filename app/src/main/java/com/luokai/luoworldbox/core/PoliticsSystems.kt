@@ -220,9 +220,13 @@ object PoliticsSystems {
             } else {
                 relation.peaceYears += (world.year - relation.lastYear).coerceAtLeast(0)
                 val sameSpecies = a.speciesId == b.speciesId
-                relation.trust = (relation.trust + 0.12f + if (sameSpecies) 0.16f else 0f).coerceAtMost(100f)
-                relation.opinion = (relation.opinion + 0.08f + if (sameSpecies) 0.12f else 0f -
-                    relation.grievance * 0.001f).coerceIn(-100f, 100f)
+                val sharedEnemy = kingdoms.any {
+                    it.id != a.id && it.id != b.id && world.atWar(a.id, it.id) && world.atWar(b.id, it.id)
+                }
+                relation.trust = (relation.trust + 0.12f + if (sameSpecies) 0.16f else 0f +
+                    if (sharedEnemy) 0.45f else 0f).coerceAtMost(100f)
+                relation.opinion = (relation.opinion + 0.08f + if (sameSpecies) 0.12f else 0f +
+                    if (sharedEnemy) 0.3f else 0f - relation.grievance * 0.001f).coerceIn(-100f, 100f)
                 relation.grievance = (relation.grievance - 0.05f).coerceAtLeast(0f)
             }
             relation.lastYear = world.year
