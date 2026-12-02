@@ -368,6 +368,8 @@ object SubspeciesSystems {
                     group.exposureYears = input.readFloat().coerceAtLeast(0f)
                     group.generations = input.readInt().coerceAtLeast(0)
                     group.parentGroupId = input.readInt()
+                } else {
+                    group.adaptationStrength = if (group.terrainId >= 0) 0.35f else 0.05f
                 }
                 s.groups[group.id] = group
             }

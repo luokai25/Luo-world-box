@@ -649,7 +649,7 @@ class MainActivity : Activity(), GameView.Host {
         }) { raw ->
             val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
                 val f = line.split("\t")
-                if (f.size < 8) null else {
+                if (f.size < 12) null else {
                     val id = f[0].toIntOrNull() ?: return@mapNotNull null
                     val speciesId = f[2].toIntOrNull()?.coerceIn(0, Sp.all.lastIndex) ?: 0
                     val terrainId = f[3].toIntOrNull() ?: -1
