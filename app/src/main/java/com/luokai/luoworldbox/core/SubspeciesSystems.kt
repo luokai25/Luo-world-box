@@ -20,6 +20,10 @@ class SubspeciesGroup(
 ) {
     val members = LinkedHashSet<Int>()
     var splits: Int = 0
+    var adaptationStrength: Float = 0.12f
+    var exposureYears: Float = 0f
+    var generations: Int = 0
+    var parentGroupId: Int = -1
 }
 
 class SubspeciesPerson(val creatureId: Int, var groupId: Int = -1)
@@ -30,6 +34,7 @@ private class SubspeciesState {
     val groups = LinkedHashMap<Int, SubspeciesGroup>()
     val people = HashMap<Int, SubspeciesPerson>()
     val splitKeys = HashSet<Long>()
+    val exposureYearsByHabitat = HashMap<Long, Float>()
 }
 
 /**
@@ -39,7 +44,7 @@ private class SubspeciesState {
  */
 object SubspeciesSystems {
     private const val MAGIC = 0x4C574253 // "LWBS"
-    private const val VERSION = 1
+    private const val VERSION = 2
     private val states = WeakHashMap<World, SubspeciesState>()
 
     @Synchronized
@@ -77,6 +82,7 @@ object SubspeciesSystems {
             s.nextId++, speciesId, "$speciesName of the $terrain",
             terrainId, world.year, villageId
         )
+        group.adaptationStrength = 0.2f
         s.groups[group.id] = group
         return group
     }
@@ -123,6 +129,42 @@ object SubspeciesSystems {
         return counts.maxByOrNull { it.value }?.key ?: -1
     }
 
+    private fun habitatKey(villageId: Int, speciesId: Int, terrainId: Int): Long =
+        (villageId.toLong() shl 32) or
+            ((speciesId.toLong() and 0xFFFFL) shl 16) or (terrainId.toLong() and 0xFFFFL)
+
+    private fun livingTerrain(world: World, residents: List<Creature>): Int {
+        val counts = HashMap<Int, Int>()
+        for (creature in residents) {
+            val x = creature.x.toInt().coerceIn(0, world.w - 1)
+            val y = creature.y.toInt().coerceIn(0, world.h - 1)
+            val terrain = world.tileAt(x, y)
+            counts[terrain] = (counts[terrain] ?: 0) + 1
+        }
+        return counts.maxByOrNull { it.value }?.key ?: -1
+    }
+
+    private fun recruitToAdaptedLineage(
+        world: World,
+        residents: List<Creature>,
+        group: SubspeciesGroup,
+        s: SubspeciesState
+    ) {
+        val candidates = residents.filter { creature ->
+            val x = creature.x.toInt().coerceIn(0, world.w - 1)
+            val y = creature.y.toInt().coerceIn(0, world.h - 1)
+            world.tileAt(x, y) == group.terrainId &&
+                s.people[creature.id]?.groupId != group.id
+        }
+        if (candidates.isEmpty()) return
+        val fraction = (0.02f + group.adaptationStrength * 0.035f).coerceAtMost(0.055f)
+        val moves = maxOf(1, (candidates.size * fraction).toInt())
+        candidates.shuffled(world.rnd).take(moves).forEach { creature ->
+            val person = s.people[creature.id] ?: return@forEach
+            assign(s, person, group.id)
+        }
+    }
+
     @Synchronized
     fun tick(world: World) {
         val s = state(world)
@@ -138,50 +180,67 @@ object SubspeciesSystems {
 
         for (village in world.villages) {
             val residents = byVillage[village.id] ?: continue
-            if (residents.size < 30) continue
-            val x = village.cx.toInt().coerceIn(0, world.w - 1)
-            val y = village.cy.toInt().coerceIn(0, world.h - 1)
-            val terrain = world.tileAt(x, y)
+            if (residents.size < 12) continue
+            val terrain = livingTerrain(world, residents)
+            if (terrain < 0) continue
+
             val baseId = dominant(residents, s)
             val base = s.groups[baseId] ?: continue
-            val adapted = s.groups.values
+            val matching = s.groups.values
                 .filter { it.speciesId == village.speciesId && it.terrainId == terrain }
-                .maxByOrNull { it.members.size }
-            if (adapted != null) {
-                // A lineage already adapted to this terrain gradually attracts local members.
-                for (creature in residents) {
-                    val person = s.people[creature.id] ?: continue
-                    if (person.groupId != adapted.id && world.rnd.nextFloat() < 0.015f) {
-                        assign(s, person, adapted.id)
-                    }
-                }
-                continue
-            }
-            if (base.terrainId < 0) {
-                base.terrainId = terrain
+                .maxByOrNull { it.adaptationStrength * 1000f + it.members.size }
+
+            if (matching != null) {
+                matching.exposureYears += 1f
+                matching.adaptationStrength = (matching.adaptationStrength + 0.025f).coerceAtMost(1f)
+                recruitToAdaptedLineage(world, residents, matching, s)
                 continue
             }
 
-            val splitKey = village.id.toLong() * 100000L + village.speciesId
-            if (base.terrainId != terrain && splitKey !in s.splitKeys &&
-                world.year - base.foundedYear >= 25 && world.rnd.nextFloat() < 0.08f) {
-                val variant = createGroup(s, world, village.speciesId, terrain, village.id)
-                val moved = residents.take(maxOf(2, residents.size / 3))
-                for (creature in moved) {
-                    val person = s.people[creature.id] ?: continue
-                    assign(s, person, variant.id)
-                }
-                base.splits++
-                variant.splits++
-                s.splitKeys.add(splitKey)
-                world.log("A new subspecies, ${variant.name}, adapted in ${village.name}")
-            } else if (base.terrainId == terrain) {
-                for (creature in residents) {
-                    val person = s.people[creature.id] ?: continue
-                    if (person.groupId != base.id && world.rnd.nextFloat() < 0.015f) {
-                        assign(s, person, base.id)
-                    }
-                }
+            if (base.terrainId < 0) {
+                base.terrainId = terrain
+                base.exposureYears += 1f
+                base.adaptationStrength = (base.adaptationStrength + 0.025f).coerceAtMost(1f)
+                continue
+            }
+
+            if (base.terrainId == terrain) {
+                base.exposureYears += 1f
+                base.adaptationStrength = (base.adaptationStrength + 0.025f).coerceAtMost(1f)
+                continue
+            }
+
+            val key = habitatKey(village.id, village.speciesId, terrain)
+            val exposure = (s.exposureYearsByHabitat[key] ?: 0f) + 1f
+            s.exposureYearsByHabitat[key] = exposure
+            // A sustained, populated habitat creates a new lineage; no random one-shot roll.
+            if (exposure < 12f || key in s.splitKeys) continue
+
+            val variant = createGroup(s, world, village.speciesId, terrain, village.id)
+            variant.parentGroupId = base.id
+            variant.generations = base.generations + 1
+            variant.exposureYears = exposure
+            variant.adaptationStrength = (0.2f + exposure / 100f).coerceAtMost(0.55f)
+
+            val candidates = residents.filter { creature ->
+                s.people[creature.id]?.groupId == base.id
+            }.shuffled(world.rnd)
+            val moveCount = (candidates.size / 3).coerceAtLeast(2).coerceAtMost(candidates.size)
+            candidates.take(moveCount).forEach { creature ->
+                val person = s.people[creature.id] ?: return@forEach
+                assign(s, person, variant.id)
+            }
+            base.splits++
+            variant.splits++
+            s.splitKeys.add(key)
+            world.log("A new subspecies, ${variant.name}, emerged after ${exposure.toInt()} years in ${village.name}")
+        }
+
+        // Adaptation is inherited through family membership; this keeps lineages stable
+        // while allowing a new habitat to gradually recruit compatible residents.
+        for (group in s.groups.values) {
+            if (group.terrainId >= 0 && group.members.isEmpty()) {
+                group.adaptationStrength = (group.adaptationStrength - 0.002f).coerceAtLeast(0.05f)
             }
         }
     }
@@ -191,8 +250,40 @@ object SubspeciesSystems {
         val s = state(world)
         val person = s.people[creatureId] ?: return 1f
         val group = s.groups[person.groupId] ?: return 1f
-        if (group.terrainId < 0) return 1f
-        return if (group.terrainId == terrainId) 1.06f else 0.96f
+        if (group.terrainId < 0 || group.adaptationStrength <= 0f) return 1f
+        val strength = group.adaptationStrength.coerceIn(0f, 1f)
+        return if (group.terrainId == terrainId) 1f + 0.12f * strength
+        else 1f - 0.025f * strength
+    }
+
+    /** Damage multiplier for terrain hazards; adaptation mitigates but never removes danger. */
+    @Synchronized
+    fun hazardMultiplier(world: World, creatureId: Int, terrainId: Int): Float {
+        val s = state(world)
+        val person = s.people[creatureId] ?: return 1f
+        val group = s.groups[person.groupId] ?: return 1f
+        val strength = group.adaptationStrength.coerceIn(0f, 1f)
+        if (group.terrainId != terrainId) return 1f
+        val resistance = when (terrainId) {
+            Tile.LAVA -> 0.65f
+            Tile.DEEP -> 0.55f
+            Tile.SNOW -> 0.20f
+            Tile.WASTE -> 0.25f
+            else -> 0.15f
+        }
+        return 1f - resistance * strength
+    }
+
+    @Synchronized
+    fun adaptationSummary(group: SubspeciesGroup): String {
+        if (group.terrainId < 0) return "Unadapted"
+        val level = when {
+            group.adaptationStrength >= 0.8f -> "Highly adapted"
+            group.adaptationStrength >= 0.5f -> "Established adaptation"
+            group.adaptationStrength >= 0.25f -> "Developing adaptation"
+            else -> "Early adaptation"
+        }
+        return "$level • ${(group.adaptationStrength * 100).toInt()}% strength"
     }
 
     @Synchronized
@@ -231,6 +322,8 @@ object SubspeciesSystems {
                     out.writeInt(group.terrainId); out.writeInt(group.foundedYear); out.writeInt(group.founderVillageId)
                     out.writeInt(group.splits); out.writeInt(group.members.size)
                     for (member in group.members) out.writeInt(member)
+                    out.writeFloat(group.adaptationStrength); out.writeFloat(group.exposureYears)
+                    out.writeInt(group.generations); out.writeInt(group.parentGroupId)
                 }
                 out.writeInt(s.people.size)
                 for (person in s.people.values) {
@@ -238,6 +331,8 @@ object SubspeciesSystems {
                 }
                 out.writeInt(s.splitKeys.size)
                 for (key in s.splitKeys) out.writeLong(key)
+                out.writeInt(s.exposureYearsByHabitat.size)
+                for ((key, years) in s.exposureYearsByHabitat) { out.writeLong(key); out.writeFloat(years) }
             }
             try {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -252,7 +347,9 @@ object SubspeciesSystems {
 
     private fun read(file: File, world: World): SubspeciesState? = try {
         DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
-            if (input.readInt() != MAGIC || input.readInt() != VERSION) return@use null
+            if (input.readInt() != MAGIC) return@use null
+            val version = input.readInt()
+            if (version !in 1..VERSION) return@use null
             if (input.readUTF() != fingerprint(world)) return@use null
             val s = SubspeciesState()
             s.nextId = input.readInt().coerceAtLeast(1)
@@ -266,6 +363,12 @@ object SubspeciesSystems {
                 group.splits = input.readInt()
                 val memberCount = input.readInt().coerceIn(0, 1000000)
                 repeat(memberCount) { group.members.add(input.readInt()) }
+                if (version >= 2) {
+                    group.adaptationStrength = input.readFloat().coerceIn(0f, 1f)
+                    group.exposureYears = input.readFloat().coerceAtLeast(0f)
+                    group.generations = input.readInt().coerceAtLeast(0)
+                    group.parentGroupId = input.readInt()
+                }
                 s.groups[group.id] = group
             }
             val personCount = input.readInt().coerceIn(0, 1000000)
@@ -275,6 +378,14 @@ object SubspeciesSystems {
             }
             val splitCount = input.readInt().coerceIn(0, 100000)
             repeat(splitCount) { s.splitKeys.add(input.readLong()) }
+            if (version >= 2) {
+                val exposureCount = input.readInt().coerceIn(0, 1000000)
+                repeat(exposureCount) {
+                    val key = input.readLong()
+                    val years = input.readFloat().coerceAtLeast(0f)
+                    s.exposureYearsByHabitat[key] = years
+                }
+            }
             s
         }
     } catch (_: Exception) { null }
