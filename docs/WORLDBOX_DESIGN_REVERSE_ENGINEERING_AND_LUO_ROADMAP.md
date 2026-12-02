@@ -131,7 +131,21 @@ These are source-level observations, not claims from a full device playtest:
 - Give each biome a data-driven profile: climate, movement cost, fertility, resources, hazards, food chains, and species compatibility.
 - Add migration and settlement suitability.
 - Connect weather/ages/disasters to crops, water, vegetation, disease, and population pressure.
-- Add species adaptation as a consequence of environment and inherited variation.
+- Expand the implemented subspecies adaptation system with multiple inherited traits, biome-specific selection pressures, and long-term ecological consequences.
+
+### Implemented foundation — subspecies adaptation (December 2026)
+
+The first terrain-evolution layer is now implemented in `SubspeciesSystems.kt` and connected to creature movement, environmental hazards, cultivation, and the in-game Knowledge Archive.
+
+- Lineage membership is inherited from parents, with maternal inheritance as the usual path and a small paternal-lineage contribution when parents differ.
+- Habitat sampling includes the settlement's surrounding 5×5 terrain, so populations can respond to nearby hostile biomes before entering them.
+- Divergence requires 12 consecutive years of sustained exposure in a populated alternative habitat; interrupted exposure resets the clock.
+- Adaptation strength grows over time and is stored with parent lineage, generation, and exposure history.
+- Mature lineages can unlock deep-water, mountain, crystal-bed, and volcanic traversal, while retaining terrain-specific hazard risk.
+- Spirit, crystal, mountain, hill, and forest adaptations can improve local qi absorption, integrating evolution with Luo's cultivation system.
+- The sidecar schema is versioned and migrates earlier subspecies records without adding fields to Java-serialized `World` or `Creature` objects.
+
+This is a foundation, not the final evolution model. The next expansion should add multiple simultaneous adaptations per lineage, species-specific predispositions, visible phenotype changes, and measurable ecological selection pressure. Automated APK builds are verified; extended Android gameplay and save/load regression testing remain outstanding.
 
 ### Phase 5 — Make the world legible to the player
 - Add reliable selection/highlighting for creatures, villages, kingdoms, sects, and later meta objects.

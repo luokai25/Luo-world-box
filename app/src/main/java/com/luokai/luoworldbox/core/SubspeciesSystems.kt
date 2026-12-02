@@ -39,9 +39,9 @@ private class SubspeciesState {
 }
 
 /**
- * Terrain-adapted subspecies. Membership is inherited and persisted outside the
- * serialized Creature/World graph; adaptation gives a small movement advantage
- * on the terrain where a lineage developed.
+ * Terrain-adapted subspecies. Membership, exposure and lineage history are persisted
+ * outside the serialized Creature/World graph. Mature adaptations affect movement,
+ * traversal of hostile terrain, hazard resistance and cultivation affinity.
  */
 object SubspeciesSystems {
     private const val MAGIC = 0x4C574253 // "LWBS"

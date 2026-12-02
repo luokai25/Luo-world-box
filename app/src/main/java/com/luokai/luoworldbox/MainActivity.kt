@@ -686,6 +686,15 @@ class MainActivity : Activity(), GameView.Host {
                     val movement = (12f * group.adaptationStrength).toInt()
                     appendLine("Movement on adapted terrain: +$movement%")
                     appendLine("Movement elsewhere: -${(2.5f * group.adaptationStrength).toInt()}%")
+                    val traversalThreshold = when (group.terrainId) {
+                        Tile.LAVA -> 72
+                        Tile.DEEP, Tile.CRYSTAL -> 58
+                        Tile.MOUNTAIN -> 52
+                        else -> 101
+                    }
+                    if (traversalThreshold <= 100) {
+                        appendLine("Special traversal: ${if (group.adaptationStrength * 100f >= traversalThreshold) "Unlocked" else "Locked"} at $traversalThreshold% adaptation")
+                    }
                     val hazard = when (group.terrainId) {
                         Tile.LAVA -> 65
                         Tile.DEEP -> 55
