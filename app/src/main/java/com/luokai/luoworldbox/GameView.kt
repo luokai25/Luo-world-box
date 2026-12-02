@@ -56,6 +56,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile var paused = false
     @Volatile var showBorders = true
     @Volatile var showMini = true
+    @Volatile var minimapLayer = 0
+    val minimapLayerName: String
+        get() = arrayOf("Terrain", "Kingdoms", "Population", "Technology", "Spirit network")[minimapLayer.coerceIn(0, 4)]
+    fun cycleMinimapLayer() { minimapLayer = (minimapLayer + 1) % 5 }
     @Volatile var sfx: Sfx? = null
     private val sprites = SpriteBank()
     private val ui = Handler(Looper.getMainLooper())
@@ -895,6 +899,85 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fill.color = 0xAA0A0F1E.toInt()
         canvas.drawRect(rect.left - 3 * dp, rect.top - 3 * dp, rect.right + 3 * dp, rect.bottom + 3 * dp, fill)
         canvas.drawBitmap(bmp, null, rect, bmpPaint)
+
+        // Optional strategic overlays, deliberately limited to settlement-scale data.
+        if (minimapLayer != 0) {
+            canvas.save()
+            canvas.clipRect(rect)
+            when (minimapLayer) {
+                1 -> {
+                    for (v in w.villages) {
+                        val k = w.kingdomById(v.kingdomId) ?: continue
+                        val x = rect.left + v.cx / w.w * rect.width()
+                        val y = rect.top + v.cy / w.h * rect.height()
+                        fill.color = (k.color and 0x00FFFFFF) or 0xD0000000.toInt()
+                        canvas.drawCircle(x, y, 3.2f * dp, fill)
+                        stroke.color = k.color
+                        stroke.strokeWidth = 1.2f * dp
+                        canvas.drawCircle(x, y, 4.5f * dp, stroke)
+                    }
+                }
+                2 -> {
+                    for (v in w.villages) {
+                        val x = rect.left + v.cx / w.w * rect.width()
+                        val y = rect.top + v.cy / w.h * rect.height()
+                        val radius = (2.2f + Math.sqrt(v.pop.coerceAtLeast(0).toDouble()).toFloat() * 0.38f)
+                            .coerceIn(2.5f, 8.5f) * dp
+                        fill.color = when {
+                            v.pop < 20 -> 0xFF4D9DCE.toInt()
+                            v.pop < 55 -> 0xFF63B979.toInt()
+                            v.pop < 110 -> 0xFFE5BD55.toInt()
+                            else -> 0xFFE36C53.toInt()
+                        }
+                        canvas.drawCircle(x, y, radius, fill)
+                    }
+                }
+                3 -> {
+                    for (v in w.villages) {
+                        val x = rect.left + v.cx / w.w * rect.width()
+                        val y = rect.top + v.cy / w.h * rect.height()
+                        fill.color = when (v.era.coerceIn(0, 11)) {
+                            in 0..2 -> 0xFF9B9B86.toInt()
+                            in 3..5 -> 0xFF69A86B.toInt()
+                            in 6..8 -> 0xFF4F9EB7.toInt()
+                            else -> 0xFFB77AE0.toInt()
+                        }
+                        canvas.drawCircle(x, y, (2.5f + v.tech * 0.35f).coerceIn(2.5f, 7f) * dp, fill)
+                    }
+                }
+                4 -> {
+                    val elementColors = intArrayOf(
+                        0xFFE66A4D.toInt(), 0xFF5C9DDF.toInt(), 0xFF68C47A.toInt(),
+                        0xFFE8C65A.toInt(), 0xFFB77AE0.toInt(), 0xFF67C7C2.toInt(),
+                        0xFFE59B55.toInt(), 0xFFB9C4D4.toInt(), 0xFF8A75D6.toInt()
+                    )
+                    for (sect in w.sects) {
+                        val v = w.villageById(sect.villageId) ?: continue
+                        val x = rect.left + v.cx / w.w * rect.width()
+                        val y = rect.top + v.cy / w.h * rect.height()
+                        stroke.color = elementColors[sect.element.coerceIn(0, elementColors.lastIndex)]
+                        stroke.strokeWidth = 1.8f * dp
+                        canvas.drawCircle(x, y, 5.5f * dp, stroke)
+                        fill.color = stroke.color
+                        canvas.drawCircle(x, y, 1.8f * dp, fill)
+                    }
+                    for (island in w.islands) {
+                        val x = rect.left + island.cx / w.w * rect.width()
+                        val y = rect.top + island.cy / w.h * rect.height()
+                        stroke.color = 0xFFB77AE0.toInt()
+                        stroke.strokeWidth = 1.5f * dp
+                        canvas.drawCircle(x, y, 4f * dp, stroke)
+                    }
+                }
+            }
+            canvas.restore()
+            text.textAlign = Paint.Align.LEFT
+            text.textSize = 8f * dp
+            text.color = 0xFFFFD27A.toInt()
+            canvas.drawText(minimapLayerName.uppercase(), rect.left, rect.top - 4f * dp, text)
+            text.textAlign = Paint.Align.CENTER
+        }
+
         stroke.color = 0xCCFFFFFF.toInt(); stroke.strokeWidth = 1.5f * dp
         canvas.drawRect(rect, stroke)
         val vw = width / zoom / w.w * rect.width()

@@ -59,6 +59,7 @@ class MainActivity : Activity(), GameView.Host {
         view.sfx = sfx
         view.showBorders = prefs.getBoolean("borders", true)
         view.showMini = prefs.getBoolean("mini", true)
+        view.minimapLayer = prefs.getInt("minimapLayer", 0).coerceIn(0, 4)
         sfx.enabled = prefs.getBoolean("sound", true)
         setContentView(view)
         enterImmersive()
@@ -549,6 +550,11 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🔎  Minimap", if (view.showMini) "ON" else "OFF", "Toggle the minimap and world navigation") {
                 view.showMini = !view.showMini
                 prefs.edit().putBoolean("mini", view.showMini).apply()
+                showSettingsHub()
+            },
+            AtlasEntry("🧭  Minimap layer", view.minimapLayerName.uppercase(), "Cycle through political borders, population heat, technology and spiritual geography") {
+                view.cycleMinimapLayer()
+                prefs.edit().putInt("minimapLayer", view.minimapLayer).apply()
                 showSettingsHub()
             },
             AtlasEntry("🔊  Sound", if (sfx.enabled) "ON" else "OFF", "Toggle game sound effects") {
