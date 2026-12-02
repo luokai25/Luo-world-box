@@ -66,6 +66,8 @@ Screenshots inspected include kingdom overview, city resource/research detail, r
 - Clans group related family lines by species and kingdom, with chiefs, influence, renown and succession.
 - Terrain-adapted subspecies can emerge in large settlements; inherited lineages gain a small movement advantage on their adapted terrain.
 - The Knowledge Archive exposes Luo's original buildings, equipment materials, spells, cultivation realms, species and god powers through dedicated catalogue pages.
+- Terrain-adapted subspecies are inherited through births, can emerge in large settlements after long-term environmental separation, and gain a 6% movement advantage on their adapted tile type (with a small off-terrain penalty).
+- The Terrain Atlas reports live tile distribution, water/flammability properties and the number of adapted lineages for each terrain.
 
 ## Engineering rules
 
