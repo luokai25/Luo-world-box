@@ -488,7 +488,7 @@ class MainActivity : Activity(), GameView.Host {
                 appendLine("Status: ${if (army.active) "Active" else "Disbanded in year ${army.disbandedYear}"}")
                 appendLine("Commander: ${captain?.name ?: "No living commander"}")
                 appendLine("Orders: ${target?.let { "Advance against ${it.name}" } ?: "Defend / no active war target"}")
-                appendLine("Battles recorded: ${army.battles}")
+                appendLine("Wars participated: ${army.warsParticipated}")
                 appendLine("Recorded soldiers: ${army.soldierIds.size}")
                 appendLine()
                 appendLine("CURRENT ROSTER")
