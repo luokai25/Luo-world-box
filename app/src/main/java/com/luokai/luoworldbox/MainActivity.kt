@@ -911,6 +911,7 @@ class MainActivity : Activity(), GameView.Host {
         showAtlasPanel("KNOWLEDGE ARCHIVE", "Explore the original Luo World Box content database", listOf(
             AtlasEntry("🧠  Technology tree", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Prerequisites, research and civilization progression") { showCivilizations() },
             AtlasEntry("🏗  Building catalogue", "${Content.BUILDINGS.size} BUILDING DEFINITIONS", "Categories, footprints, housing capacity, research requirements and effects") { showBuildingCatalogue() },
+            AtlasEntry("🏙  District networks", "LIVE CIVILIZATION SYSTEM", "Knowledge campuses, arcane academies, sect compounds, guild quarters and their research and cultivation bonuses") { showDistricts() },
             AtlasEntry("⚒  Equipment & materials", "${Content.MATS.size} MATERIALS · ${Content.KINDS.size - 1} ITEM KINDS", "Generated equipment, material tiers, qualities and affixes") { showEquipmentCatalogue() },
             AtlasEntry("✨  Spell compendium", "${Content.SPELLS.size} SPELLS · 9 ELEMENTS", "Mana costs, spell types, power and technology requirements") { showSpellCatalogue() },
             AtlasEntry("🧘  Cultivation realms", "${Content.REALMS.size} REALMS", "Life multipliers, power growth and flight progression") { showRealmCatalogue() },
@@ -919,6 +920,12 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🌍  Terrain atlas", "${Tile.COLORS.size} TERRAIN TYPES", "World tile distribution, water, flammability and adapted subspecies") { showTerrainAtlas() },
             AtlasEntry("👁  Divine powers", "${Powers.ALL.size} GOD POWERS", "World shaping, life, creatures, nature, destruction and civilization powers") { showPowerCatalogue() }
         ))
+    }
+
+    private fun showDistricts() {
+        view.queryGame({ w -> Report.districts(w) }) {
+            showAtlasText("CIVILIZATION DISTRICTS", "Institutions reinforce one another through one-tile neighborhood links", it)
+        }
     }
 
     private fun showBuildingCatalogue() {

@@ -5,6 +5,11 @@ import com.luokai.luoworldbox.core.civ.Items
 import com.luokai.luoworldbox.core.civ.knowsSpell
 import com.luokai.luoworldbox.core.civ.qiNeed
 import com.luokai.luoworldbox.core.civ.SkillTracks
+import com.luokai.luoworldbox.core.civ.DistrictSystems
+import com.luokai.luoworldbox.core.civ.FX_SCI
+import com.luokai.luoworldbox.core.civ.FX_QI
+import com.luokai.luoworldbox.core.civ.FX_MANA
+import com.luokai.luoworldbox.core.civ.FX_INSIGHT
 
 import kotlin.math.max
 
@@ -191,6 +196,25 @@ object Report {
                 appendLine("  " + list.joinToString("  ") { (if (v.techs[it.index]) "✓" else "·") + it.name })
             }
         }
+    }
+
+    fun districts(w: World): String = buildString {
+        var activeVillages = 0
+        appendLine("Civilization district networks")
+        appendLine("Complementary institutions form links across one-tile neighborhood gaps.")
+        for (v in w.villages.sortedByDescending { it.buildings.size }) {
+            val links = DistrictSystems.describe(v.buildings)
+            if (links.isEmpty()) continue
+            activeVillages++
+            val bonus = FloatArray(12)
+            DistrictSystems.apply(v.buildings, bonus)
+            appendLine()
+            appendLine("${v.name} — ${links.size} district families")
+            for (line in links) appendLine("  $line")
+            appendLine("  Research +${bonus[FX_SCI]}  •  Insight +${bonus[FX_INSIGHT]}")
+            appendLine("  Qi +${bonus[FX_QI]}  •  Mana +${bonus[FX_MANA]}")
+        }
+        if (activeVillages == 0) appendLine("No active districts yet. Research complementary institutions and let villages place them near one another.")
     }
 
     fun cultivation(w: World): String = buildString {

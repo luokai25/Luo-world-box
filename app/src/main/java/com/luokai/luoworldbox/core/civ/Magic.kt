@@ -38,6 +38,7 @@ fun World.civBeastSpells(c: Creature) {
 
 fun World.civMageWork(c: Creature, v: Village) {
     c.mana = c.maxMana
+    c.skill[SkillTracks.ARCANE_CONTROL] = min(300f, c.skill[SkillTracks.ARCANE_CONTROL] + 0.15f + DistrictSystems.insightTrainingBonus(v.effects[FX_INSIGHT]))
     civLearnSpell(c, v)
     civSupportCast(c)
 }
@@ -45,6 +46,10 @@ fun World.civMageWork(c: Creature, v: Village) {
 private fun World.spellPower(c: Creature, s: Spell): Float {
     var p = s.power * (1f + c.skill[Job.MAGE] / 80f) *
         SkillTracks.arcanePowerMultiplier(c.skill[SkillTracks.ARCANE_CONTROL]) * sqrt(c.powerMul)
+    val village = villageById(c.villageId)
+    val districtMana = village?.effects?.getOrNull(FX_MANA) ?: 0f
+    val districtInsight = village?.effects?.getOrNull(FX_INSIGHT) ?: 0f
+    p *= DistrictSystems.spellPowerMultiplier(districtMana, districtInsight)
     val k = Items.kindOf(c.tool)
     if (k.cls == 'M') p *= 1f + Items.power(c.tool) / 8f
     return p
@@ -80,7 +85,10 @@ private fun World.elementHit(c: Creature, t: Creature, s: Spell, dmg: Float) {
 }
 
 fun World.castSpell(c: Creature, s: Spell, tx: Float, ty: Float, target: Creature?): Boolean {
-    val manaCost = s.mana * SkillTracks.manaCostMultiplier(c.skill[SkillTracks.ARCANE_CONTROL])
+    val village = villageById(c.villageId)
+    val districtMana = village?.effects?.getOrNull(FX_MANA) ?: 0f
+    val manaCost = s.mana * SkillTracks.manaCostMultiplier(c.skill[SkillTracks.ARCANE_CONTROL]) *
+        DistrictSystems.manaCostMultiplier(districtMana)
     if (c.mana < manaCost) return false
     c.mana -= manaCost
     c.skill[SkillTracks.ARCANE_CONTROL] = min(300f, c.skill[SkillTracks.ARCANE_CONTROL] + 0.35f)

@@ -28,6 +28,7 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **Individual lives matter:** villagers build skills from what they actually do, choose professions from
   those skills and their people's talents (miners, smiths, scholars, soldiers, merchants, priests, mages,
   cultivators...), wear the best gear their village can make, and march to war with it.
+- **District networks:** complementary knowledge, magic, cultivation, trade, industry, food and defense buildings form neighborhood links. Their bonuses feed research, specialist training, qi cultivation, spell power and mana efficiency.
 - **Magic:** nine elements, 50 spells, mana, elemental bolts and bursts, healing, wards, blinks and tornadoes.
   Mages learn spells from study; spirit beasts and dragons are born with the magic of their element.
 - **Cultivation:** qi lives in the land (mountains, ancient forests, spirit veins). Any creature can follow the

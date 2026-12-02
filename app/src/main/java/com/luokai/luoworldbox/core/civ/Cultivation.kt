@@ -198,6 +198,7 @@ fun World.civCultivateSession(c: Creature, v: Village) {
     var gain = (6f + c.talent * 14f) * (0.4f + local * 0.35f) * (1f + v.effects[FX_QI] * 0.12f) * sectBonus
     val terrain = tileAt(c.x.toInt().coerceIn(0, w - 1), c.y.toInt().coerceIn(0, h - 1))
     gain *= SubspeciesSystems.qiMultiplier(this, c.id, terrain)
+    gain *= DistrictSystems.cultivationMultiplier(v.effects[FX_QI], v.effects[FX_INSIGHT])
     gain *= SkillTracks.daoGainMultiplier(c.skill[SkillTracks.DAO_INSIGHT])
     gain *= (1f + Items.power(c.tool) / 14f) * 4f
     qiTake(c.x, c.y, gain * 0.05f)
@@ -205,7 +206,7 @@ fun World.civCultivateSession(c: Creature, v: Village) {
         if (rnd.nextFloat() < 0.03f + c.talent * 0.25f) civAwaken(c)
     } else gainQi(c, gain)
     c.skill[Job.CULTIVATOR] = min(300f, c.skill[Job.CULTIVATOR] + 0.5f)
-    c.skill[SkillTracks.DAO_INSIGHT] = min(300f, c.skill[SkillTracks.DAO_INSIGHT] + 0.35f + c.talent * 0.1f)
+    c.skill[SkillTracks.DAO_INSIGHT] = min(300f, c.skill[SkillTracks.DAO_INSIGHT] + 0.35f + c.talent * 0.1f + DistrictSystems.insightTrainingBonus(v.effects[FX_INSIGHT]))
 }
 
 /** once per second for every creature that is cultivating or could start */
@@ -218,8 +219,12 @@ fun World.cultTick(c: Creature) {
     val local = qiAt(c.x, c.y)
     val k = if (c.sp.kind == CKind.SAPIENT) 0.15f else 0.5f
     val terrain = tileAt(c.x.toInt().coerceIn(0, w - 1), c.y.toInt().coerceIn(0, h - 1))
+    val village = villageById(c.villageId)
+    val districtQi = village?.effects?.getOrNull(FX_QI) ?: 0f
+    val districtInsight = village?.effects?.getOrNull(FX_INSIGHT) ?: 0f
     val gain = k * (0.5f + c.talent) * (0.3f + local * 0.3f) *
-        (1f + c.realm * 0.2f) * SubspeciesSystems.qiMultiplier(this, c.id, terrain)
+        (1f + c.realm * 0.2f) * SubspeciesSystems.qiMultiplier(this, c.id, terrain) *
+        DistrictSystems.cultivationMultiplier(districtQi, districtInsight)
     if (gain > 0f) { qiTake(c.x, c.y, gain * 0.05f); gainQi(c, gain) }
 }
 

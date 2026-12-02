@@ -15,7 +15,7 @@ import kotlin.math.sqrt
 
 // effect vector indexes
 const val FX_SCI = 0; const val FX_FOOD = 1; const val FX_WOOD = 2; const val FX_ORE = 3; const val FX_DEF = 4
-const val FX_FAITH = 5; const val FX_TRADE = 6; const val FX_QI = 7; const val FX_MANA = 8; const val FX_HAPPY = 9; const val FX_CRAFT = 10
+const val FX_FAITH = 5; const val FX_TRADE = 6; const val FX_QI = 7; const val FX_MANA = 8; const val FX_HAPPY = 9; const val FX_CRAFT = 10; const val FX_INSIGHT = 11
 
 private val FLAVOR_MIL = setOf("spears", "archery", "bronze_working", "iron_working", "armor_smithing", "siegecraft", "steel_working", "crossbows",
     "cavalry", "gunpowder", "plate_armor", "heavy_cavalry", "musketry", "artillery", "rifling", "armored_vehicles", "missiles", "plasma_weapons", "nuclear_fission", "chariots")
@@ -55,6 +55,7 @@ fun World.civRecompute(v: Village) {
         cap += t.cap
         for (i in t.fxv.indices) v.effects[i] += t.fxv[i] * (1f + 0.15f * (b.level - 1))
     }
+    DistrictSystems.apply(v.buildings, v.effects)
     v.capacity = cap
     var e = 0
     for (t in Content.TECHS) if (v.techs[t.index] && t.era > e) e = t.era
@@ -63,11 +64,11 @@ fun World.civRecompute(v: Village) {
 
 // ------------------------------------------------------------------ technology
 private fun flavorWeight(v: Village, id: String): Float = when {
-    id in FLAVOR_MIL -> 0.4f + v.warlike * 1.2f + (if (v.atWar) 0.8f else 0f)
-    id in FLAVOR_SPI -> 0.4f + v.spiritual * 1.3f
-    id in FLAVOR_ARC -> 0.3f + (v.scholarly + v.spiritual) * 0.7f
-    id in FLAVOR_ECO -> 0.4f + v.mercantile * 1.3f
-    else -> 0.7f + v.scholarly * 0.5f
+    id in FLAVOR_MIL -> 0.4f + v.warlike * 1.2f + (if (v.atWar) 0.8f else 0f) + min(0.2f, v.effects[FX_DEF] * 0.02f)
+    id in FLAVOR_SPI -> 0.4f + v.spiritual * 1.3f + min(0.3f, v.effects[FX_QI] * 0.02f)
+    id in FLAVOR_ARC -> 0.3f + (v.scholarly + v.spiritual) * 0.7f + min(0.3f, v.effects[FX_MANA] * 0.02f)
+    id in FLAVOR_ECO -> 0.4f + v.mercantile * 1.3f + min(0.3f, v.effects[FX_TRADE] * 0.02f)
+    else -> 0.7f + v.scholarly * 0.5f + min(0.25f, v.effects[FX_INSIGHT] * 0.02f)
 }
 
 fun World.civChooseTech(v: Village): Int {
@@ -102,7 +103,8 @@ fun World.civLearn(v: Village, t: Tech, credit: Boolean) {
 }
 
 fun World.civResearch(v: Village, dt: Float) {
-    v.sci = 0.04f * v.pop * (0.6f + v.scholarly) + v.effects[FX_SCI] * 0.8f
+    val baseScience = 0.04f * v.pop * (0.6f + v.scholarly) + v.effects[FX_SCI] * 0.8f
+    v.sci = baseScience * DistrictSystems.researchMultiplier(v.effects[FX_INSIGHT])
     v.research += v.sci * dt
     if (v.curTech < 0) { v.curTech = civChooseTech(v); if (v.curTech < 0) return }
     val t = Content.TECHS[v.curTech]
@@ -173,6 +175,9 @@ fun World.civFindSpot(v: Village, bt: BType): Int {
     val rocky = bt.arch.startsWith("mine") || bt.id == "quarry"
     val tries = if (coastal || rocky) 120 else 40
     val reach = if (coastal || rocky) 34f else v.radius * 0.9f + 4f + v.buildings.size * 0.3f
+    var fallback = -1
+    var best = -1
+    var bestScore = 0f
     for (k in 0 until tries) {
         val ang = rnd.nextFloat() * 6.2831855f
         val d = 2f + sqrt(rnd.nextFloat()) * reach
@@ -189,9 +194,12 @@ fun World.civFindSpot(v: Village, bt: BType): Int {
             for (yy in y0 - 2..y0 + bt.h + 1) for (xx in x0 - 2..x0 + bt.w + 1) if (inBounds(xx, yy)) { val t = tiles[yy * w + xx].toInt(); if (t == Tile.HILLS || t == Tile.MOUNTAIN) rock = true }
             if (!rock) continue
         }
-        return y0 * w + x0
+        val anchor = y0 * w + x0
+        if (fallback < 0) fallback = anchor
+        val score = DistrictSystems.placementScore(bt, x0, y0, v.buildings)
+        if (score > bestScore) { bestScore = score; best = anchor }
     }
-    return -1
+    return if (best >= 0) best else fallback
 }
 
 private fun World.countOf(v: Village, type: Int): Int { var n = 0; for (b in v.buildings) if (b.type == type) n++; return n }

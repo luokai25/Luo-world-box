@@ -30,6 +30,9 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Run JVM unit tests
+        run: gradle --no-daemon testDebugUnitTest
+
       - name: Build signed release APK
         run: gradle --no-daemon --stacktrace assembleRelease
 
