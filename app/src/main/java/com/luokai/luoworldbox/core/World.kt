@@ -414,6 +414,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 c.infected -= dt
                 if (c.infected <= 0f) {
                     c.spId = Sp.ZOMBIE.id
+                    SubspeciesSystems.onSpeciesChanged(this, c)
                     c.hp = Sp.ZOMBIE.hp
                     c.infected = -1f
                     c.kingdomId = -1

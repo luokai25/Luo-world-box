@@ -111,6 +111,14 @@ object SubspeciesSystems {
     }
 
     @Synchronized
+    fun onSpeciesChanged(world: World, creature: Creature) {
+        val s = state(world)
+        val person = s.people.getOrPut(creature.id) { SubspeciesPerson(creature.id) }
+        val newLineage = defaultGroup(s, world, creature.spId)
+        assign(s, person, newLineage.id)
+    }
+
+    @Synchronized
     fun onBirth(world: World, child: Creature, mother: Creature, father: Creature) {
         onSpawn(world, child)
         onSpawn(world, mother)
