@@ -22,7 +22,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
-import com.luokai.luoworldbox.core.Content
+import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.Job
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
