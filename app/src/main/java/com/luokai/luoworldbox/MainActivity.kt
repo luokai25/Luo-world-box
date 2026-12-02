@@ -450,11 +450,11 @@ class MainActivity : Activity(), GameView.Host {
             val alive = w.creatures.filter { it.alive }.associateBy { it.id }
             PoliticsSystems.armies(w).joinToString("\n") { army ->
                 val kingdom = w.kingdomById(army.kingdomId)
-                val current = army.soldierIds.count { id -> alive[id]?.job == Job.SOLDIER }
+                val current = army.soldierIds.count { id -> alive[id]?.let { it.job == Job.SOLDIER && it.kingdomId == army.kingdomId } == true }
                 val captain = alive[army.captainId]?.name ?: "Vacant command"
                 val target = w.kingdomById(army.targetKingdomId)?.name ?: "No active target"
                 listOf(army.id, army.name, kingdom?.name ?: "Fallen kingdom", army.active,
-                    current, army.soldierIds.size, captain, target, army.battles, army.formedYear).joinToString("\t")
+                    current, army.soldierIds.size, captain, target, army.warsParticipated, army.formedYear).joinToString("\t")
             }
         }) { raw ->
             val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
@@ -462,7 +462,7 @@ class MainActivity : Activity(), GameView.Host {
                 if (f.size < 10) null else {
                     val id = f[0].toIntOrNull() ?: return@mapNotNull null
                     AtlasEntry("🛡  ${f[1]}", "${f[2]}  •  ${f[4]} active / ${f[5]} recorded soldiers",
-                        "Commander: ${f[6]}  •  Target: ${f[7]}  •  Battles: ${f[8]}") {
+                        "Commander: ${f[6]}  •  Target: ${f[7]}  •  Wars participated: ${f[8]}") {
                         showArmyDetails(id)
                     }
                 }
@@ -479,7 +479,7 @@ class MainActivity : Activity(), GameView.Host {
             val captain = w.creatures.firstOrNull { it.alive && it.id == army.captainId }
             val target = w.kingdomById(army.targetKingdomId)
             val members = army.soldierIds.mapNotNull { memberId ->
-                w.creatures.firstOrNull { it.alive && it.id == memberId }
+                w.creatures.firstOrNull { it.alive && it.id == memberId && it.kingdomId == army.kingdomId && it.job == Job.SOLDIER }
             }
             buildString {
                 appendLine(army.name)

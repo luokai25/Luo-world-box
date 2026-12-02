@@ -37,7 +37,7 @@ class ArmyRecord(
     var targetKingdomId: Int = -1
     var active: Boolean = true
     var disbandedYear: Int = -1
-    var battles: Int = 0
+    var warsParticipated: Int = 0
     val soldierIds = LinkedHashSet<Int>()
 }
 
@@ -77,7 +77,7 @@ object PoliticsSystems {
                 )
                 s.wars.add(record)
                 s.armies.filter { it.active && (it.kingdomId == aId || it.kingdomId == bId) }
-                    .forEach { it.battles++ }
+                    .forEach { it.warsParticipated++ }
             }
             record.populationLossA = (record.startingPopulationA - a.pop).coerceAtLeast(0)
             record.populationLossB = (record.startingPopulationB - b.pop).coerceAtLeast(0)
@@ -159,6 +159,7 @@ object PoliticsSystems {
         }
 
         for (army in s.armies) {
+            army.warsParticipated = s.wars.count { it.kingdomAId == army.kingdomId || it.kingdomBId == army.kingdomId }
             if (army.active && world.kingdomById(army.kingdomId) == null) {
                 army.active = false
                 army.disbandedYear = world.year
@@ -215,7 +216,7 @@ object PoliticsSystems {
                 for (army in s.armies) {
                     out.writeInt(army.id); out.writeInt(army.kingdomId); out.writeUTF(army.name)
                     out.writeInt(army.formedYear); out.writeInt(army.captainId); out.writeInt(army.targetKingdomId)
-                    out.writeBoolean(army.active); out.writeInt(army.disbandedYear); out.writeInt(army.battles)
+                    out.writeBoolean(army.active); out.writeInt(army.disbandedYear); out.writeInt(army.warsParticipated)
                     out.writeInt(army.soldierIds.size)
                     for (id in army.soldierIds) out.writeInt(id)
                 }
@@ -258,7 +259,7 @@ object PoliticsSystems {
                 army.targetKingdomId = input.readInt()
                 army.active = input.readBoolean()
                 army.disbandedYear = input.readInt()
-                army.battles = input.readInt()
+                army.warsParticipated = input.readInt()
                 val memberCount = input.readInt().coerceIn(0, 1000000)
                 repeat(memberCount) { army.soldierIds.add(input.readInt()) }
                 s.armies.add(army)
