@@ -16,9 +16,9 @@ fun World.studySectTechnique(c: Creature, v: Village) {
     }
     if (eligible.isEmpty()) return
 
-    val master = creatures.firstOrNull { it.alive && it.id == sect.masterId }
+    val master = creatures.firstOrNull { it.alive && it.id == sect.masterId && it.sectId == sect.id }
     val inherited = if (master != null && master.id != c.id) {
-        eligible.filter { TechniqueSystems.has(master, it) }
+        eligible.filter { TechniqueSystems.canTeach(master, c, it, v.knows(it.requiredTech)) }
     } else emptyList()
     val candidates = if (inherited.isNotEmpty()) inherited else eligible
     val insight = v.effects.getOrElse(FX_INSIGHT) { 0f }

@@ -38,6 +38,12 @@ object ElementalReactions {
         }
         return value.coerceIn(0.80f,1.18f)
     }
+    /** burnSeconds are additive extensions; freezeSeconds are minimum duration targets. */
+    fun extendBurn(current: Float, bonus: Float): Float =
+        if (bonus <= 0f) current else minOf(12f, current + bonus)
+
+    fun extendFreeze(current: Float, bonus: Float): Float = maxOf(current, bonus)
+
     fun describe(): List<String> = ALL.map { r ->
         "${Content.ELEMENTS[r.sourceElement]} + ${Content.ELEMENTS[r.targetElement]} → ${r.name}: ${r.description} (×${r.damageMultiplier})"
     }

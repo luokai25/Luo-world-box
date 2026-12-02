@@ -92,8 +92,8 @@ private fun World.elementHit(c: Creature, t: Creature, s: Spell, dmg: Float) {
     }
     if (reaction != null) {
         if (reaction.extinguish) t.burning = 0f
-        if (reaction.burnSeconds > 0f) t.burning = max(t.burning, reaction.burnSeconds)
-        if (reaction.freezeSeconds > 0f) t.frozen = max(t.frozen, reaction.freezeSeconds)
+        if (reaction.burnSeconds > 0f) t.burning = ElementalReactions.extendBurn(t.burning, reaction.burnSeconds)
+        if (reaction.freezeSeconds > 0f) t.frozen = ElementalReactions.extendFreeze(t.frozen, reaction.freezeSeconds)
         if (reaction.casterHealRatio > 0f) c.hp = min(c.maxHp, c.hp + actualDamage * reaction.casterHealRatio)
     }
 }

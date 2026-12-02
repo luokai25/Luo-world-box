@@ -68,6 +68,27 @@ class TechniqueSystemsTest {
     }
 
     @Test
+    fun mastersCanTeachOnlyArtsTheyKnowToQualifiedDisciples() {
+        val master = creature()
+        val disciple = creature()
+        val technique = TechniqueSystems.ALL.first { it.id == "elemental_heart" }
+        disciple.realm = 2
+        disciple.skill[SkillTracks.DAO_INSIGHT] = 60f
+        disciple.skill[SkillTracks.ARCANE_CONTROL] = 25f
+
+        assertFalse(TechniqueSystems.canTeach(master, disciple, technique, true))
+        TechniqueSystems.learn(master, technique)
+        assertTrue(TechniqueSystems.canTeach(master, disciple, technique, true))
+        assertFalse(TechniqueSystems.canTeach(master, disciple, technique, false))
+
+        disciple.realm = 1
+        assertFalse(TechniqueSystems.canTeach(master, disciple, technique, true))
+        disciple.realm = 2
+        disciple.skill[SkillTracks.DAO_INSIGHT] = 59f
+        assertFalse(TechniqueSystems.canTeach(master, disciple, technique, true))
+    }
+
+    @Test
     fun teachingAndDiscoveryChancesAreBounded() {
         assertTrue(TechniqueSystems.teachingChance(300f, 100f) in 0f..0.14f)
         assertTrue(TechniqueSystems.discoveryChance(300f, 1f, 100f) in 0f..0.02f)

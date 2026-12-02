@@ -35,6 +35,12 @@ object TechniqueSystems {
     fun count(c: Creature) = java.lang.Long.bitCount(c.cultivationTechniques)
     fun canLearn(t: CultivationTechnique, realm: Int, dao: Float, arcane: Float, researched: Boolean) =
         researched && realm >= t.minRealm && dao >= t.minDao && arcane >= t.minArcane
+
+    fun canTeach(master: Creature, disciple: Creature, t: CultivationTechnique, researched: Boolean): Boolean =
+        has(master, t) && canLearn(
+            t, disciple.realm, disciple.skill[SkillTracks.DAO_INSIGHT],
+            disciple.skill[SkillTracks.ARCANE_CONTROL], researched
+        )
     private inline fun sum(c: Creature, value: (CultivationTechnique) -> Float): Float {
         if (c.cultivationTechniques == 0L) return 0f
         var total = 0f

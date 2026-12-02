@@ -44,6 +44,14 @@ class ElementalReactionsTest {
     }
 
     @Test
+    fun reactionDurationsExtendWithoutRunaway() {
+        assertEquals(6f, ElementalReactions.extendBurn(4f, 2f), 0.0001f)
+        assertEquals(12f, ElementalReactions.extendBurn(11f, 2f), 0.0001f)
+        assertEquals(4f, ElementalReactions.extendBurn(4f, 0f), 0.0001f)
+        assertEquals(2.2f, ElementalReactions.extendFreeze(1.5f, 2.2f), 0.0001f)
+    }
+
+    @Test
     fun reactionAndTerrainCompendiaAreReadable() {
         assertEquals(10, ElementalReactions.describe().size)
         assertEquals(9, ElementalReactions.terrainNotes().size)
