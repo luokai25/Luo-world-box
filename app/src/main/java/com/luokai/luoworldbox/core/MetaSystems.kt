@@ -1,19 +1,21 @@
 package com.luokai.luoworldbox.core
 
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
-import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
-import java.io.Serializable
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.WeakHashMap
 
 /**
- * Persistent social records kept outside World/Creature serialization.
+ * Persistent social records stored in a versioned sidecar.
  *
- * This sidecar design deliberately leaves the serial form of existing world saves untouched,
- * so older .sav files can still load without a Java serialVersionUID migration.
+ * World and Creature remain untouched by this feature, preserving compatibility with
+ * existing Java-serialized .sav files. The sidecar uses an explicit binary schema so
+ * future genealogy/identity additions can be migrated deliberately.
  */
 class MetaFamily(
     val id: Int,
@@ -22,7 +24,7 @@ class MetaFamily(
     val foundedYear: Int,
     var founderA: Int,
     var founderB: Int
-) : Serializable {
+) {
     val members = LinkedHashSet<Int>()
     var births: Int = 0
     var deaths: Int = 0
@@ -37,19 +39,19 @@ class MetaPerson(
     var motherId: Int = -1,
     var fatherId: Int = -1,
     var generation: Int = 0
-) : Serializable {
+) {
     var deathYear: Int = -1
 }
 
-private class WorldMetaState : Serializable {
+private class WorldMetaState {
     var nextFamilyId: Int = 1
     val families = LinkedHashMap<Int, MetaFamily>()
     val people = HashMap<Int, MetaPerson>()
 }
 
-private class MetaEnvelope(val fingerprint: String, val state: WorldMetaState) : Serializable
-
 object MetaSystems {
+    private const val MAGIC = 0x4C57424D // "LWBM"
+    private const val VERSION = 1
     private val states = WeakHashMap<World, WorldMetaState>()
 
     @Synchronized
@@ -78,9 +80,8 @@ object MetaSystems {
         founderB: Int
     ): MetaFamily {
         val id = s.nextFamilyId++
-        val stem = Names.make(world.rnd, 2)
         val family = MetaFamily(
-            id, "House of $stem", creature.spId, world.year, founderA, founderB
+            id, "House of ${Names.make(world.rnd, 2)}", creature.spId, world.year, founderA, founderB
         )
         s.families[id] = family
         return family
@@ -139,7 +140,8 @@ object MetaSystems {
         val person = s.people[creature.id] ?: register(s, world, creature)
         if (person.deathYear >= 0) return
         person.deathYear = world.year
-        s.families[person.familyId]?.deaths = (s.families[person.familyId]?.deaths ?: 0) + 1
+        val family = s.families[person.familyId]
+        if (family != null) family.deaths++
     }
 
     @Synchronized
@@ -148,6 +150,9 @@ object MetaSystems {
 
     @Synchronized
     fun family(world: World, id: Int): MetaFamily? = state(world).families[id]
+
+    @Synchronized
+    fun person(world: World, id: Int): MetaPerson? = state(world).people[id]
 
     @Synchronized
     fun people(world: World, familyId: Int): List<MetaPerson> {
@@ -170,8 +175,36 @@ object MetaSystems {
         val tmp = File(dir, "$slot.meta.tmp")
         val dst = File(dir, "$slot.meta")
         try {
-            ObjectOutputStream(tmp.outputStream().buffered()).use {
-                it.writeObject(MetaEnvelope(fingerprint(world), s))
+            DataOutputStream(BufferedOutputStream(tmp.outputStream())).use { out ->
+                out.writeInt(MAGIC)
+                out.writeInt(VERSION)
+                out.writeUTF(fingerprint(world))
+                out.writeInt(s.nextFamilyId)
+                out.writeInt(s.families.size)
+                for (family in s.families.values) {
+                    out.writeInt(family.id)
+                    out.writeUTF(family.name)
+                    out.writeInt(family.speciesId)
+                    out.writeInt(family.foundedYear)
+                    out.writeInt(family.founderA)
+                    out.writeInt(family.founderB)
+                    out.writeInt(family.births)
+                    out.writeInt(family.deaths)
+                    out.writeInt(family.members.size)
+                    for (member in family.members) out.writeInt(member)
+                }
+                out.writeInt(s.people.size)
+                for (person in s.people.values) {
+                    out.writeInt(person.creatureId)
+                    out.writeUTF(person.name)
+                    out.writeInt(person.speciesId)
+                    out.writeInt(person.familyId)
+                    out.writeInt(person.bornYear)
+                    out.writeInt(person.motherId)
+                    out.writeInt(person.fatherId)
+                    out.writeInt(person.generation)
+                    out.writeInt(person.deathYear)
+                }
             }
             try {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -189,9 +222,33 @@ object MetaSystems {
         val file = File(dir, "$slot.meta")
         val restored = if (file.exists()) {
             try {
-                ObjectInputStream(file.inputStream().buffered()).use {
-                    val envelope = it.readObject() as MetaEnvelope
-                    if (envelope.fingerprint == fingerprint(world)) envelope.state else null
+                DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
+                    if (input.readInt() != MAGIC || input.readInt() != VERSION) return@use null
+                    if (input.readUTF() != fingerprint(world)) return@use null
+                    val s = WorldMetaState()
+                    s.nextFamilyId = input.readInt().coerceAtLeast(1)
+                    val familyCount = input.readInt().coerceIn(0, 100000)
+                    repeat(familyCount) {
+                        val family = MetaFamily(
+                            input.readInt(), input.readUTF(), input.readInt(), input.readInt(),
+                            input.readInt(), input.readInt()
+                        )
+                        family.births = input.readInt()
+                        family.deaths = input.readInt()
+                        val memberCount = input.readInt().coerceIn(0, 1000000)
+                        repeat(memberCount) { family.members.add(input.readInt()) }
+                        s.families[family.id] = family
+                    }
+                    val peopleCount = input.readInt().coerceIn(0, 1000000)
+                    repeat(peopleCount) {
+                        val person = MetaPerson(
+                            input.readInt(), input.readUTF(), input.readInt(), input.readInt(),
+                            input.readInt(), input.readInt(), input.readInt(), input.readInt()
+                        )
+                        person.deathYear = input.readInt()
+                        s.people[person.creatureId] = person
+                    }
+                    s
                 }
             } catch (_: Exception) { null }
         } else null
