@@ -209,6 +209,28 @@ nano_fabrication|Nano Fabrication|11|nanotechnology,robotics
 space_colonies|Space Colonies|11|space_stations,terraforming
 star_magic|Star Magic|11|mana_technology,warp_theory
 interstellar_travel|Interstellar Travel|11|warp_theory,antimatter
+seed_banking|Seed Banking|1|agriculture,granaries
+crop_rotation|Crop Rotation|2|agriculture,calendar
+animal_breeding|Selective Animal Breeding|3|animal_husbandry,herbalism
+public_health|Public Health|4|medicine,sanitation_early
+advanced_medicine|Advanced Medicine|7|antibiotics,sanitation
+ecology|Ecological Studies|5|herbalism,philosophy
+conservation|Conservation Science|7|ecology,sanitation
+advanced_masonry|Advanced Masonry|4|engineering,architecture
+urban_planning|Urban Planning|5|architecture,roads
+aquaculture|Aquaculture|6|fishing,scientific_method
+logistics|Logistics Networks|6|roads,banking
+metallurgy_mastery|Metallurgical Mastery|6|steel_working,scientific_method
+runic_inscription|Runic Inscription|5|enchanting,writing
+spirit_ecology|Spirit Ecology|7|ley_line_mapping,ecology
+qi_sensing|Qi Sensing|5|qi_cultivation,astronomy
+meridian_refinement|Meridian Refinement|6|qi_sensing,golden_core_method
+soul_lore|Soul Lore|8|dao_comprehension,medicine
+formation_geometry|Formation Geometry|7|spirit_arrays,mathematics
+elemental_resonance|Elemental Resonance|8|elemental_mastery,formation_geometry
+living_architecture|Living Architecture|10|biotechnology,architecture
+dimensional_weaving|Dimensional Weaving|10|portal_theory,star_magic
+cosmic_dao|Cosmic Dao|11|immortal_ascension,interstellar_travel
 """
 
     // ------------------------------------------------------------------ materials (res: W wood S stone M metal R rare)
@@ -430,6 +452,27 @@ ley_node|Ley Line Node|magic|ley_line_mapping|1|1|0|m8,q3|circle:ley|22
 portal_gate|Portal Gate|magic|portal_theory|2|2|0|m6,t4|portal:arch|40
 mana_reactor|Mana Reactor|magic|mana_technology|2|2|0|m14,s2|reactor:mana|56
 floating_citadel|Star Citadel|magic|star_magic|3|3|0|m20,s6,d6|castle:sky|80
+seed_vault|Seed Vault|food|seed_banking|1|1|0|f2,h1|barn:wood|7
+irrigation_guild|Irrigation Guild|food|crop_rotation|2|1|0|f3,s1|mill:water|12
+breeding_stables|Breeding Stables|food|animal_breeding|2|2|0|f3,h1|barn:stable|14
+public_baths|Public Baths|infra|public_health|2|1|0|h3,p1|temple:column|16
+apothecary|Apothecary|infra|advanced_medicine|1|1|0|h3,s1|house:cross|15
+ecology_archive|Ecology Archive|knowledge|ecology|2|1|0|s4,h1|hall:books|15
+conservation_garden|Conservation Garden|knowledge|conservation|2|2|0|s3,f2,q1|glass:greenhouse|20
+city_planning_office|City Planning Office|knowledge|urban_planning|2|1|0|s4,t1,h1|hall:uni|22
+engineering_guild|Engineering Guild|industry|advanced_masonry|2|2|0|c4,s2|hall:iron|22
+aquaculture_farm|Aquaculture Farm|food|aquaculture|2|2|0|f5,t1|dock:small|18
+caravanserai|Caravanserai|trade|logistics|2|2|0|t5,h3|market:square|20
+master_foundry|Master Foundry|industry|metallurgy_mastery|2|2|0|o6,c6|factory:foundry|28
+rune_workshop|Runic Workshop|magic|runic_inscription|2|1|0|m4,c4,s1|house:enchant|22
+spirit_grove|Spirit Grove|cultivation|spirit_ecology|2|2|0|q8,f2,h2|pagoda:small|26
+meridian_tower|Meridian Tower|cultivation|meridian_refinement|1|3|0|q12,m2,s2|tower:magic|32
+soul_sanctum|Soul Sanctum|cultivation|soul_lore|2|2|0|q8,m5,p2|temple:pagoda|34
+formation_obelisk|Formation Obelisk|magic|formation_geometry|1|2|0|m10,q5,d2|circle:array|30
+elemental_conservatory|Elemental Conservatory|magic|elemental_resonance|2|2|0|m12,s4,h2|glass:greenhouse|38
+living_bastion|Living Bastion|military|living_architecture|3|2|0|d9,h3,f2|castle:stone|48
+dimensional_observatory|Dimensional Observatory|knowledge|dimensional_weaving|2|2|0|s12,m8|dome:obs|52
+celestial_altar|Celestial Altar|cultivation|cosmic_dao|3|3|0|q18,m10,p4|circle:ascend|72
 """
 
     // ------------------------------------------------------------------ spells (element: 0 fire 1 water 2 earth 3 wind 4 lightning 5 ice 6 light 7 dark 8 nature)
@@ -473,6 +516,18 @@ regrowth|Regrowth|8|grow|12|1|enchanting
 bloom|Bloom|8|heal|16|30|elemental_mastery
 verdant_wrath|Verdant Wrath|8|aoe|30|44|ley_line_mapping
 world_tree|World Tree Blessing|8|heal|60|140|star_magic
+ember_shield|Ember Shield|0|ward|18|48|runic_inscription
+tidal_mend|Tidal Mend|1|heal|22|62|advanced_medicine
+stone_skin|Stone Skin|2|ward|18|55|advanced_masonry
+wind_shear|Wind Shear|3|aoe|24|38|elemental_resonance
+storm_lance|Storm Lance|4|bolt|20|52|elemental_resonance
+glacial_veil|Glacial Veil|5|ward|26|72|elemental_resonance
+dawn_revival|Dawn Revival|6|heal|38|105|soul_lore
+umbral_bind|Umbral Bind|7|freeze|28|44|soul_lore
+verdant_guard|Verdant Guard|8|ward|20|58|spirit_ecology
+spirit_beacon|Spirit Beacon|6|heal|32|88|formation_geometry
+starfall|Starfall|4|aoe|58|120|cosmic_dao
+void_step|Void Step|7|blink|34|36|dimensional_weaving
 """
 
     // ------------------------------------------------------------------ cultivation realms (9 stages each)
@@ -563,6 +618,10 @@ world_tree|World Tree Blessing|8|heal|60|140|star_magic
         for (k in KINDS) { if (!techById.containsKey(k.tech)) bad.add("kind ${k.id} tech ${k.tech}"); for (m in k.mats.split(',')) if (!matById.containsKey(m)) bad.add("kind ${k.id} mat $m") }
         for (b in BUILDINGS) if (!techById.containsKey(b.tech)) bad.add("building ${b.id} tech ${b.tech}")
         for (s in SPELLS) if (!techById.containsKey(s.tech)) bad.add("spell ${s.id} tech ${s.tech}")
+        val spellKinds = setOf("bolt", "aoe", "heal", "grow", "ward", "summon", "rain", "ignite", "freeze", "quake", "blink", "drain")
+        for (s in SPELLS) if (s.kind !in spellKinds) bad.add("spell ${s.id} has unsupported kind ${s.kind}")
+        for (b in BUILDINGS) if (b.w !in 1..3 || b.h !in 1..3) bad.add("building ${b.id} has invalid footprint ${b.w}x${b.h}")
+
         return bad
     }
 }

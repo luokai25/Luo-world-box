@@ -24,6 +24,7 @@ fun World.civLearnSpell(c: Creature, v: Village?) {
     if (rnd.nextFloat() < 0.5f + c.talent * 0.4f) {
         val s = cand[0]
         c.learnSpell(s)
+        c.skill[SkillTracks.ARCANE_CONTROL] = min(300f, c.skill[SkillTracks.ARCANE_CONTROL] + 1f)
         if (c.sp.kind == CKind.SAPIENT && s.mana >= 40f) log("${c.name} mastered ${s.name}")
     }
 }
@@ -42,7 +43,8 @@ fun World.civMageWork(c: Creature, v: Village) {
 }
 
 private fun World.spellPower(c: Creature, s: Spell): Float {
-    var p = s.power * (1f + c.skill[Job.MAGE] / 80f) * sqrt(c.powerMul)
+    var p = s.power * (1f + c.skill[Job.MAGE] / 80f) *
+        SkillTracks.arcanePowerMultiplier(c.skill[SkillTracks.ARCANE_CONTROL]) * sqrt(c.powerMul)
     val k = Items.kindOf(c.tool)
     if (k.cls == 'M') p *= 1f + Items.power(c.tool) / 8f
     return p
@@ -78,8 +80,10 @@ private fun World.elementHit(c: Creature, t: Creature, s: Spell, dmg: Float) {
 }
 
 fun World.castSpell(c: Creature, s: Spell, tx: Float, ty: Float, target: Creature?): Boolean {
-    if (c.mana < s.mana) return false
-    c.mana -= s.mana
+    val manaCost = s.mana * SkillTracks.manaCostMultiplier(c.skill[SkillTracks.ARCANE_CONTROL])
+    if (c.mana < manaCost) return false
+    c.mana -= manaCost
+    c.skill[SkillTracks.ARCANE_CONTROL] = min(300f, c.skill[SkillTracks.ARCANE_CONTROL] + 0.35f)
     c.castCd = 1.1f + s.mana / 40f
     val p = spellPower(c, s)
     c.skill[Job.MAGE] = min(300f, c.skill[Job.MAGE] + 0.5f)

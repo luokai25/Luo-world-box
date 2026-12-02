@@ -168,7 +168,8 @@ fun World.tribulationTick(z: Zone, dt: Float) {
         val f = Fx(Fx.LIGHTNING, c.x, c.y, 0.5f, 0f, 0xFFD8B0FF.toInt())
         fxs().add(f)
         sound("zap")
-        val dmg = c.maxHp * (0.10f + 0.012f * c.realm) / (1f + c.talent * 1.5f)
+        val dmg = c.maxHp * (0.10f + 0.012f * c.realm) / (1f + c.talent * 1.5f) *
+            SkillTracks.tribulationDamageMultiplier(c.skill[SkillTracks.TRIBULATION_WILL])
         var take = dmg
         if (c.shield > 0f) { val a = min(c.shield, take); c.shield -= a; take -= a }
         c.hp -= take
@@ -184,6 +185,7 @@ fun World.tribulationTick(z: Zone, dt: Float) {
     if (z.life <= dt) {
         // survived every bolt
         c.qi = 0f
+        c.skill[SkillTracks.TRIBULATION_WILL] = min(300f, c.skill[SkillTracks.TRIBULATION_WILL] + 2f + c.realm * 0.5f)
         promote(c)
     }
 }
@@ -196,12 +198,14 @@ fun World.civCultivateSession(c: Creature, v: Village) {
     var gain = (6f + c.talent * 14f) * (0.4f + local * 0.35f) * (1f + v.effects[FX_QI] * 0.12f) * sectBonus
     val terrain = tileAt(c.x.toInt().coerceIn(0, w - 1), c.y.toInt().coerceIn(0, h - 1))
     gain *= SubspeciesSystems.qiMultiplier(this, c.id, terrain)
+    gain *= SkillTracks.daoGainMultiplier(c.skill[SkillTracks.DAO_INSIGHT])
     gain *= (1f + Items.power(c.tool) / 14f) * 4f
     qiTake(c.x, c.y, gain * 0.05f)
     if (c.realm == 0) {
         if (rnd.nextFloat() < 0.03f + c.talent * 0.25f) civAwaken(c)
     } else gainQi(c, gain)
     c.skill[Job.CULTIVATOR] = min(300f, c.skill[Job.CULTIVATOR] + 0.5f)
+    c.skill[SkillTracks.DAO_INSIGHT] = min(300f, c.skill[SkillTracks.DAO_INSIGHT] + 0.35f + c.talent * 0.1f)
 }
 
 /** once per second for every creature that is cultivating or could start */
