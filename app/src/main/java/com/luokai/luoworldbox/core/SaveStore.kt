@@ -38,6 +38,7 @@ object SaveStore {
             } catch (_: AtomicMoveNotSupportedException) {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
+            MetaSystems.save(dir, slot, world)
         } catch (e: Exception) {
             tmp.delete()
             throw e
@@ -51,6 +52,7 @@ object SaveStore {
             ObjectInputStream(GZIPInputStream(f.inputStream().buffered())).use {
                 it.readObject() // header
                 val w = it.readObject() as World
+                MetaSystems.load(dir, slot, w)
                 w.markAllDirty()
                 w
             }

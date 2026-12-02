@@ -300,6 +300,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         c.breedCd = 5f + rnd.nextFloat() * 10f
         civInitCreature(c)
         creatures.add(c)
+        MetaSystems.onSpawn(this, c)
         return c
     }
 
@@ -355,6 +356,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     fun kill(c: Creature) {
         if (!c.alive) return
         c.alive = false
+        MetaSystems.onDeath(this, c)
         totalDeaths++
         if (laws.exploding) explode(c.x, c.y, 3f, 0.3f, true, 60f)
         else if (!c.inside) { val f = fxs(); if (f.size < 80) f.add(Fx(Fx.POOF, c.x, c.y, 0.8f, 1f, c.sp.color)) }
@@ -701,7 +703,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val c = spawn(sp, x + cos(ang) * d, y + sin(ang) * d, true)
             if (c != null) list.add(c)
         }
-        if (list.size >= 2) foundVillage(list[0], list[1])
+        if (list.size >= 2) {
+            foundVillage(list[0], list[1])
+            MetaSystems.pairFounders(this, list[0], list[1])
+        }
     }
 
     private fun tryBreed(c: Creature, ageFx: AgeDef) {
@@ -723,6 +728,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         b.hunger = 0.9f
         b.talent = ((c.talent + mate.talent) / 2f + (rnd.nextFloat() - 0.5f) * 0.3f).coerceIn(0f, 1f)
         b.element = if (rnd.nextBoolean()) c.element else mate.element
+        MetaSystems.onBirth(this, b, c, mate)
     }
 
     private fun combat(c: Creature) {
