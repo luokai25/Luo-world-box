@@ -311,6 +311,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
             AtlasEntry("🛡  Armies & commanders", "ORGANIZED MILITARY", "Persistent army groups, captains, soldiers, targets and battle records") { showArmies() },
             AtlasEntry("🤝  Alliances & diplomacy", "KINGDOM RELATIONSHIPS", "Treaties, trust, grievances, coalition membership and shared wars") { showAlliances() },
+            AtlasEntry("📜  Political plans & plots", "INTENT BEFORE ACTION", "Inspect war preparations, progress, interruptions and political outcomes") { showPlans() },
             AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
@@ -500,6 +501,66 @@ class MainActivity : Activity(), GameView.Host {
                 if (members.size > 50) appendLine("…and ${members.size - 50} more living soldiers")
             }
         }) { showAtlasText("ARMY RECORD", "Commander • orders • roster • history", it) }
+    }
+
+    private fun showPlans() {
+        view.queryGame({ w ->
+            PoliticsSystems.plans(w).joinToString("\n") { plan ->
+                val actor = w.kingdomById(plan.actorId)?.name ?: "Fallen kingdom"
+                val target = w.kingdomById(plan.targetId)?.name ?: "Fallen kingdom"
+                listOf(plan.id, actor, target, plan.startedYear, plan.durationYears,
+                    plan.status, (plan.progress * 100).toInt(), plan.reason, plan.outcome).joinToString("\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\t")
+                if (f.size < 9) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    val status = when (f[5].toIntOrNull()) {
+                        1 -> "Completed"
+                        2 -> "Cancelled"
+                        else -> "In progress"
+                    }
+                    AtlasEntry("📜  ${f[1]} → ${f[2]}", "$status  •  ${f[6]}% prepared",
+                        "${f[7]}  •  Began year ${f[3]}  •  ${f[4]} year preparation") {
+                        showPlanDetails(id)
+                    }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText("POLITICAL PLANS", "Plans and plots", "No political plans are active or recorded. Border tension, military investment and cultural hostility can trigger war preparations.")
+            else showAtlasPanel("POLITICAL PLANS & PLOTS", "${entries.size} active and historical plans", entries)
+        }
+    }
+
+    private fun showPlanDetails(id: Int) {
+        view.queryGame({ w ->
+            val plan = PoliticsSystems.plan(w, id) ?: return@queryGame "This plan no longer exists."
+            val actor = w.kingdomById(plan.actorId)?.name ?: "Fallen kingdom"
+            val target = w.kingdomById(plan.targetId)?.name ?: "Fallen kingdom"
+            val status = when (plan.status) {
+                1 -> "Completed"
+                2 -> "Cancelled"
+                else -> "Active"
+            }
+            buildString {
+                appendLine("War preparation")
+                appendLine("$actor → $target")
+                appendLine()
+                appendLine("Status: $status")
+                appendLine("Progress: ${(plan.progress * 100).toInt()}%")
+                appendLine("Started: year ${plan.startedYear}")
+                appendLine("Preparation duration: ${plan.durationYears} years")
+                appendLine("Completed: ${plan.completedYear.takeIf { it >= 0 } ?: "Not completed"}")
+                appendLine()
+                appendLine("REASONS")
+                appendLine(plan.reason)
+                appendLine()
+                appendLine("OUTCOME")
+                appendLine(plan.outcome.ifBlank { "The plan is still being prepared." })
+                appendLine()
+                appendLine("Plans can be interrupted if a kingdom falls, war becomes forbidden, or the two kingdoms form an alliance.")
+            }
+        }) { showAtlasText("POLITICAL PLAN", "Intent • preparation • outcome", it) }
     }
 
     private fun showAlliances() {

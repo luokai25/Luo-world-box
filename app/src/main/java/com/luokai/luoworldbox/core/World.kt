@@ -1081,10 +1081,15 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 armsRace * 0.012f
             ).coerceAtMost(0.085f)
 
+            if (PoliticsSystems.hasActiveWarPlan(this, a.id, b.id)) continue
             if (rnd.nextFloat() < declarationChance) {
-                wars.add(key)
-                sound("horn")
-                log("${a.name} declared war on ${b.name}")
+                val reason = when {
+                    borderPressure > 0.7f && armsRace > 0.3f -> "border pressure and an arms race"
+                    culturalTension > 0f -> "cultural tension at a contested frontier"
+                    temperament > 0.7f -> "warlike leadership and frontier pressure"
+                    else -> "rising border pressure"
+                }
+                PoliticsSystems.proposeWar(this, a.id, b.id, reason)
             }
         }
     }

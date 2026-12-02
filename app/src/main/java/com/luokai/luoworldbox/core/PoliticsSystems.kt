@@ -60,14 +60,31 @@ class KingdomRelation(
     var allianceId: Int = -1
 }
 
+class PoliticalPlan(
+    val id: Int,
+    val type: Int,
+    val actorId: Int,
+    val targetId: Int,
+    val startedYear: Int,
+    val durationYears: Int,
+    val reason: String
+) {
+    var status: Int = 0 // 0 active, 1 completed, 2 cancelled
+    var completedYear: Int = -1
+    var progress: Float = 0f
+    var outcome: String = ""
+}
+
 private class PoliticsState {
     var nextWarId: Int = 1
     var nextArmyId: Int = 1
     var nextAllianceId: Int = 1
+    var nextPlanId: Int = 1
     val wars = ArrayList<WarRecord>()
     val armies = ArrayList<ArmyRecord>()
     val alliances = ArrayList<AllianceRecord>()
     val relations = HashMap<Long, KingdomRelation>()
+    val plans = ArrayList<PoliticalPlan>()
 }
 
 /**
@@ -76,7 +93,7 @@ private class PoliticsState {
  */
 object PoliticsSystems {
     private const val MAGIC = 0x4C574250 // "LWBP"
-    private const val VERSION = 2
+    private const val VERSION = 3
     private val states = WeakHashMap<World, PoliticsState>()
 
     @Synchronized
@@ -300,14 +317,86 @@ object PoliticsSystems {
         }
     }
 
+    private fun advancePlans(world: World, s: PoliticsState) {
+        for (plan in s.plans) {
+            if (plan.status != 0) continue
+            val actor = world.kingdomById(plan.actorId)
+            val target = world.kingdomById(plan.targetId)
+            if (actor == null || target == null) {
+                plan.status = 2
+                plan.completedYear = world.year
+                plan.outcome = "Cancelled: a kingdom no longer exists"
+                continue
+            }
+            if (!world.laws.wars) {
+                plan.status = 2
+                plan.completedYear = world.year
+                plan.outcome = "Cancelled: war is forbidden by world law"
+                continue
+            }
+            if (world.atWar(plan.actorId, plan.targetId)) {
+                plan.status = 1
+                plan.completedYear = world.year
+                plan.progress = 1f
+                plan.outcome = "The conflict began through another event"
+                continue
+            }
+            if (areAllied(world, plan.actorId, plan.targetId)) {
+                plan.status = 2
+                plan.completedYear = world.year
+                plan.outcome = "Cancelled: the kingdoms formed an alliance"
+                continue
+            }
+            val elapsed = (world.year - plan.startedYear).coerceAtLeast(0)
+            plan.progress = (elapsed.toFloat() / plan.durationYears.coerceAtLeast(1)).coerceIn(0f, 1f)
+            if (elapsed >= plan.durationYears) {
+                world.wars.add(world.warKey(plan.actorId, plan.targetId))
+                plan.status = 1
+                plan.completedYear = world.year
+                plan.progress = 1f
+                plan.outcome = "War declared after preparations"
+                world.log("${actor.name} declared war on ${target.name} after a political plan")
+            }
+        }
+    }
+
     @Synchronized
     fun tick(world: World) {
         val s = state(world)
+        advancePlans(world, s)
         updateWarHistory(world, s)
         updateRelations(world, s)
         updateAlliances(world, s)
         updateArmies(world, s)
     }
+
+    @Synchronized
+    fun hasActiveWarPlan(world: World, aId: Int, bId: Int): Boolean =
+        state(world).plans.any {
+            it.status == 0 && it.type == WAR_PREPARATION &&
+                ((it.actorId == aId && it.targetId == bId) || (it.actorId == bId && it.targetId == aId))
+        }
+
+    @Synchronized
+    fun proposeWar(world: World, actorId: Int, targetId: Int, reason: String) {
+        val s = state(world)
+        if (world.atWar(actorId, targetId) || hasActiveWarPlan(world, actorId, targetId) ||
+            areAllied(world, actorId, targetId)) return
+        val actor = world.kingdomById(actorId) ?: return
+        val target = world.kingdomById(targetId) ?: return
+        val duration = 1 + world.rnd.nextInt(2)
+        s.plans.add(PoliticalPlan(
+            s.nextPlanId++, WAR_PREPARATION, actorId, targetId, world.year, duration, reason
+        ))
+        world.log("${actor.name} began preparations against ${target.name}")
+    }
+
+    @Synchronized
+    fun plans(world: World): List<PoliticalPlan> =
+        state(world).plans.sortedWith(compareBy<PoliticalPlan> { it.status }.thenByDescending { it.startedYear }).toList()
+
+    @Synchronized
+    fun plan(world: World, id: Int): PoliticalPlan? = state(world).plans.firstOrNull { it.id == id }
 
     @Synchronized
     fun areAllied(world: World, aId: Int, bId: Int): Boolean {
@@ -388,6 +477,13 @@ object PoliticsSystems {
                     out.writeFloat(relation.opinion); out.writeFloat(relation.trust); out.writeFloat(relation.grievance)
                     out.writeInt(relation.peaceYears); out.writeInt(relation.allianceId)
                 }
+                out.writeInt(s.nextPlanId)
+                out.writeInt(s.plans.size)
+                for (plan in s.plans) {
+                    out.writeInt(plan.id); out.writeInt(plan.type); out.writeInt(plan.actorId); out.writeInt(plan.targetId)
+                    out.writeInt(plan.startedYear); out.writeInt(plan.durationYears); out.writeUTF(plan.reason)
+                    out.writeInt(plan.status); out.writeInt(plan.completedYear); out.writeFloat(plan.progress); out.writeUTF(plan.outcome)
+                }
             }
             try {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -455,6 +551,21 @@ object PoliticsSystems {
                     relation.peaceYears = input.readInt()
                     relation.allianceId = input.readInt()
                     s.relations[world.warKey(relation.kingdomAId, relation.kingdomBId)] = relation
+                }
+            }
+            if (version >= 3) {
+                s.nextPlanId = input.readInt().coerceAtLeast(1)
+                val planCount = input.readInt().coerceIn(0, 100000)
+                repeat(planCount) {
+                    val plan = PoliticalPlan(
+                        input.readInt(), input.readInt(), input.readInt(), input.readInt(),
+                        input.readInt(), input.readInt(), input.readUTF()
+                    )
+                    plan.status = input.readInt()
+                    plan.completedYear = input.readInt()
+                    plan.progress = input.readFloat()
+                    plan.outcome = input.readUTF()
+                    s.plans.add(plan)
                 }
             }
             s
