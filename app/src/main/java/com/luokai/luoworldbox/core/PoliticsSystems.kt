@@ -96,6 +96,7 @@ private class PoliticsState {
     var nextAllianceId: Int = 1
     var nextPlanId: Int = 1
     var nextClanId: Int = 1
+    var lastClanYear: Int = -1
     val wars = ArrayList<WarRecord>()
     val armies = ArrayList<ArmyRecord>()
     val alliances = ArrayList<AllianceRecord>()
@@ -111,7 +112,7 @@ private class PoliticsState {
 object PoliticsSystems {
     const val WAR_PREPARATION = 0
     private const val MAGIC = 0x4C574250 // "LWBP"
-    private const val VERSION = 4
+    private const val VERSION = 5
     private val states = WeakHashMap<World, PoliticsState>()
 
     @Synchronized
@@ -458,7 +459,10 @@ object PoliticsSystems {
         updateRelations(world, s)
         updateAlliances(world, s)
         updateArmies(world, s)
-        updateClans(world, s)
+        if (s.lastClanYear != world.year) {
+            updateClans(world, s)
+            s.lastClanYear = world.year
+        }
     }
 
     @Synchronized
@@ -584,6 +588,7 @@ object PoliticsSystems {
                     out.writeInt(plan.status); out.writeInt(plan.completedYear); out.writeFloat(plan.progress); out.writeUTF(plan.outcome)
                 }
                 out.writeInt(s.nextClanId)
+                out.writeInt(s.lastClanYear)
                 out.writeInt(s.clans.size)
                 for (clan in s.clans) {
                     out.writeInt(clan.id); out.writeUTF(clan.name); out.writeInt(clan.kingdomId); out.writeInt(clan.speciesId)
@@ -678,6 +683,7 @@ object PoliticsSystems {
             }
             if (version >= 4) {
                 s.nextClanId = input.readInt().coerceAtLeast(1)
+                if (version >= 5) s.lastClanYear = input.readInt()
                 val clanCount = input.readInt().coerceIn(0, 100000)
                 repeat(clanCount) {
                     val clan = ClanRecord(
