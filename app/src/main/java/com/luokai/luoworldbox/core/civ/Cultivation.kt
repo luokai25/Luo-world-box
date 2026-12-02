@@ -194,6 +194,8 @@ fun World.civCultivateSession(c: Creature, v: Village) {
     var sectBonus = 1f
     if (v.sectId >= 0) { c.sectId = v.sectId; sectBonus = 1.2f }
     var gain = (6f + c.talent * 14f) * (0.4f + local * 0.35f) * (1f + v.effects[FX_QI] * 0.12f) * sectBonus
+    val terrain = tileAt(c.x.toInt().coerceIn(0, w - 1), c.y.toInt().coerceIn(0, h - 1))
+    gain *= SubspeciesSystems.qiMultiplier(this, c.id, terrain)
     gain *= (1f + Items.power(c.tool) / 14f) * 4f
     qiTake(c.x, c.y, gain * 0.05f)
     if (c.realm == 0) {
@@ -211,7 +213,9 @@ fun World.cultTick(c: Creature) {
     }
     val local = qiAt(c.x, c.y)
     val k = if (c.sp.kind == CKind.SAPIENT) 0.15f else 0.5f
-    val gain = k * (0.5f + c.talent) * (0.3f + local * 0.3f) * (1f + c.realm * 0.2f)
+    val terrain = tileAt(c.x.toInt().coerceIn(0, w - 1), c.y.toInt().coerceIn(0, h - 1))
+    val gain = k * (0.5f + c.talent) * (0.3f + local * 0.3f) *
+        (1f + c.realm * 0.2f) * SubspeciesSystems.qiMultiplier(this, c.id, terrain)
     if (gain > 0f) { qiTake(c.x, c.y, gain * 0.05f); gainQi(c, gain) }
 }
 

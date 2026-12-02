@@ -326,6 +326,22 @@ object SubspeciesSystems {
         return 1f - resistance * strength
     }
 
+    /** Spirit and crystal lineages become more efficient at absorbing local qi. */
+    @Synchronized
+    fun qiMultiplier(world: World, creatureId: Int, terrainId: Int): Float {
+        val s = state(world)
+        val person = s.people[creatureId] ?: return 1f
+        val group = s.groups[person.groupId] ?: return 1f
+        if (group.terrainId != terrainId) return 1f
+        val affinity = when (terrainId) {
+            Tile.SPIRIT, Tile.CRYSTAL -> 0.45f
+            Tile.MOUNTAIN -> 0.25f
+            Tile.HILLS, Tile.FOREST -> 0.15f
+            else -> 0.05f
+        }
+        return 1f + affinity * group.adaptationStrength.coerceIn(0f, 1f)
+    }
+
     @Synchronized
     fun adaptationSummary(group: SubspeciesGroup): String {
         if (group.terrainId < 0) return "Unadapted"

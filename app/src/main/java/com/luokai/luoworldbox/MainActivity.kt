@@ -631,7 +631,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⛪  Religions", "FAITH & ELEMENTAL TRADITIONS", "Faith can emerge through priesthood and spiritual settlements, with an elemental affinity") {
                 showIdentityDirectory(IdentitySystems.RELIGION, "RELIGIONS", "Followers • priesthood • elemental affinity")
             },
-            AtlasEntry("🧬  Subspecies & adaptations", "TERRAIN EVOLUTION", "Track habitat exposure, inherited adaptation strength, survival resistance and lineage splits") {
+            AtlasEntry("🧬  Subspecies & adaptations", "TERRAIN EVOLUTION", "Track habitat exposure, inherited adaptation strength, hostile-terrain traversal, survival resistance and cultivation affinity") {
                 showSubspeciesDirectory()
             }
         ))
@@ -694,6 +694,13 @@ class MainActivity : Activity(), GameView.Host {
                         else -> 15
                     }
                     appendLine("Matching terrain hazard resistance: up to ${(hazard * group.adaptationStrength).toInt()}%")
+                    val qiAffinity = when (group.terrainId) {
+                        Tile.SPIRIT, Tile.CRYSTAL -> 45
+                        Tile.MOUNTAIN -> 25
+                        Tile.HILLS, Tile.FOREST -> 15
+                        else -> 5
+                    }
+                    appendLine("Local qi absorption: +${(qiAffinity * group.adaptationStrength).toInt()}%")
                 } else {
                     appendLine("This lineage has not yet developed a terrain specialization.")
                 }
