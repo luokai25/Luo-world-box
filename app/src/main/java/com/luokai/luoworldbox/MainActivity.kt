@@ -34,6 +34,7 @@ import com.luokai.luoworldbox.core.SaveStore
 import com.luokai.luoworldbox.core.MetaSystems
 import com.luokai.luoworldbox.core.IdentitySystems
 import com.luokai.luoworldbox.core.PoliticsSystems
+import com.luokai.luoworldbox.core.SubspeciesSystems
 import com.luokai.luoworldbox.core.Template
 import com.luokai.luoworldbox.core.Templates
 import com.luokai.luoworldbox.core.WorldAges
@@ -628,8 +629,56 @@ class MainActivity : Activity(), GameView.Host {
             },
             AtlasEntry("⛪  Religions", "FAITH & ELEMENTAL TRADITIONS", "Faith can emerge through priesthood and spiritual settlements, with an elemental affinity") {
                 showIdentityDirectory(IdentitySystems.RELIGION, "RELIGIONS", "Followers • priesthood • elemental affinity")
+            },
+            AtlasEntry("🧬  Subspecies & adaptations", "TERRAIN EVOLUTION", "Lineages adapt to their home terrain and gain a small movement advantage there") {
+                showSubspeciesDirectory()
             }
         ))
+    }
+
+    private fun showSubspeciesDirectory() {
+        view.queryGame({ w ->
+            val aliveIds = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
+            SubspeciesSystems.groups(w).joinToString("\n") { group ->
+                val living = SubspeciesSystems.people(w, group.id).count { it.creatureId in aliveIds }
+                listOf(group.id, group.name, group.speciesId, group.terrainId, group.foundedYear,
+                    group.members.size, living, group.splits).joinToString("\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\t")
+                if (f.size < 8) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    val speciesId = f[2].toIntOrNull()?.coerceIn(0, Sp.all.lastIndex) ?: 0
+                    val terrainId = f[3].toIntOrNull() ?: -1
+                    AtlasEntry("🧬  ${f[1]}", "${Sp.all[speciesId].name}  •  ${f[6]} living / ${f[5]} recorded",
+                        "${if (terrainId >= 0) SubspeciesSystems.terrainName(terrainId) else "Unadapted"}  •  ${f[7]} lineage splits") {
+                        showSubspeciesDetails(id)
+                    }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText("SUBSPECIES", "Terrain adaptation and lineage divergence", "Species lineages can develop terrain adaptations when large settlements remain separated by different environments.")
+            else showAtlasPanel("SUBSPECIES & ADAPTATIONS", "${entries.size} recorded lineages", entries)
+        }
+    }
+
+    private fun showSubspeciesDetails(id: Int) {
+        view.queryGame({ w ->
+            val group = SubspeciesSystems.group(w, id) ?: return@queryGame "This subspecies record no longer exists."
+            val livingIds = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
+            val living = SubspeciesSystems.people(w, id).count { it.creatureId in livingIds }
+            buildString {
+                appendLine(group.name)
+                appendLine("Species: ${Sp.all[group.speciesId.coerceIn(0, Sp.all.lastIndex)].name}")
+                appendLine("Terrain adaptation: ${if (group.terrainId >= 0) SubspeciesSystems.terrainName(group.terrainId) else "Not yet adapted"}")
+                appendLine("Founded: year ${group.foundedYear}")
+                appendLine("Population: $living living / ${group.members.size} recorded")
+                appendLine("Lineage splits: ${group.splits}")
+                appendLine()
+                appendLine("MOVEMENT ADAPTATION")
+                appendLine(if (group.terrainId >= 0) "Members move 6% faster on their adapted terrain and 4% slower elsewhere." else "This lineage has not yet developed a terrain specialization.")
+            }
+        }) { showAtlasText("SUBSPECIES RECORD", "Species • terrain • lineage history", it) }
     }
 
     private fun showIdentityDirectory(kind: Int, title: String, subtitle: String) {

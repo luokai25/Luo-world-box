@@ -41,6 +41,7 @@ object SaveStore {
             MetaSystems.save(dir, slot, world)
             IdentitySystems.save(dir, slot, world)
             PoliticsSystems.save(dir, slot, world)
+            SubspeciesSystems.save(dir, slot, world)
         } catch (e: Exception) {
             tmp.delete()
             throw e
@@ -57,6 +58,7 @@ object SaveStore {
                 MetaSystems.load(dir, slot, w)
                 IdentitySystems.load(dir, slot, w)
                 PoliticsSystems.load(dir, slot, w)
+                SubspeciesSystems.load(dir, slot, w)
                 w.markAllDirty()
                 w
             }

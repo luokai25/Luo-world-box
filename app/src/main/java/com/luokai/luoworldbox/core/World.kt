@@ -264,7 +264,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         accSlow += dt
         if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
         accKingdom += dt
-        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this) }
+        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this) }
         val f = fxs()
         var k = 0
         while (k < f.size) {
@@ -302,6 +302,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         creatures.add(c)
         MetaSystems.onSpawn(this, c)
         IdentitySystems.onSpawn(this, c)
+        SubspeciesSystems.onSpawn(this, c)
         return c
     }
 
@@ -731,6 +732,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         b.element = if (rnd.nextBoolean()) c.element else mate.element
         MetaSystems.onBirth(this, b, c, mate)
         IdentitySystems.onBirth(this, b, c, mate)
+        SubspeciesSystems.onBirth(this, b, c)
     }
 
     private fun combat(c: Creature) {
@@ -784,8 +786,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (ch != null && ch.alive && c.weapon != 0 && Items.kindOf(c.weapon).cls == 'R' && d < 5.5f) return
         if (c.spells != 0L && ch != null && ch.alive && d < 6f && c.mana > 8f) return
         val t = tiles[c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)].toInt()
-        var sp = c.sp.speed * terrainSlow(t) * (1f + 0.06f * c.realm)
-        if (c.flies) sp = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f
+        var sp = c.sp.speed * terrainSlow(t) * (1f + 0.06f * c.realm) * SubspeciesSystems.movementMultiplier(this, c.id, t)
+        if (c.flies) sp = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f * SubspeciesSystems.movementMultiplier(this, c.id, t)
         if (c.fleeing || c.burning > 0f) sp *= 1.4f
         if (abs(dx) > 0.02f) c.faceRight = dx > 0f
         val step = min(sp * dt, d)
