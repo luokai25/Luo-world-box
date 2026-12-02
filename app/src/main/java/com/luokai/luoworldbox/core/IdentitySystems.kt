@@ -123,31 +123,13 @@ object IdentitySystems {
         val p = ensurePerson(s, creature)
         if (p.cultureId >= 0 && p.languageId >= 0) return
 
-        // A new arrival near an established population inherits its local identity.
-        val nearby = world.creatures.asSequence()
-            .filter { it.alive && it.id != creature.id && it.spId == creature.spId }
-            .minByOrNull { other ->
-                val dx = other.x - creature.x
-                val dy = other.y - creature.y
-                dx * dx + dy * dy
-            }?.takeIf { other ->
-                val dx = other.x - creature.x
-                val dy = other.y - creature.y
-                dx * dx + dy * dy <= 50f * 50f
-            }
-        val source = nearby?.let { s.people[it.id] }
+        // Spawning stays O(1): newcomers join the species' common culture and tongue.
+        // Local identities spread later through births, migration and settlement conversion.
         if (p.cultureId < 0) {
-            val id = source?.cultureId?.takeIf { it >= 0 }
-                ?: defaultGroup(s, world, CULTURE, creature.spId).id
-            assign(s, p, CULTURE, id)
+            assign(s, p, CULTURE, defaultGroup(s, world, CULTURE, creature.spId).id)
         }
         if (p.languageId < 0) {
-            val id = source?.languageId?.takeIf { it >= 0 }
-                ?: defaultGroup(s, world, LANGUAGE, creature.spId).id
-            assign(s, p, LANGUAGE, id)
-        }
-        if (p.religionId < 0 && source != null && source.religionId >= 0) {
-            assign(s, p, RELIGION, source.religionId)
+            assign(s, p, LANGUAGE, defaultGroup(s, world, LANGUAGE, creature.spId).id)
         }
     }
 
