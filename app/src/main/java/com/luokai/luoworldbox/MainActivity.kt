@@ -35,6 +35,7 @@ import com.luokai.luoworldbox.core.MetaSystems
 import com.luokai.luoworldbox.core.IdentitySystems
 import com.luokai.luoworldbox.core.PoliticsSystems
 import com.luokai.luoworldbox.core.SubspeciesSystems
+import com.luokai.luoworldbox.core.Tile
 import com.luokai.luoworldbox.core.Template
 import com.luokai.luoworldbox.core.Templates
 import com.luokai.luoworldbox.core.WorldAges
@@ -875,6 +876,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("✨  Spell compendium", "${Content.SPELLS.size} SPELLS · 9 ELEMENTS", "Mana costs, spell types, power and technology requirements") { showSpellCatalogue() },
             AtlasEntry("🧘  Cultivation realms", "${Content.REALMS.size} REALMS", "Life multipliers, power growth and flight progression") { showRealmCatalogue() },
             AtlasEntry("🐉  Species & creatures", "${Sp.all.size} SPECIES", "Creature classes, movement, lifespan, combat and environmental abilities") { showSpeciesCatalogue() },
+            AtlasEntry("🌍  Terrain atlas", "${Tile.COLORS.size} TERRAIN TYPES", "World tile distribution, water, flammability and adapted subspecies") { showTerrainAtlas() },
             AtlasEntry("👁  Divine powers", "${Powers.ALL.size} GOD POWERS", "World shaping, life, creatures, nature, destruction and civilization powers") { showPowerCatalogue() }
         ))
     }
@@ -922,6 +924,19 @@ class MainActivity : Activity(), GameView.Host {
             "${index + 1}. ${realm.name}\nLife multiplier: ×${realm.lifeMul}  •  Power multiplier: ×${realm.powerMul}\nFlight: ${if (realm.flies) "Unlocked" else "Not available"}"
         }.joinToString("\n\n")
         showAtlasText("CULTIVATION REALMS", "Realm progression • lifespan • power • flight", body)
+    }
+
+    private fun showTerrainAtlas() {
+        view.queryGame({ w ->
+            val total = w.tiles.size.coerceAtLeast(1)
+            val variants = SubspeciesSystems.groups(w)
+            Tile.COLORS.indices.joinToString("\n\n") { terrain ->
+                val count = w.tiles.count { it.toInt() == terrain }
+                val adapted = variants.count { it.terrainId == terrain }
+                val share = (count * 100f / total).toInt()
+                "${SubspeciesSystems.terrainName(terrain)}\nTiles: $count  •  $share% of the world\nWater: ${if (Tile.isWater(terrain)) "Yes" else "No"}  •  Flammable: ${if (Tile.isFlammable(terrain)) "Yes" else "No"}\nAdapted subspecies: $adapted"
+            }
+        }) { showAtlasText("TERRAIN ATLAS", "World geography • tile distribution • ecological adaptation", it) }
     }
 
     private fun showSpeciesCatalogue() {
