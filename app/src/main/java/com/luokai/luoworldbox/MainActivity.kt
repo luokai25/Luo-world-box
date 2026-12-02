@@ -314,6 +314,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("📜  Political plans & plots", "INTENT BEFORE ACTION", "Inspect war preparations, progress, interruptions and political outcomes") { showPlans() },
             AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
+            AtlasEntry("🏰  Clans & chiefs", "FAMILY HOUSES", "Families gather into local clans with chiefs, influence and renown") { showClans() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · 144 TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
             AtlasEntry("📚  Knowledge archive & god powers", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and every divine power") { showKnowledgeHub() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
@@ -694,6 +695,66 @@ class MainActivity : Activity(), GameView.Host {
                 if (members.size > 60) appendLine("…and ${members.size - 60} more recorded members")
             }
         }) { showAtlasText(title, "Identity record • live members and historical totals", it) }
+    }
+
+    private fun showClans() {
+        view.queryGame({ w ->
+            val aliveIds = w.creatures.filter { it.alive }.mapTo(HashSet()) { it.id }
+            PoliticsSystems.clans(w).joinToString("\n") { clan ->
+                val kingdom = w.kingdomById(clan.kingdomId)?.name ?: "Fallen kingdom"
+                val chief = w.creatures.firstOrNull { it.alive && it.id == clan.chiefId }?.name ?: "Vacant"
+                val members = clan.familyIds.sumOf { familyId ->
+                    MetaSystems.people(w, familyId).count { it.creatureId in aliveIds }
+                }
+                listOf(clan.id, clan.name, kingdom, clan.foundedYear, clan.dissolvedYear,
+                    clan.familyIds.size, members, chief, (clan.influence * 100).toInt(), clan.renown).joinToString("\t")
+            }
+        }) { raw ->
+            val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split("\t")
+                if (f.size < 10) null else {
+                    val id = f[0].toIntOrNull() ?: return@mapNotNull null
+                    val endYear = f[4].toIntOrNull() ?: -1
+                    val status = if (endYear < 0) "Active clan" else "Dissolved in year $endYear"
+                    AtlasEntry("🏰  ${f[1]}", "${f[2]}  •  ${f[5]} families  •  Chief: ${f[7]}",
+                        "$status  •  ${f[6]} living members  •  ${f[8]}% influence  •  ${f[9]} renown") {
+                        showClanDetails(id)
+                    }
+                }
+            }
+            if (entries.isEmpty()) showAtlasText("CLANS", "Family houses and chiefs", "Clans form when multiple family lines establish themselves in the same settlement. Their chief is selected from eligible adult members.")
+            else showAtlasPanel("CLANS & CHIEFS", "${entries.size} current and historical clans", entries)
+        }
+    }
+
+    private fun showClanDetails(id: Int) {
+        view.queryGame({ w ->
+            val clan = PoliticsSystems.clan(w, id) ?: return@queryGame "This clan record no longer exists."
+            val kingdom = w.kingdomById(clan.kingdomId)
+            val home = w.villageById(clan.homeVillageId)
+            val chief = w.creatures.firstOrNull { it.alive && it.id == clan.chiefId }
+            buildString {
+                appendLine(clan.name)
+                appendLine("Kingdom: ${kingdom?.name ?: "Fallen kingdom"}")
+                appendLine("Home settlement: ${home?.name ?: "Lost settlement"}")
+                appendLine("Founded: year ${clan.foundedYear}")
+                appendLine("Status: ${if (clan.dissolvedYear < 0) "Active" else "Dissolved in year ${clan.dissolvedYear}"}")
+                appendLine("Chief: ${chief?.name ?: "No living chief"}")
+                appendLine("Influence: ${(clan.influence * 100).toInt()}%")
+                appendLine("Renown: ${clan.renown}")
+                appendLine()
+                appendLine("FAMILY LINES")
+                for (familyId in clan.familyIds) {
+                    val family = MetaSystems.family(w, familyId) ?: continue
+                    val living = MetaSystems.people(w, familyId).count { person ->
+                        w.creatures.any { it.alive && it.id == person.creatureId }
+                    }
+                    appendLine("• ${family.name} — $living living / ${family.members.size} recorded members")
+                }
+                appendLine()
+                appendLine("The chief is selected from eligible adult members using combat experience, cultivation, talent and age.")
+            }
+        }) { showAtlasText("CLAN RECORD", "Chief • family lines • influence • renown", it) }
     }
 
     private fun showFamilies() {

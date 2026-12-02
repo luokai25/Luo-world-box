@@ -75,16 +75,32 @@ class PoliticalPlan(
     var outcome: String = ""
 }
 
+class ClanRecord(
+    val id: Int,
+    var name: String,
+    val kingdomId: Int,
+    val homeVillageId: Int,
+    val foundedYear: Int
+) {
+    val familyIds = LinkedHashSet<Int>()
+    var chiefId: Int = -1
+    var influence: Float = 0f
+    var renown: Int = 0
+    var dissolvedYear: Int = -1
+}
+
 private class PoliticsState {
     var nextWarId: Int = 1
     var nextArmyId: Int = 1
     var nextAllianceId: Int = 1
     var nextPlanId: Int = 1
+    var nextClanId: Int = 1
     val wars = ArrayList<WarRecord>()
     val armies = ArrayList<ArmyRecord>()
     val alliances = ArrayList<AllianceRecord>()
     val relations = HashMap<Long, KingdomRelation>()
     val plans = ArrayList<PoliticalPlan>()
+    val clans = ArrayList<ClanRecord>()
 }
 
 /**
@@ -94,7 +110,7 @@ private class PoliticsState {
 object PoliticsSystems {
     const val WAR_PREPARATION = 0
     private const val MAGIC = 0x4C574250 // "LWBP"
-    private const val VERSION = 3
+    private const val VERSION = 4
     private val states = WeakHashMap<World, PoliticsState>()
 
     @Synchronized
@@ -149,6 +165,11 @@ object PoliticsSystems {
                 if (winningAlliance != null) {
                     winningAlliance.warsWon++
                     winningAlliance.renown += 10 + record.populationLossA + record.populationLossB
+                }
+                for (clan in s.clans) {
+                    if (clan.dissolvedYear < 0 && clan.kingdomId == record.winnerId) {
+                        clan.renown += 1 + (record.populationLossA + record.populationLossB) / 10
+                    }
                 }
             }
         }
@@ -361,6 +382,63 @@ object PoliticsSystems {
         }
     }
 
+    private fun updateClans(world: World, s: PoliticsState) {
+        val livingById = world.creatures.filter { it.alive }.associateBy { it.id }
+        val familiesByHome = HashMap<Pair<Int, Int>, ArrayList<MetaFamily>>()
+        for (family in MetaSystems.families(world)) {
+            val locations = HashMap<Pair<Int, Int>, Int>()
+            for (person in MetaSystems.people(world, family.id)) {
+                val creature = livingById[person.creatureId] ?: continue
+                if (creature.kingdomId < 0 || creature.villageId < 0) continue
+                val key = Pair(creature.kingdomId, creature.villageId)
+                locations[key] = (locations[key] ?: 0) + 1
+            }
+            val home = locations.maxByOrNull { it.value }?.key ?: continue
+            familiesByHome.getOrPut(home) { ArrayList() }.add(family)
+        }
+
+        val validHomes = HashSet<Pair<Int, Int>>()
+        for ((home, families) in familiesByHome) {
+            if (families.size < 2) continue
+            val kingdom = world.kingdomById(home.first) ?: continue
+            val village = world.villageById(home.second) ?: continue
+            validHomes.add(home)
+            var clan = s.clans.firstOrNull {
+                it.dissolvedYear < 0 && it.kingdomId == home.first && it.homeVillageId == home.second
+            }
+            if (clan == null) {
+                clan = ClanRecord(s.nextClanId++, "Clan of ${village.name}", kingdom.id, village.id, world.year)
+                s.clans.add(clan)
+                world.log("${clan.name} emerged within ${kingdom.name}")
+            }
+            for (family in families) clan.familyIds.add(family.id)
+
+            val members = clan.familyIds.asSequence()
+                .flatMap { MetaSystems.people(world, it).asSequence() }
+                .mapNotNull { livingById[it.creatureId] }
+                .filter { it.kingdomId == clan.kingdomId }
+                .distinctBy { it.id }
+                .toList()
+            val chief = members.filter { it.isAdult }.maxByOrNull {
+                it.kills * 8f + it.realm * 500f + it.stage * 25f + it.talent * 100f + it.age * 0.1f
+            }
+            if (chief != null && clan.chiefId != chief.id) {
+                clan.chiefId = chief.id
+                world.log("${chief.name} became chief of ${clan.name}")
+            }
+            clan.influence = (members.size.toFloat() / kingdom.pop.coerceAtLeast(1)).coerceIn(0f, 1f)
+        }
+
+        for (clan in s.clans) {
+            if (clan.dissolvedYear >= 0) continue
+            val home = Pair(clan.kingdomId, clan.homeVillageId)
+            if (world.kingdomById(clan.kingdomId) == null || world.villageById(clan.homeVillageId) == null || home !in validHomes) {
+                clan.dissolvedYear = world.year
+                world.log("${clan.name} dissolved")
+            }
+        }
+    }
+
     @Synchronized
     fun tick(world: World) {
         val s = state(world)
@@ -369,6 +447,7 @@ object PoliticsSystems {
         updateRelations(world, s)
         updateAlliances(world, s)
         updateArmies(world, s)
+        updateClans(world, s)
     }
 
     @Synchronized
@@ -398,6 +477,14 @@ object PoliticsSystems {
 
     @Synchronized
     fun plan(world: World, id: Int): PoliticalPlan? = state(world).plans.firstOrNull { it.id == id }
+
+    @Synchronized
+    fun clans(world: World): List<ClanRecord> =
+        state(world).clans.sortedWith(compareBy<ClanRecord> { it.dissolvedYear >= 0 }.thenByDescending { it.renown }).toList()
+
+    @Synchronized
+    fun clan(world: World, id: Int): ClanRecord? = state(world).clans.firstOrNull { it.id == id }
+
 
     @Synchronized
     fun areAllied(world: World, aId: Int, bId: Int): Boolean {
@@ -485,6 +572,15 @@ object PoliticsSystems {
                     out.writeInt(plan.startedYear); out.writeInt(plan.durationYears); out.writeUTF(plan.reason)
                     out.writeInt(plan.status); out.writeInt(plan.completedYear); out.writeFloat(plan.progress); out.writeUTF(plan.outcome)
                 }
+                out.writeInt(s.nextClanId)
+                out.writeInt(s.clans.size)
+                for (clan in s.clans) {
+                    out.writeInt(clan.id); out.writeUTF(clan.name); out.writeInt(clan.kingdomId)
+                    out.writeInt(clan.homeVillageId); out.writeInt(clan.foundedYear); out.writeInt(clan.chiefId)
+                    out.writeFloat(clan.influence); out.writeInt(clan.renown); out.writeInt(clan.dissolvedYear)
+                    out.writeInt(clan.familyIds.size)
+                    for (familyId in clan.familyIds) out.writeInt(familyId)
+                }
             }
             try {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -567,6 +663,22 @@ object PoliticsSystems {
                     plan.progress = input.readFloat()
                     plan.outcome = input.readUTF()
                     s.plans.add(plan)
+                }
+            }
+            if (version >= 4) {
+                s.nextClanId = input.readInt().coerceAtLeast(1)
+                val clanCount = input.readInt().coerceIn(0, 100000)
+                repeat(clanCount) {
+                    val clan = ClanRecord(
+                        input.readInt(), input.readUTF(), input.readInt(), input.readInt(), input.readInt()
+                    )
+                    clan.chiefId = input.readInt()
+                    clan.influence = input.readFloat()
+                    clan.renown = input.readInt()
+                    clan.dissolvedYear = input.readInt()
+                    val familyCount = input.readInt().coerceIn(0, 1000000)
+                    repeat(familyCount) { clan.familyIds.add(input.readInt()) }
+                    s.clans.add(clan)
                 }
             }
             s
