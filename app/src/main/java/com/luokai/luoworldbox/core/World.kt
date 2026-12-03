@@ -76,6 +76,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private val maxAnimals: Int get() = (w * h / 250).coerceIn(1000, 4000)
     private val maxMonsters: Int get() = 300
     private var accKingdom = 0f
+    private var accGeology = 0f
 
     // renderer bookkeeping (not saved)
     @Transient var dirtyMin = 0
@@ -258,6 +259,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         stepFire()
         stepZones(dt)
         stepNature()
+        accGeology += dt
+        if (accGeology >= 24f) {
+            accGeology %= 24f
+            stepGeology()
+        }
         if (time % 24.0 < dt.toDouble()) {
             stepBiomeSpread()
             stepBiomeSpawners()
@@ -318,6 +324,54 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val y = rnd.nextInt(h)
             val key = BiomeSystems.spawnerCreature(tileAt(x, y)) ?: return@repeat
             if (rnd.nextFloat() < 0.22f) spawnAt(key, x + 0.5f, y + 0.5f, 1)
+        }
+    }
+
+    /**
+     * Samples a handful of tectonic locations on a slow cadence. The plate field is derived
+     * from the world seed, so no per-tile geology arrays or save migration are required.
+     */
+    private fun stepGeology() {
+        repeat(8) {
+            val x = rnd.nextInt(w)
+            val y = rnd.nextInt(h)
+            val geology = GeologySystems.sampleAt(seed, w, h, x, y)
+            val potential = GeologySystems.earthquakePotential(geology)
+            if (potential <= 0f || rnd.nextFloat() >= potential * 0.035f) return@repeat
+
+            val intensity = (0.45f + potential * 0.55f).coerceIn(0.45f, 1f)
+            val radius = 1.8f + intensity * 2.2f
+            forEachNear(x + 0.5f, y + 0.5f, radius) {
+                damage(it, 5f + intensity * 13f, null)
+                if (it.alive && !it.sp.flies) {
+                    it.x = (it.x + (rnd.nextFloat() - 0.5f) * intensity).coerceIn(0.5f, w - 1.5f)
+                    it.y = (it.y + (rnd.nextFloat() - 0.5f) * intensity).coerceIn(0.5f, h - 1.5f)
+                }
+            }
+            val ir = ceil(radius).toInt()
+            for (oy in -ir..ir) for (ox in -ir..ir) {
+                if (ox * ox + oy * oy > radius * radius) continue
+                val tx = x + ox
+                val ty = y + oy
+                if (!inBounds(tx, ty)) continue
+                val i = ty * w + tx
+                removeBuildingChance(i, 0.025f + intensity * 0.12f)
+                val terrain = tiles[i].toInt()
+                if ((terrain == Tile.SOIL || terrain == Tile.SAND) && rnd.nextFloat() < 0.025f * intensity) {
+                    setTile(i, Tile.HILLS)
+                } else if (terrain == Tile.HILLS && intensity > 0.9f && rnd.nextFloat() < 0.008f) {
+                    setTile(i, Tile.MOUNTAIN)
+                }
+            }
+            fxs().add(Fx(Fx.RING, x + 0.5f, y + 0.5f, 0.7f, radius * 2f))
+            sound("rumble")
+            val boundaryName = when (geology.boundary) {
+                PlateBoundary.CONVERGENT -> "colliding"
+                PlateBoundary.DIVERGENT -> "pulling apart"
+                PlateBoundary.TRANSFORM -> "sliding past"
+                PlateBoundary.NONE -> "moving"
+            }
+            log("An earthquake shook the region where tectonic plates were $boundaryName")
         }
     }
 
