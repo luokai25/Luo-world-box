@@ -59,6 +59,30 @@ class DimensionalSystemsTest {
         assertTrue(DimensionalSystems.snapshotCells(world).isEmpty())
     }
 
+    @Test fun intermediateFourDimensionalSaveShapeMigrates() {
+        val dir = createTempDir(prefix = "luo-dim4-intermediate-")
+        try {
+            val intermediate = DimensionalStateIntermediateCompat()
+            intermediate.observerW = 7.5f
+            intermediate.observerZ = 3f
+            intermediate.structures.add(DimensionalStructure(11, "Intermediate Gate #11", "W-Gate", 9f, 10f, 3f, 7.5f))
+            intermediate.cells.add(DimensionalCell(8, 9, 3, 7, "Axiom Glass"))
+            java.io.ObjectOutputStream(java.io.File(dir, "mid.dim4").outputStream().buffered()).use { it.writeObject(intermediate) }
+            val restored = World(64, 64, 107L)
+            DimensionalSystems.load(dir, "mid", restored)
+            assertEquals(7.5f, DimensionalSystems.state(restored).observerW, 0.0001f)
+            assertEquals(3f, DimensionalSystems.state(restored).observerZ, 0.0001f)
+            assertEquals(1, DimensionalSystems.snapshot(restored).size)
+            assertEquals(1, DimensionalSystems.snapshotCells(restored).size)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun compatibilityDescriptorsKeepTheirReleasedSerialUids() {
+        assertEquals(1612876068032573844L, java.io.ObjectStreamClass.lookup(DimensionalState::class.java).serialVersionUID)
+        assertEquals(1612876068032573844L, java.io.ObjectStreamClass.lookup(DimensionalStateLegacyCompat::class.java).serialVersionUID)
+        assertEquals(4232281567495990791L, java.io.ObjectStreamClass.lookup(DimensionalStateIntermediateCompat::class.java).serialVersionUID)
+    }
+
     @Test fun firstFourDimensionalReleaseSaveStillLoads() {
         val dir = createTempDir(prefix = "luo-dim4-legacy-")
         try {
