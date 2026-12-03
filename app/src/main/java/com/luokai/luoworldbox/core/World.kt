@@ -254,6 +254,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         stepFire()
         stepZones(dt)
         stepNature()
+        if (time % 24.0 < dt.toDouble()) stepBiomeSpread()
         val ai = ageIdx
         if (lastAge < 0) lastAge = ai
         else if (ai != lastAge) { lastAge = ai; log("${WorldAges.ALL[ai].name} has begun") }
@@ -273,6 +274,32 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val fx = f[k]
             fx.t += dt
             if (fx.t >= fx.life) f.removeAt(k) else k++
+        }
+    }
+
+    /** Slow, local biome competition keeps ecosystems alive without scanning the whole map. */
+    private fun stepBiomeSpread() {
+        // The Age of Dark acts as a dormant/declining age: biome fronts stop advancing.
+        if (ageIdx == 2) return
+        val attempts = (w * h / 1800f * WorldAges.ALL[ageIdx].growth).toInt().coerceIn(1, 3500)
+        repeat(attempts) {
+            val x = rnd.nextInt(w)
+            val y = rnd.nextInt(h)
+            val source = tiles[y * w + x].toInt()
+            if (!BiomeSystems.isBiome(source)) return@repeat
+            val nx = x + rnd.nextInt(3) - 1
+            val ny = y + rnd.nextInt(3) - 1
+            if (!inBounds(nx, ny)) return@repeat
+            val targetIndex = ny * w + nx
+            val target = tiles[targetIndex].toInt()
+            val sourceStrength = BiomeSystems.growStrength(source)
+            val targetStrength = BiomeSystems.growStrength(target)
+            if (BiomeSystems.winsSpread(
+                    source, target,
+                    rnd.nextInt(sourceStrength + 1),
+                    rnd.nextInt(targetStrength + 1),
+                    rnd.nextFloat()
+                )) setTile(targetIndex, source)
         }
     }
 
