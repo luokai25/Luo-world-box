@@ -76,7 +76,7 @@ object Sp {
     val HYENA = r("hyena", "Dusk Hyena", Kind.CARNIVORE, "🐾", 0xA68A58, 2.35f, 13f, 2f, 68f, 9f, 10f)
     val PENGUIN = r("penguin", "Frost Penguin", Kind.HERBIVORE, "🐧", 0x35475F, 1.3f, 18f, 2f, 48f, 2f, 7f, swims = true, scale = 0.78f)
     val UNICORN = r("unicorn", "Celestial Unicorn", Kind.HERBIVORE, "🦄", 0xE8D8F2, 2.1f, 180f, 8f, 150f, 12f, 11f, scale = 1.35f)
-    val FAIRY = r("fairy", "Glimmer Fairy", Kind.HERBIVORE, "🧚", 2.8f, 90f, 6f, 36f, 5f, 12f, flies = true, scale = 0.55f)
+    val FAIRY = r("fairy", "Glimmer Fairy", Kind.HERBIVORE, "🧚", 0xE8C8FF, 2.8f, 90f, 6f, 36f, 5f, 12f, flies = true, scale = 0.55f)
     val SCORPION = r("scorpion", "Dune Scorpion", Kind.CARNIVORE, "🦂", 0xB87838, 1.7f, 20f, 2f, 55f, 11f, 8f, scale = 0.72f)
     val CROCODILE = r("crocodile", "Mire Crocodile", Kind.CARNIVORE, "🐊", 0x47744A, 1.35f, 50f, 5f, 180f, 22f, 9f, swims = true, scale = 1.5f)
 
