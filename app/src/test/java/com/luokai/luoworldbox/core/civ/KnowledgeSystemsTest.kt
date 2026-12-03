@@ -1,0 +1,93 @@
+package com.luokai.luoworldbox.core.civ
+
+import com.luokai.luoworldbox.core.Building
+import com.luokai.luoworldbox.core.Creature
+import com.luokai.luoworldbox.core.Job
+import com.luokai.luoworldbox.core.Village
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class KnowledgeSystemsTest {
+    private fun village() = Village(1, "Test", 0, 10f, 10f)
+    private fun creature() = Creature(1, 0, 10f, 10f, true)
+
+    @Test
+    fun insightIsARealBuildingEffect() {
+        assertEquals(12, Content.buildingById.getValue("university").fxv.size)
+        assertEquals(1f, Content.buildingById.getValue("library").effect('i'), 0.0001f)
+        assertEquals(2f, Content.buildingById.getValue("university").effect('i'), 0.0001f)
+        assertEquals(4f, Content.buildingById.getValue("cosmic_archive").effect('i'), 0.0001f)
+    }
+
+    @Test
+    fun knowledgeBranchesAndTheirNewInstitutionsAreConnected() {
+        val ids = listOf(
+            "natural_history", "field_botany", "arcane_scholarship", "spirit_linguistics",
+            "ley_line_cartography", "dimensional_cartography", "cosmic_archives", "universal_synthesis"
+        )
+        for (id in ids) assertTrue("missing technology $id", Content.techById.containsKey(id))
+        val buildings = listOf(
+            "natural_history_museum", "botanical_conservatory", "arcane_scholarium",
+            "spirit_archive", "ley_observatory", "dimensional_atlas", "cosmic_archive",
+            "universal_synthesis_lab"
+        )
+        for (id in buildings) {
+            val building = Content.buildingById[id]
+            assertTrue("missing building $id", building != null)
+            assertTrue("building $id needs insight", building!!.effect('i') > 0f)
+            assertTrue("building $id has missing tech", Content.techById.containsKey(building.tech))
+        }
+        assertTrue(Content.TECHS.size <= 208)
+        assertTrue(Content.validate().isEmpty())
+        assertTrue(KnowledgeSystems.validateTechGraph().isEmpty())
+    }
+
+    @Test
+    fun disciplinesReflectTheirActualResearchFields() {
+        assertEquals(ResearchField.DAO, KnowledgeSystems.fieldOf("qi_cultivation"))
+        assertEquals(ResearchField.ARCANE, KnowledgeSystems.fieldOf("arcane_scholarship"))
+        assertEquals(ResearchField.ECOLOGY, KnowledgeSystems.fieldOf("natural_history"))
+        assertEquals(ResearchField.COSMIC, KnowledgeSystems.fieldOf("star_magic"))
+        assertEquals(ResearchField.MILITARY, KnowledgeSystems.fieldOf("siegecraft"))
+        assertEquals(ResearchField.GENERAL, KnowledgeSystems.fieldOf("language"))
+    }
+
+    @Test
+    fun specialistInstitutionsIncreaseOnlyTheirRelevantResearchAffinity() {
+        val v = village()
+        v.buildings.add(Building(Content.buildingById.getValue("arcane_scholarium").index, 0, 0))
+        val arcane = KnowledgeSystems.buildingAffinity(v, "arcane_scholarship")
+        val dao = KnowledgeSystems.buildingAffinity(v, "qi_cultivation")
+        assertTrue(arcane > dao)
+        assertTrue(arcane <= 1.35f)
+        assertEquals(1f, dao, 0.0001f)
+    }
+
+    @Test
+    fun scholarResearchBonusIsUsefulButBounded() {
+        val v = village()
+        val c = creature()
+        assertEquals(1f, KnowledgeSystems.scholarOutputMultiplier(v, c, "arcane_scholarship"), 0.0001f)
+        c.skill[Job.SCHOLAR] = 300f
+        c.skill[SkillTracks.ARCANE_CONTROL] = 300f
+        v.effects[FX_INSIGHT] = 10f
+        v.buildings.add(Building(Content.buildingById.getValue("arcane_scholarium").index, 0, 0))
+        val multiplier = KnowledgeSystems.scholarOutputMultiplier(v, c, "arcane_scholarship")
+        assertTrue(multiplier > 1f)
+        assertTrue(multiplier <= 1.65f)
+    }
+
+    @Test
+    fun scholarsDevelopTheDisciplineTheyActuallyStudy() {
+        val c = creature()
+        val v = village()
+        KnowledgeSystems.study(c, v, "arcane_scholarship")
+        assertTrue(c.skill[SkillTracks.ARCANE_CONTROL] > 0f)
+        assertEquals(0f, c.skill[SkillTracks.DAO_INSIGHT], 0.0001f)
+
+        KnowledgeSystems.study(c, v, "qi_cultivation")
+        assertTrue(c.skill[SkillTracks.DAO_INSIGHT] > 0f)
+        assertTrue(c.skill[SkillTracks.ARCANE_CONTROL] > 0f)
+    }
+}
