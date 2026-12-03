@@ -32,8 +32,17 @@ fun World.ensureQi() {
         var base = when (t) {
             Tile.MOUNTAIN -> 3.2f; Tile.HILLS -> 2.2f; Tile.FOREST -> 1.6f; Tile.SNOW -> 1.3f; Tile.SPIRIT -> 6f
             Tile.CRYSTAL -> 9f; Tile.LAVA -> 2f; Tile.GRASS -> 0.9f; Tile.SOIL -> 0.7f; Tile.SAND -> 0.5f
-            Tile.FIELD -> 0.8f; Tile.WASTE -> 0.3f; Tile.SHALLOW -> 0.4f; else -> 0.3f
+            Tile.FIELD -> 0.8f; Tile.WASTE -> 0.3f; Tile.SHALLOW -> 0.4f
+            Tile.SAVANNA -> 0.8f; Tile.JUNGLE -> 1.2f; Tile.SWAMP -> 0.8f; Tile.PERMAFROST -> 1.3f
+            Tile.MAPLE -> 1.4f; Tile.MUSHROOM -> 1.8f; Tile.ENCHANTED -> 3.2f; Tile.CRYSTAL -> 9f
+            Tile.ARCANE_DESERT -> 2.4f; Tile.WASTELAND -> 0.3f; Tile.INFERNAL -> 2.6f; Tile.CORRUPTED -> 2.2f
+            Tile.CELESTIAL -> 4.8f; Tile.BIRCH -> 1.5f; Tile.FLOWER -> 1.2f; Tile.CLOVER -> 1.1f
+            Tile.GARLIC -> 1.0f; Tile.LEMON -> 0.9f; Tile.CANDY -> 1.0f; Tile.ROCKLANDS -> 2.5f
+            Tile.PARADOX -> 3.6f; Tile.SINGULARITY -> 5.5f
+            else -> 0.3f
         }
+        // A biome's qi affinity is a real resource modifier, not only an Atlas statistic.
+        base += BiomeSystems.qiAffinity(t) * 1.5f
         base *= 0.6f + TileRender.hash(cx * 7, cy * 13) / 255f * 0.8f
         val sid = skyId
         if (sid != null && sid[i].toInt() != 0) base *= 4f
