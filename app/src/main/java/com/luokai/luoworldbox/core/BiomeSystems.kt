@@ -62,6 +62,20 @@ object BiomeSystems {
         else -> 1f
     }
     fun treeKind(tile: Int): Int = get(tile)?.treeKind ?: -1
+    fun growStrength(tile: Int): Int = when (tile) {
+        Tile.BIRCH, Tile.CELESTIAL, Tile.CLOVER, Tile.FLOWER, Tile.GARLIC,
+        Tile.GRASS, Tile.MAPLE, Tile.PARADOX, Tile.ROCKLANDS, Tile.SINGULARITY -> 5
+        else -> 6
+    }
+
+    /** Growth contest used by the slow world ecology tick. Equal-strength biomes spread rarely. */
+    fun winsSpread(source: Int, target: Int, sourceRoll: Int, targetRoll: Int, tieRoll: Float): Boolean {
+        if (!isBiome(source) || source == target || Tile.isWater(target) ||
+            target == Tile.MOUNTAIN || target == Tile.LAVA || target == Tile.CRYSTAL) return false
+        val a = growStrength(source)
+        val b = growStrength(target)
+        return if (a == b) tieRoll < 0.05f else sourceRoll > targetRoll
+    }
 
     /** Biome-native fauna tables. Keys are stable species IDs, selected by the world's seeded RNG. */
     fun herbivores(tile: Int): List<String> = when (tile) {
