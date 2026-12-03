@@ -61,6 +61,7 @@ class MainActivity : Activity(), GameView.Host {
 
     private lateinit var view: GameView
     private lateinit var sfx: Sfx
+    private lateinit var appUpdateManager: AppUpdateManager
     private var openDialogs = 0
 
     private val prefs by lazy { getSharedPreferences("luo", MODE_PRIVATE) }
@@ -82,7 +83,8 @@ class MainActivity : Activity(), GameView.Host {
         setContentView(view)
         enterImmersive()
         // Optional updates are checked quietly at startup and whenever connectivity returns.
-        AppUpdateManager(this).start()
+        appUpdateManager = AppUpdateManager(this)
+        appUpdateManager.start()
 
         Thread {
             val saved = SaveStore.load(filesDir, SaveStore.AUTO)
@@ -108,6 +110,7 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     override fun onDestroy() {
+        appUpdateManager.stop()
         super.onDestroy()
         sfx.release()
     }
