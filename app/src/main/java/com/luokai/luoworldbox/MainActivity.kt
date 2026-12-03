@@ -312,8 +312,8 @@ class MainActivity : Activity(), GameView.Host {
     private fun showWorldAtlas() {
         val entries = listOf(
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
-            AtlasEntry("🌿  Biomes & ecology", "15 ECOLOGICAL REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
-                showAtlasText("Biomes & ecology", "15 living ecological regions", BiomeSystems.summary())
+            AtlasEntry("🌿  Biomes & ecology", "24 ECOLOGICAL REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
+                showAtlasText("Biomes & ecology", "24 living ecological regions", BiomeSystems.summary())
             },
             AtlasEntry("🌌  Godly worldcraft", "9 DIVINE POWERS", "Genesis, Worldheart, restoration, celestial blessing, abyssal rifts, tides, mountain raising, time and elemental dominion") {
                 showAtlasText("Godly worldcraft", "Creation · Restoration · Judgment · Cosmic control",
