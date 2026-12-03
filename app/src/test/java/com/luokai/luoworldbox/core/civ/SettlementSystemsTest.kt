@@ -1,6 +1,7 @@
 package com.luokai.luoworldbox.core.civ
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,18 +12,63 @@ class SettlementSystemsTest {
         assertEquals("Town", SettlementSystems.tier(2, 9).name)
         assertEquals("City", SettlementSystems.tier(5, 18).name)
         assertEquals("Metropolis", SettlementSystems.tier(8, 30).name)
+        assertTrue(SettlementSystems.isCity(SettlementSystems.tier(5, 18)))
+        assertFalse(SettlementSystems.isCity(SettlementSystems.tier(2, 9)))
     }
+
     @Test fun footprintLimitsGrowButRemainFinite() {
         assertTrue(SettlementSystems.footprintLimit(0, 2) < SettlementSystems.footprintLimit(5, 18))
         assertTrue(SettlementSystems.footprintLimit(8, 30) <= 42f)
     }
+
+    @Test fun villageCannotExceedHousingOrSettlementTier() {
+        assertEquals(8, SettlementSystems.villagePopulationLimit(8, 96))
+        assertEquals(24, SettlementSystems.villagePopulationLimit(40, 24))
+        assertTrue(SettlementSystems.canGrowVillage(7, 8, 96))
+        assertFalse(SettlementSystems.canGrowVillage(8, 8, 96))
+    }
+
+    @Test fun colonyPlanningStartsBeforeTheHardPopulationCap() {
+        assertEquals(8, SettlementSystems.colonyThreshold(10, 96))
+        assertTrue(SettlementSystems.shouldFoundColony(8, 10, 96))
+        assertFalse(SettlementSystems.shouldFoundColony(7, 10, 96))
+    }
+
     @Test fun kingdomCapacityScalesWithSettlementsAndUrbanCenters() {
         assertTrue(SettlementSystems.kingdomPopulationLimit(5, 2, 8) >
             SettlementSystems.kingdomPopulationLimit(1, 0, 0))
+        assertTrue(SettlementSystems.canGrowKingdom(10, 11))
+        assertFalse(SettlementSystems.canGrowKingdom(11, 11))
     }
+
     @Test fun householdCapacityIsBoundedByBuildingDesign() {
         assertEquals(1, SettlementSystems.householdCapacity(0))
         assertEquals(6, SettlementSystems.householdCapacity(6))
         assertEquals(24, SettlementSystems.householdCapacity(40))
+    }
+
+    @Test fun migrationSelectsWholeFamilyGroupsWithoutExceedingCapacity() {
+        val selected = SettlementSystems.selectMigrationFamilies(
+            familyAdultCounts = linkedMapOf(1 to 3, 2 to 4, 3 to 5),
+            familyResidentCounts = linkedMapOf(1 to 5, 2 to 6, 3 to 7)
+        )
+        assertEquals(setOf(3, 2), selected)
+        assertEquals(13, selected.sumOf { mapOf(1 to 5, 2 to 6, 3 to 7)[it] ?: 0 })
+    }
+
+    @Test fun oversizedFamilyIsNeverSplitToForceAColony() {
+        val selected = SettlementSystems.selectMigrationFamilies(
+            familyAdultCounts = mapOf(1 to 8, 2 to 2),
+            familyResidentCounts = mapOf(1 to 27, 2 to 4)
+        )
+        assertTrue(selected.isEmpty())
+    }
+
+    @Test fun migrationFailsSafelyWhenThereAreNotEnoughAdults() {
+        val selected = SettlementSystems.selectMigrationFamilies(
+            familyAdultCounts = mapOf(1 to 3, 2 to 2),
+            familyResidentCounts = mapOf(1 to 4, 2 to 3)
+        )
+        assertTrue(selected.isEmpty())
     }
 }
