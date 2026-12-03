@@ -197,8 +197,25 @@ object WorldGen {
                     val vv = nVeg.fbm(u0 * 7f * sc, v0 * 7f * sc, 3)
                     if ((vv > vegThr && rand01(x, y, 1) < 0.85f) || rand01(x, y, 2) < 0.01f) t = Tile.FOREST
                 }
+                // Fantasy biomes are ecological regions, not just paint: the same seeded
+                // climate fields drive their distribution on every device and world size.
+                if (cfg.randomBiomes && (t == Tile.GRASS || t == Tile.FOREST || t == Tile.SOIL || t == Tile.SAND)) {
+                    val rare = nBonus.value(u0 * 17f * sc + 31f, v0 * 17f * sc + 73f)
+                    val flora = nVeg.value(u0 * 13f * sc + 9f, v0 * 13f * sc + 27f)
+                    val biome = BiomeSystems.classify(temp, moisture, rare, flora)
+                    if (biome >= 0) t = biome
+                }
                 world.tiles[i] = t.toByte()
-                if (cfg.spawnResources && (t == Tile.MOUNTAIN || t == Tile.HILLS) && rand01(x, y, 3) < 0.05f) world.ore[i] = 1
+                if (cfg.spawnResources) {
+                    val chance = when (t) {
+                        Tile.CRYSTAL -> 0.28f
+                        Tile.ARCANE_DESERT, Tile.ENCHANTED, Tile.CELESTIAL -> 0.12f
+                        Tile.INFERNAL -> 0.09f
+                        Tile.MOUNTAIN, Tile.HILLS -> 0.05f
+                        else -> 0f
+                    }
+                    if (chance > 0f && rand01(x, y, 3) < chance) world.ore[i] = 1
+                }
             }
         }
         progress("Planting trees...")
@@ -224,7 +241,7 @@ object WorldGen {
         }
         val herb = listOf("sheep", "cow", "chicken", "rabbit", "pig", "deer", "goat")
         repeat(min(area / 4500, 700)) {
-            val p = spot { it == Tile.GRASS || it == Tile.FOREST } ?: return@repeat
+            val p = spot { BiomeSystems.isFertile(it) } ?: return@repeat
             val key = herb[rnd.nextInt(herb.size)]
             repeat(3 + rnd.nextInt(4)) { world.spawnAt(key, p.first, p.second, 3) }
         }
@@ -243,7 +260,7 @@ object WorldGen {
         var tries = 0
         while (taken.size < tribes && tries < tribes * 12) {
             tries++
-            val p = spot { it == Tile.GRASS || it == Tile.SOIL } ?: continue
+            val p = spot { BiomeSystems.isFertile(it) || it == Tile.SOIL } ?: continue
             if (taken.any { (it.first - p.first) * (it.first - p.first) + (it.second - p.second) * (it.second - p.second) < 40f * 40f }) continue
             val r = rnd.nextInt(10)
             val sp = when { r < 7 -> Sp.HUMAN; r == 7 -> Sp.ELF; r == 8 -> Sp.ORC; else -> Sp.DWARF }
