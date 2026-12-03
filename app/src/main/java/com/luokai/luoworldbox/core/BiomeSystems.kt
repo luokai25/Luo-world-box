@@ -35,7 +35,7 @@ object BiomeSystems {
         BiomeDef(Tile.CELESTIAL, "Celestial Bloom", "A rare sacred biome touched by the upper heavens.", 1.2f, 1.04f, 1.0f, 0f, 2, true),
         BiomeDef(Tile.BIRCH, "Moonbirch Grove", "Pale-barked woodland that shelters quiet spirits and old stories.", 1.02f, 0.88f, 0.22f, 0f, 0),
         BiomeDef(Tile.FLOWER, "Bloomtide Fields", "Flower-rich meadows that sustain pollinators and restorative herbs.", 1.22f, 0.98f, 0.2f, 0f, 2),
-        BiomeDef(Tile.CLOVER, "Fortune Cloverlands", "Lucky meadows where rare herbs and precious finds emerge.", 1.15f, 1.02f, 0.32f, 0f),
+        BiomeDef(Tile.CLOVER, "Fortune Cloverlands", "Lucky meadows where rare herbs and precious finds emerge.", 1.15f, 1.02f, 0.32f, 0f, 2),
         BiomeDef(Tile.GARLIC, "Garlicwood Thicket", "A pungent medicinal grove that repels many parasites and curses.", 0.94f, 0.86f, 0.26f, 0f, 1),
         BiomeDef(Tile.LEMON, "Citrus Sunfields", "Bright warm orchards with acidic fruit and resilient wildlife.", 1.08f, 0.96f, 0.12f, 0f, 1),
         BiomeDef(Tile.CANDY, "Sugarfall Expanse", "A strange sugary ecosystem whose edible growth attracts unusual creatures.", 0.98f, 0.9f, 0.08f, 0.006f, 2, true),
