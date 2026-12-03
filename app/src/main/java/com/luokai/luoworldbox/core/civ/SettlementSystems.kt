@@ -45,9 +45,9 @@ object SettlementSystems {
     fun householdCapacity(buildingCapacity: Int): Int = buildingCapacity.coerceIn(1, 24)
 
     /**
-     * Select whole family groups for migration. Never truncate the final list with take(),
-     * because that can split parents from children after the selection has been made.
-     * Families too large to move together are left in place for a later expansion attempt.
+     * Select whole family groups for migration. Preserve the original greedy preference whenever
+     * it succeeds. If that choice gets trapped by one unusually large family, use a bounded
+     * 25x25 dynamic-programming search to find another valid combination without splitting anyone.
      */
     fun selectMigrationFamilies(
         familyAdultCounts: Map<Int, Int>,
@@ -56,24 +56,65 @@ object SettlementSystems {
         maximumAdults: Int = 24,
         maximumResidents: Int = 24
     ): Set<Int> {
+        val minAdults = minimumAdults.coerceAtLeast(1)
+        val maxAdults = maximumAdults.coerceAtLeast(0)
+        val maxResidents = maximumResidents.coerceAtLeast(0)
+        if (maxAdults < minAdults || maxResidents == 0) return emptySet()
+
         val candidates = familyAdultCounts.keys.sortedWith(
             compareByDescending<Int> { familyAdultCounts[it] ?: 0 }
                 .thenBy { familyResidentCounts[it] ?: 0 }
                 .thenBy { it }
-        )
-        val selected = LinkedHashSet<Int>()
-        var adults = 0
-        var residents = 0
-        for (familyId in candidates) {
-            val familyAdults = (familyAdultCounts[familyId] ?: 0).coerceAtLeast(0)
-            val familyResidents = (familyResidentCounts[familyId] ?: familyAdults).coerceAtLeast(familyAdults)
-            if (familyAdults == 0 || familyResidents > maximumResidents) continue
-            if (adults + familyAdults > maximumAdults || residents + familyResidents > maximumResidents) continue
-            selected.add(familyId)
-            adults += familyAdults
-            residents += familyResidents
-            if (adults >= minimumAdults) break
+        ).mapNotNull { id ->
+            val adults = (familyAdultCounts[id] ?: 0).coerceAtLeast(0)
+            val residents = (familyResidentCounts[id] ?: adults).coerceAtLeast(adults)
+            if (adults == 0 || adults > maxAdults || residents > maxResidents) null
+            else Triple(id, adults, residents)
         }
-        return if (adults >= minimumAdults) selected else emptySet()
+
+        // Keep the established selection order and outcome for all cases it can solve.
+        val greedy = LinkedHashSet<Int>()
+        var greedyAdults = 0
+        var greedyResidents = 0
+        for ((id, adults, residents) in candidates) {
+            if (greedyAdults + adults > maxAdults || greedyResidents + residents > maxResidents) continue
+            greedy.add(id)
+            greedyAdults += adults
+            greedyResidents += residents
+            if (greedyAdults >= minAdults) return greedy
+        }
+
+        // A bounded exact fallback: at most 24 adult slots x 24 resident slots, regardless of
+        // how many families live in the source settlement.
+        val paths = Array(maxAdults + 1) { arrayOfNulls<List<Int>>(maxResidents + 1) }
+        paths[0][0] = emptyList()
+        for ((id, adults, residents) in candidates) {
+            for (adultTotal in maxAdults - adults downTo 0) {
+                for (residentTotal in maxResidents - residents downTo 0) {
+                    val previous = paths[adultTotal][residentTotal] ?: continue
+                    val nextAdults = adultTotal + adults
+                    val nextResidents = residentTotal + residents
+                    if (paths[nextAdults][nextResidents] == null) {
+                        paths[nextAdults][nextResidents] = previous + id
+                    }
+                }
+            }
+        }
+
+        var bestAdults = Int.MAX_VALUE
+        var bestResidents = Int.MAX_VALUE
+        var best: List<Int>? = null
+        for (adultTotal in minAdults..maxAdults) {
+            for (residentTotal in 1..maxResidents) {
+                val selection = paths[adultTotal][residentTotal] ?: continue
+                if (adultTotal < bestAdults ||
+                    (adultTotal == bestAdults && residentTotal < bestResidents)) {
+                    bestAdults = adultTotal
+                    bestResidents = residentTotal
+                    best = selection
+                }
+            }
+        }
+        return best?.toCollection(LinkedHashSet()) ?: emptySet()
     }
 }
