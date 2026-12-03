@@ -83,7 +83,11 @@ class DivineSystemsTest {
     fun unawakenedCiviliansCannotBePromotedByTheNearDemigodRite() {
         val world = World(64, 64, 205L)
         world.tiles.fill(Tile.GRASS.toByte())
-        world.spawn(Sp.HUMAN, 32f, 32f)
+        val civilian = world.spawn(Sp.HUMAN, 32f, 32f)!!
+        civilian.realm = 0
+        civilian.talent = 0f
+        civilian.towerPower = 0f
+        civilian.kills = 0
         assertEquals(0, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.NEAR_DEMIGOD))
         assertTrue(GodSystems.beings(world).isEmpty())
     }
