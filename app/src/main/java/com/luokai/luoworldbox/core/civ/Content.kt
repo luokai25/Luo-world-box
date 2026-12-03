@@ -488,6 +488,7 @@ spirit_archive|Spirit Archive|cultivation|spirit_linguistics|2|2|0|q8,s4,i2|pago
 ley_observatory|Ley Observatory|knowledge|ley_line_cartography|2|2|0|s7,m3,i2|dome:obs|34
 dimensional_atlas|Dimensional Atlas|knowledge|dimensional_cartography|2|2|0|s10,m4,i3|dome:obs|46
 cosmic_archive|Cosmic Archive|knowledge|cosmic_archives|3|2|0|s14,m6,i4|hall:books|58
+tribulation_observatory|Tribulation Observatory|cultivation|heavenly_tribulation|3|2|0|q8,d4,i3|dome:obs|48
 universal_synthesis_lab|Universal Synthesis Laboratory|knowledge|universal_synthesis|3|3|0|s20,m8,i5|lab:quantum|72
 """
 

@@ -190,7 +190,8 @@ fun World.startTribulation(c: Creature) {
     z.vy = 1.8f
     zones.add(z)
     c.hasTarget = false; c.act = Act.IDLE; c.chase = null; c.think = 5f
-    log("${if (c.name.isEmpty()) "A ${c.sp.name.lowercase()}" else c.name} faces heavenly tribulation!")
+    val trial = TribulationSystems.forElement(c.element)
+    log("${if (c.name.isEmpty()) "A ${c.sp.name.lowercase()}" else c.name} faces the ${trial.name} heavenly tribulation!")
     sound("boom")
 }
 
@@ -203,22 +204,30 @@ fun World.tribulationTick(z: Zone, dt: Float) {
     z.vy -= dt
     if (z.vy <= 0f && z.life > 0.6f) {
         z.vy = 1.7f
-        val f = Fx(Fx.LIGHTNING, c.x, c.y, 0.5f, 0f, 0xFFD8B0FF.toInt())
+        val trial = TribulationSystems.forElement(c.element)
+        val f = Fx(Fx.LIGHTNING, c.x, c.y, 0.5f, 0f, 0xFF000000.toInt() or trial.color)
         fxs().add(f)
         sound("zap")
+        val village = villageById(c.villageId)
+        val observatory = village?.buildings?.any { it.bt.id == "tribulation_observatory" } == true
         val dmg = c.maxHp * (0.10f + 0.012f * c.realm) / (1f + c.talent * 1.5f) *
-            SkillTracks.tribulationDamageMultiplier(c.skill[SkillTracks.TRIBULATION_WILL]) * TechniqueSystems.tribulationMultiplier(c)
+            SkillTracks.tribulationDamageMultiplier(c.skill[SkillTracks.TRIBULATION_WILL]) *
+            TechniqueSystems.tribulationMultiplier(c) * TribulationSystems.damageMultiplier(trial, observatory)
         var take = dmg
         if (c.shield > 0f) { val a = min(c.shield, take); c.shield -= a; take -= a }
         c.hp -= take
         c.mana = c.maxMana
+        c.burning = max(c.burning, trial.burnSeconds)
+        c.frozen = max(c.frozen, trial.freezeSeconds)
+        c.qi = max(0f, c.qi - c.maxHp * trial.qiDrainFraction)
+        c.mana = max(0f, c.mana - c.maxMana * trial.manaDrainFraction)
         if (c.hp <= 0f) {
             log("${if (c.name.isEmpty()) "A ${c.sp.name.lowercase()}" else c.name} was destroyed by the tribulation")
             kill(c)
             z.life = 0f
             return
         }
-        c.hp = min(c.maxHp, c.hp + c.maxHp * 0.03f)
+        c.hp = min(c.maxHp, c.hp + c.maxHp * (0.03f + trial.recoveryFraction))
     }
     if (z.life <= dt) {
         // survived every bolt

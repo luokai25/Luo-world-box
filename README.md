@@ -22,7 +22,7 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **Pixel-art everything:** every creature, tree and house is a real sprite (walk cycles, facing,
   kingdom-coloured roofs that grow from huts to big houses). Terrain has relief shading and foam shorelines.
 - **Civilization from the Stone Age to the Space Age:** 12 eras and 174 technologies that villages discover
-  on their own (their culture decides what they favour), 134 building types drawn in the style of each people
+  on their own (their culture decides what they favour), 135 building types drawn in the style of each people
   (human, elf, orc, dwarf), and about 85 kinds of tool, weapon, armour and artifact that smiths craft in 16
   materials, five-plus quality levels and magical affixes: tens of thousands of distinct items.
 - **Individual lives matter:** villagers build skills from what they actually do, choose professions from
@@ -32,12 +32,11 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **Research disciplines:** natural history, engineering, society, warfare, commerce, ecology, arcana, Dao and cosmic studies. Scholars gain field mastery from active research; matching institutions improve discovery and research output.
 - **Advanced knowledge institutions:** natural-history museums, botanical conservatories, arcane scholaria, spirit archives, ley observatories, dimensional atlases, cosmic archives and synthesis laboratories.
 - **Magic:** nine elements, 60 spells, mana, elemental bolts and bursts, firestorms, freezing prisons, protective wards, blinks, soul siphons and celestial-scale attacks.
-- **Sect technique inheritance:** 22 research-gated arts passed from masters to disciples, with realm and skill requirements, eight two-art path synergies and bounded cultivation, combat and spellcraft bonuses.
+- **Sect technique inheritance:** 23 research-gated arts passed from masters to disciples, with realm and skill requirements, eight two-art path synergies and bounded cultivation, combat and spellcraft bonuses.
 - **Elemental reactions:** ten directional matchups and terrain affinities that change spell damage, burning, freezing and healing.
   Mages learn spells from study; spirit beasts and dragons are born with the magic of their element.
 - **Cultivation:** qi lives in the land (mountains, ancient forests, spirit veins). Any creature can follow the
-  path through 10 realms of 9 stages each; from Core Formation upwards a breakthrough summons heavenly
-  tribulation. Cultivators fly on swords, found sects, extend their lives and shine with an aura.
+  path through 10 realms of 9 stages each; from Core Formation upwards a breakthrough summons an affinity-specific heavenly trial. Nine trial variants test different defenses and spiritual reserves; a researchable Tribulation Observatory reduces each impact by 12%. Cultivators fly on swords, found sects, extend their lives and shine with an aura.
 - **31 biome and terrain profiles:** 24 ecological regions, foundational sand and highlands, plus five special spawner regions (Tumor Bloom, Biomass Mire, Harvest Haunt, Cybernetic Wastes and Spirit Grove). Ecological regions range from birch, clover, flower, jungle and savanna to mushroom, crystal,
   infernal, corrupted, celestial, paradox and singularity regions. Biomes are generated from seeded
   temperature, moisture and rarity fields; each has its own pixel-art palette, vegetation, fertility,

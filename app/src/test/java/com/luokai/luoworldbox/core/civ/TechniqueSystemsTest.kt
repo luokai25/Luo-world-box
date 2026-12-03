@@ -11,9 +11,13 @@ class TechniqueSystemsTest {
 
     @Test
     fun techniqueCatalogueHasStableValidResearchGates() {
-        assertEquals(22, TechniqueSystems.ALL.size)
+        assertEquals(23, TechniqueSystems.ALL.size)
         assertEquals(TechniqueSystems.ALL.indices.toList(), TechniqueSystems.ALL.map { it.index })
         assertTrue(TechniqueSystems.ALL.all { Content.techById.containsKey(it.requiredTech) })
+        val reader = TechniqueSystems.ALL.last()
+        assertEquals("heavenly_trial_reader", reader.id)
+        assertEquals(3, reader.minRealm)
+        assertEquals("heavenly_tribulation", reader.requiredTech)
     }
 
     @Test

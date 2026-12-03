@@ -296,6 +296,15 @@ object Report {
         appendLine("Cultivators by realm")
         for (r in 1..10) if (realms[r] > 0) appendLine("  ${Content.REALMS[r].name}: ${realms[r]}")
         appendLine("Spirit beasts: $beasts")
+        val observatories = w.villages.count { village -> village.buildings.any { it.bt.id == "tribulation_observatory" } }
+        appendLine("Tribulation observatories: $observatories")
+        appendLine()
+        appendLine("Nine heavenly trials")
+        for (trial in TribulationSystems.ALL) {
+            appendLine("${trial.name} — ${trial.description}")
+            appendLine("  Impact ×${"%.2f".format(trial.damageMultiplier)} • burn ${trial.burnSeconds}s • freeze ${trial.freezeSeconds}s • qi drain ${"%.0f".format(trial.qiDrainFraction * 100)}% • mana drain ${"%.0f".format(trial.manaDrainFraction * 100)}%")
+        }
+        appendLine("The Tribulation Observatory reduces each incoming trial impact by 12%; its protection is applied once and does not stack.")
         val dao = w.creatures.filter { it.alive && it.skill.size > SkillTracks.DAO_INSIGHT && it.skill[SkillTracks.DAO_INSIGHT] > 0f }
             .maxByOrNull { it.skill[SkillTracks.DAO_INSIGHT] }
         val will = w.creatures.filter { it.alive && it.skill.size > SkillTracks.TRIBULATION_WILL && it.skill[SkillTracks.TRIBULATION_WILL] > 0f }

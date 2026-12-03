@@ -38,7 +38,8 @@ object TechniqueSystems {
         CultivationTechnique(18,"phantom_step","Phantom Step","Void","Slip between moments of motion by aligning the body with dimensional currents.","dimensional_cartography",4,110f,100f,manaDiscount=0.04f,attackBonus=0.05f,defenseBonus=0.04f),
         CultivationTechnique(19,"soul_refinement","Soul Refinement","Soul","Polish the soul until fear and hostile heavenly pressure lose their hold.","soul_lore",3,95f,tribulationResistance=0.06f,defenseBonus=0.04f),
         CultivationTechnique(20,"formation_mastery","Formation Mastery","Formation","Hold several formation layers in one mind and route power without waste.","formation_geometry",3,105f,100f,spellPowerBonus=0.06f,manaDiscount=0.05f),
-        CultivationTechnique(21,"cosmic_cycle","Cosmic Cycle","Celestial","Join stellar circulation and the Dao into a vast, measured inner cycle.","cosmic_archives",6,170f,140f,qiBonus=0.07f,tribulationResistance=0.05f,spellPowerBonus=0.07f,manaDiscount=0.05f)
+        CultivationTechnique(21,"cosmic_cycle","Cosmic Cycle","Celestial","Join stellar circulation and the Dao into a vast, measured inner cycle.","cosmic_archives",6,170f,140f,qiBonus=0.07f,tribulationResistance=0.05f,spellPowerBonus=0.07f,manaDiscount=0.05f),
+        CultivationTechnique(22,"heavenly_trial_reader","Heavenly Trial Reader","Heavenly","Read the shifting signs of the nine heavenly trials and prepare the spirit before each breakthrough.","heavenly_tribulation",3,110f,35f,tribulationResistance=0.08f,defenseBonus=0.03f)
     )
     val SYNERGIES = listOf(
         TechniqueSynergy("meridian_harmony","Meridian Harmony",listOf("rooted_foundation","flowing_meridians"),"A stable foundation and open meridians circulate qi with less loss.",qiBonus=0.025f),
