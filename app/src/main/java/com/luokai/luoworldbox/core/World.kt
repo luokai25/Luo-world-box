@@ -336,6 +336,25 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val x = rnd.nextInt(w)
             val y = rnd.nextInt(h)
             val geology = GeologySystems.sampleAt(seed, w, h, x, y)
+            val tileIndex = y * w + x
+            val adjacentWater = run {
+                var count = 0
+                for (oy in -1..1) for (ox in -1..1) {
+                    if (ox == 0 && oy == 0) continue
+                    val nx = x + ox
+                    val ny = y + oy
+                    if (inBounds(nx, ny) && Tile.isWater(tileAt(nx, ny))) count++
+                }
+                count
+            }
+            val erosion = GeologySystems.erosionPressure(tiles[tileIndex].toInt(), adjacentWater)
+            val evolved = GeologySystems.evolveTerrain(tiles[tileIndex].toInt(), geology, erosion, rnd.nextFloat())
+            if (evolved != tiles[tileIndex].toInt()) {
+                setTile(tileIndex, evolved)
+                if (evolved == Tile.MOUNTAIN && geology.stress > 0.8f &&
+                    ore[tileIndex].toInt() == 0 && rnd.nextFloat() < 0.1f) ore[tileIndex] = 1
+            }
+
             val potential = GeologySystems.earthquakePotential(geology)
             if (potential <= 0f || rnd.nextFloat() >= potential * 0.035f) return@repeat
 
@@ -1592,7 +1611,21 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                             val x = z.x.toInt() + ox; val y = z.y.toInt() + oy
                             if (inBounds(x, y)) setTile(y * w + x, Tile.MOUNTAIN)
                         }
-                        log("A volcano has formed")
+                        // Cooling lava becomes dark volcanic rock; the outer ash apron becomes
+                        // nutrient-rich soil, allowing the ecosystem to recover around the cone.
+                        val ashRadius = 8
+                        for (oy in -ashRadius..ashRadius) for (ox in -ashRadius..ashRadius) {
+                            val distanceSquared = ox * ox + oy * oy
+                            if (distanceSquared <= 9 || distanceSquared > ashRadius * ashRadius) continue
+                            val x = z.x.toInt() + ox
+                            val y = z.y.toInt() + oy
+                            if (!inBounds(x, y)) continue
+                            val index = y * w + x
+                            if (tiles[index].toInt() == Tile.LAVA) {
+                                setTile(index, if (distanceSquared < 30 && rnd.nextFloat() < 0.55f) Tile.SOIL else Tile.ROCKLANDS)
+                            }
+                        }
+                        log("A volcano has formed, leaving fertile volcanic ash and new rock")
                     }
                 }
             }
