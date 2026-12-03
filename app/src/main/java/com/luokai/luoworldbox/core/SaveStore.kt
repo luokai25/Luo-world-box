@@ -43,6 +43,7 @@ object SaveStore {
             IdentitySystems.save(dir, slot, world)
             PoliticsSystems.save(dir, slot, world)
             SubspeciesSystems.save(dir, slot, world)
+            TowerSystems.save(dir, slot, world)
         } catch (e: Exception) {
             tmp.delete()
             throw e
@@ -60,6 +61,7 @@ object SaveStore {
                 IdentitySystems.load(dir, slot, w)
                 PoliticsSystems.load(dir, slot, w)
                 SubspeciesSystems.load(dir, slot, w)
+                TowerSystems.load(dir, slot, w)
                 // Rebuild derived building and district effects for old and new saves.
                 for (v in w.villages) w.civRecompute(v)
                 w.markAllDirty()

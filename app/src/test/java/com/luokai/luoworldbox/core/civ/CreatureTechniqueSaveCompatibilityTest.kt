@@ -23,6 +23,9 @@ class CreatureTechniqueSaveCompatibilityTest {
         assertEquals("Legacy Adept", creature.name)
         assertEquals(1L shl 3, creature.spells)
         assertEquals(0L, creature.cultivationTechniques)
+        assertEquals(0f, creature.towerPower, 0.0001f)
+        assertEquals(0, creature.towerWins)
+        assertEquals(0, creature.towerBestFloor)
         creature.cultivationTechniques = 1L shl 13
         assertTrue((creature.cultivationTechniques and (1L shl 13)) != 0L)
     }
@@ -40,5 +43,9 @@ class CreatureTechniqueSaveCompatibilityTest {
 
         assertEquals(creature.spells, restored.spells)
         assertEquals(creature.cultivationTechniques, restored.cultivationTechniques)
+        assertEquals(-7614730535761488645L, ObjectStreamClass.lookup(Creature::class.java).serialVersionUID)
+        assertEquals(creature.towerPower, restored.towerPower, 0.0001f)
+        assertEquals(creature.towerWins, restored.towerWins)
+        assertEquals(creature.towerBestFloor, restored.towerBestFloor)
     }
 }

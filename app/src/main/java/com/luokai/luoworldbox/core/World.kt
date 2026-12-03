@@ -250,6 +250,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         night = nightLevel() > 0.5f
         rebuildGrid()
         stepCreatures(dt)
+        TowerSystems.tick(this, dt)
         creatures.removeAll { !it.alive }
         stepFire()
         stepZones(dt)
@@ -413,6 +414,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         for (idx in 0 until n) {
             val c = creatures[idx]
             if (!c.alive) continue
+            if (TowerSystems.isChallenging(this, c.id)) continue
             val sp = c.sp
             val ix = c.x.toInt().coerceIn(0, w - 1)
             val iy = c.y.toInt().coerceIn(0, h - 1)
@@ -810,7 +812,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val reach = if (ranged) 7f else 1.5f
         if (d2 < reach * reach && c.atkCd <= 0f) {
             val sp = c.sp
-            var dmg = sp.dmg * (0.7f + rnd.nextFloat() * 0.6f) * c.powerMul * TechniqueSystems.attackMultiplier(c)
+            var dmg = sp.dmg * (0.7f + rnd.nextFloat() * 0.6f) * c.powerMul * TechniqueSystems.attackMultiplier(c) * (1f + c.towerPower.coerceIn(0f, 40f) * 0.02f)
             if (c.weapon != 0) dmg += Items.damage(c.weapon) * (0.8f + rnd.nextFloat() * 0.4f) * (1f + c.skill[Job.SOLDIER] / 200f)
             c.atkCd = if (ranged) 1.1f else 0.8f
             if (ranged) {
@@ -1784,6 +1786,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 fxs().add(Fx(Fx.RING, x, y, 0.8f, r + 3f))
             }
             "finger" -> creatureAt(x, y, 2.5f)?.let { kill(it); fxs().add(Fx(Fx.RING, it.x, it.y, 0.6f, 2f)) }
+            "tower_99" -> if (!TowerSystems.plant(this, x, y)) log("The ground rejects the tower here; choose open, solid land away from other towers")
             else -> {
                 if (id.startsWith("spawn:")) spawnAt(id.substring(6), x, y, r)
             }

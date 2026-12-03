@@ -67,9 +67,13 @@ class Creature(
     var title: String = ""
     var meditating: Boolean = false
     var chase: Creature? = null
+    // Permanent mastery earned by surviving trials in the Tower of 99 Trials.
+    var towerPower: Float = 0f
+    var towerWins: Int = 0
+    var towerBestFloor: Int = 0
 
     val isAdult: Boolean get() = age >= sp.adultAge
-    val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat()
+    val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat() * (1f + towerPower.coerceIn(0f, 40f) * 0.025f)
     val flies: Boolean get() = sp.flies || realm >= 2
     val maxMana: Float get() = if (talent < 0.25f && realm == 0) 0f else 10f + talent * 70f + realm * 25f
     val powerMul: Float get() = Content.REALMS[realm.coerceIn(0, 10)].powerMul
