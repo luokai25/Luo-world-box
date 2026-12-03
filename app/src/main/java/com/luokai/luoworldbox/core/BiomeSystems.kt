@@ -19,6 +19,8 @@ data class BiomeDef(
 object BiomeSystems {
     val ALL: List<BiomeDef> = listOf(
         BiomeDef(Tile.GRASS, "Verdant Grasslands", "Open fertile plains with abundant grazing and easy settlement.", 1.15f, 1f, 0.08f, 0f),
+        BiomeDef(Tile.SAND, "Open Sand", "Bare granular ground with low fertility and easy movement.", 0.12f, 0.96f, 0.05f, 0f),
+        BiomeDef(Tile.HILLS, "Ancient Highlands", "Rolling stone uplands with mineral deposits and elevated spirit currents.", 0.42f, 0.72f, 0.24f, 0f),
         BiomeDef(Tile.FOREST, "Ancient Forest", "Dense woodland rich in timber, herbs and hidden spirit paths.", 1.05f, 0.82f, 0.18f, 0f, 0),
         BiomeDef(Tile.SAVANNA, "Sunfire Savanna", "Warm golden grasslands where swift herds and great predators roam.", 0.92f, 0.96f, 0.05f, 0f),
         BiomeDef(Tile.JUNGLE, "Emerald Rainforest", "A layered green wilderness of giant trees, rare herbs and venomous life.", 1.28f, 0.72f, 0.16f, 0.0025f, 2),
@@ -81,6 +83,7 @@ object BiomeSystems {
         else -> null
     }
     fun canSpread(tile: Int): Boolean = isBiome(tile) &&
+        tile != Tile.SAND && tile != Tile.HILLS &&
         tile != Tile.TUMOR && tile != Tile.BIOMASS && tile != Tile.PUMPKIN && tile != Tile.CYBER
     fun growStrength(tile: Int): Int = when (tile) {
         Tile.BIRCH, Tile.CELESTIAL, Tile.CLOVER, Tile.FLOWER, Tile.GARLIC,
