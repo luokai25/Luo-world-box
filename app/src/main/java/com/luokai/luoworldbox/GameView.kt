@@ -976,6 +976,69 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 orb(7f, 7f, 5f, 0xFFB77AE0L.toInt())
                 orb(0f, 0f, 3f, 0xFFFFE6A0L.toInt())
             }
+            "starfall" -> {
+                line(-12f, -9f, 1f, 4f, 0xFFFFE6A0L.toInt(), 3f)
+                line(1f, 4f, 8f, 1f, 0xFFFFC878L.toInt(), 2f)
+                orb(-12f, -9f, 3f, 0xFFFFFFFF.toInt())
+                orb(9f, -11f, 1.8f, 0xFFFFE6A0L.toInt())
+                orb(-2f, -13f, 1.5f, 0xFFFFE6A0L.toInt())
+            }
+            "storm_crown" -> {
+                line(-13f, 5f, -7f, -2f, 0xFF9AD7FFL.toInt())
+                line(-7f, -2f, -1f, 5f, 0xFF9AD7FFL.toInt())
+                line(-1f, 5f, 5f, -2f, 0xFF9AD7FFL.toInt())
+                line(5f, -2f, 12f, 5f, 0xFF9AD7FFL.toInt())
+                line(2f, -12f, -2f, -4f, 0xFFFFF2C8L.toInt(), 2.5f)
+                line(-2f, -4f, 3f, -4f, 0xFFFFF2C8L.toInt(), 2.5f)
+                line(3f, -4f, -1f, 5f, 0xFFFFF2C8L.toInt(), 2.5f)
+            }
+            "divine_aegis" -> {
+                line(0f, -14f, 12f, -8f, 0xFFBDEBFFL.toInt(), 2.5f)
+                line(12f, -8f, 9f, 7f, 0xFFBDEBFFL.toInt(), 2.5f)
+                line(9f, 7f, 0f, 14f, 0xFFBDEBFFL.toInt(), 2.5f)
+                line(0f, 14f, -9f, 7f, 0xFFBDEBFFL.toInt(), 2.5f)
+                line(-9f, 7f, -12f, -8f, 0xFFBDEBFFL.toInt(), 2.5f)
+                line(-12f, -8f, 0f, -14f, 0xFFBDEBFFL.toInt(), 2.5f)
+                line(-5f, 0f, -1f, 4f, 0xFFFFFFFF.toInt())
+                line(-1f, 4f, 6f, -5f, 0xFFFFFFFF.toInt())
+            }
+            "arcane_convergence" -> {
+                line(0f, -14f, 10f, -4f, 0xFFB99BFFL.toInt())
+                line(10f, -4f, 0f, 14f, 0xFFE7D9FFL.toInt())
+                line(0f, 14f, -10f, -4f, 0xFFB99BFFL.toInt())
+                line(-10f, -4f, 0f, -14f, 0xFFE7D9FFL.toInt())
+                orb(0f, 0f, 4f, 0xFFFFFFFF.toInt())
+            }
+            "soul_awakening" -> {
+                orb(0f, -5f, 5f, 0xFFFFD0EA.toInt())
+                line(0f, 1f, 0f, 13f, 0xFFFFA8D8L.toInt(), 2.5f)
+                line(0f, 5f, -9f, 12f, 0xFFFFA8D8L.toInt())
+                line(0f, 5f, 9f, 12f, 0xFFFFA8D8L.toInt())
+                orb(-9f, 12f, 2f, 0xFFFFE7F3.toInt()); orb(9f, 12f, 2f, 0xFFFFE7F3.toInt())
+            }
+            "great_migration" -> {
+                line(-13f, 4f, -5f, -3f, 0xFFB7E58AL.toInt(), 2.5f)
+                line(-5f, -3f, 3f, 4f, 0xFFB7E58AL.toInt(), 2.5f)
+                line(3f, 4f, 12f, -5f, 0xFFB7E58AL.toInt(), 2.5f)
+                orb(-5f, -3f, 2.5f, 0xFFFFFFFF.toInt()); orb(12f, -5f, 2.5f, 0xFFFFFFFF.toInt())
+            }
+            "tectonic_rift" -> {
+                line(-12f, -12f, -4f, -2f, 0xFFFF875FL.toInt(), 3f)
+                line(-4f, -2f, 3f, -7f, 0xFFFFC878L.toInt(), 3f)
+                line(3f, -7f, 12f, 12f, 0xFFFF875FL.toInt(), 3f)
+                line(-4f, -2f, -7f, 9f, 0xFFFFC878L.toInt(), 2f)
+                line(3f, -7f, 8f, 4f, 0xFFFFC878L.toInt(), 2f)
+            }
+            "age_of_miracles" -> {
+                stroke.color = 0xFFFFE7A0.toInt(); stroke.strokeWidth = 2f * u
+                canvas.drawCircle(cx, cy, 11f * u, stroke)
+                for (a in 0..7) {
+                    val angle = a * (Math.PI.toFloat() / 4f)
+                    line(kotlin.math.cos(angle) * 14f, kotlin.math.sin(angle) * 14f,
+                        kotlin.math.cos(angle) * 17f, kotlin.math.sin(angle) * 17f, 0xFFFFE7A0L.toInt(), 1.6f)
+                }
+                orb(0f, 0f, 3.5f, 0xFFFFFFFF.toInt())
+            }
         }
     }
 
