@@ -9,6 +9,7 @@ class DimensionalSystemsTest {
         assertEquals(0f, DimensionalSystems.state(world).observerW, 0.0001f)
         assertEquals(2.5f, DimensionalSystems.moveObserver(world, 2.5f), 0.0001f)
         assertEquals(1.5f, DimensionalSystems.moveObserver(world, -1f), 0.0001f)
+        assertEquals(2f, DimensionalSystems.moveObserverZ(world, 2f), 0.0001f)
     }
 
     @Test fun playerCanCreateInspectAndMovePersistentFourDimensionalStructures() {
@@ -20,6 +21,8 @@ class DimensionalSystemsTest {
         assertTrue(DimensionalSystems.moveTo(world, item.id, 22f, 26f))
         assertEquals(22f, item.x, 0.0001f)
         assertEquals(7f, DimensionalSystems.moveStructureW(world, item.id, 3f)!!, 0.0001f)
+        assertEquals(2f, DimensionalSystems.moveStructureZ(world, item.id, 2f)!!, 0.0001f)
+        assertTrue(DimensionalSystems.delete(world, item.id))
         assertNull(DimensionalSystems.nearest(world, 22f, 26f, 0f, 1f))
     }
 
@@ -35,11 +38,13 @@ class DimensionalSystemsTest {
         try {
             val world = World(64, 64, 103L)
             DimensionalSystems.setObserverW(world, -3.25f)
+            DimensionalSystems.moveObserverZ(world, 6.5f)
             DimensionalSystems.create(world, 8f, 9f)
             DimensionalSystems.save(dir, "slot1", world)
             val restored = World(64, 64, 103L)
             DimensionalSystems.load(dir, "slot1", restored)
             assertEquals(-3.25f, DimensionalSystems.state(restored).observerW, 0.0001f)
+            assertEquals(6.5f, DimensionalSystems.state(restored).observerZ, 0.0001f)
             assertEquals(1, DimensionalSystems.state(restored).structures.size)
         } finally { dir.deleteRecursively() }
     }

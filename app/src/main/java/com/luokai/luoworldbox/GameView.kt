@@ -517,9 +517,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val dimensional = DimensionalSystems.nearest(w, wx, wy, DimensionalSystems.state(w).observerW, max(2f, reach * 1.8f))
                 if (dimensional != null) {
                     selectedDimensionalId = dimensional.id
-                    val body = "FOUR-DIMENSIONAL OBJECT\\n" + dimensional.name + "\\nForm: " + dimensional.form +
-                        "\\nX=" + dimensional.x + " Y=" + dimensional.y + " Z=" + dimensional.z + " W=" + dimensional.w +
-                        "\\n\\nTap MOVE, then choose a destination. W− / W+ moves this structure along the fourth axis."
+                    val body = "FOUR-DIMENSIONAL OBJECT\n" + dimensional.name + "\nForm: " + dimensional.form +
+                        "\nX=" + dimensional.x + " Y=" + dimensional.y + " Z=" + dimensional.z + " W=" + dimensional.w +
+                        "\n\nTap MOVE, then choose a destination. W− / W+ moves this structure along the fourth axis."
                     ui.post { host.showInfo(dimensional.name, body) }
                     return@Runnable
                 }
@@ -1496,12 +1496,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun dimensionalActionAt(x: Float, y: Float): String {
         if (x < 62f * dp || x > 126f * dp) return ""
+        if (!dimensionalView && y > 64f * dp) return ""
         return when {
             y in (28f * dp)..(64f * dp) -> "toggle"
-            y in (68f * dp)..(100f * dp) && x < 94f * dp -> "w-minus"
-            y in (68f * dp)..(100f * dp) -> "w-plus"
-            y in (104f * dp)..(136f * dp) -> "create"
-            y in (140f * dp)..(172f * dp) -> "move"
+            y in (68f * dp)..(100f * dp) && x < 94f * dp -> "z-minus"
+            y in (68f * dp)..(100f * dp) -> "z-plus"
+            y in (104f * dp)..(136f * dp) && x < 94f * dp -> "w-minus"
+            y in (104f * dp)..(136f * dp) -> "w-plus"
+            y in (140f * dp)..(172f * dp) -> "create"
+            y in (176f * dp)..(208f * dp) -> "move"
+            y in (212f * dp)..(244f * dp) -> "delete"
             else -> ""
         }
     }
@@ -1511,6 +1515,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             "toggle" -> {
                 dimensionalView = !dimensionalView
                 if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false }
+            }
+            "z-minus" -> {
+                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureZ(w, selectedDimensionalId, -1f)
+                else DimensionalSystems.moveObserverZ(w, -1f)
+            }
+            "z-plus" -> {
+                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureZ(w, selectedDimensionalId, 1f)
+                else DimensionalSystems.moveObserverZ(w, 1f)
             }
             "w-minus" -> {
                 if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureW(w, selectedDimensionalId, -1f)
@@ -1522,6 +1534,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false }
             "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false }
+            "delete" -> {
+                if (selectedDimensionalId >= 0 && DimensionalSystems.delete(w, selectedDimensionalId)) {
+                    toasts.add("Deleted dimensional structure #" + selectedDimensionalId)
+                    toastLife.add(3f)
+                    selectedDimensionalId = -1
+                }
+            }
         }
     }
 
@@ -1529,7 +1548,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val w = world ?: return
         val wx = camX + (sx - width / 2f) / zoom
         val wy = camY + (sy - height / 2f) / zoom
-        val item = DimensionalSystems.create(w, wx, wy)
+        val item = DimensionalSystems.create(w, wx, wy, DimensionalSystems.state(w).observerZ)
         if (item == null) {
             ui.post { host.showInfo("Dimensional construction limit", "This world has reached its current limit of 2,000 authored dimensional structures.") }
         } else {
@@ -1562,21 +1581,32 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (!dimensionalView) return
         roundBox(canvas, 62f * dp, 68f * dp, 94f * dp, 100f * dp, 0xD91B2938.toInt(), 0xFF5A9DB8.toInt())
         roundBox(canvas, 94f * dp, 68f * dp, 126f * dp, 100f * dp, 0xD91B2938.toInt(), 0xFF5A9DB8.toInt())
-        text.textSize = 16f * dp; text.color = 0xFFE8F8FF.toInt()
-        canvas.drawText("W−", 78f * dp, 89f * dp, text)
-        canvas.drawText("W+", 110f * dp, 89f * dp, text)
-        roundBox(canvas, 62f * dp, 104f * dp, 126f * dp, 136f * dp,
+        text.textSize = 14f * dp; text.color = 0xFFE8F8FF.toInt()
+        canvas.drawText("Z−", 78f * dp, 89f * dp, text)
+        canvas.drawText("Z+", 110f * dp, 89f * dp, text)
+        roundBox(canvas, 62f * dp, 104f * dp, 94f * dp, 136f * dp, 0xD91B2938.toInt(), 0xFF5A9DB8.toInt())
+        roundBox(canvas, 94f * dp, 104f * dp, 126f * dp, 136f * dp, 0xD91B2938.toInt(), 0xFF5A9DB8.toInt())
+        text.textSize = 14f * dp
+        canvas.drawText("W−", 78f * dp, 125f * dp, text)
+        canvas.drawText("W+", 110f * dp, 125f * dp, text)
+        roundBox(canvas, 62f * dp, 140f * dp, 126f * dp, 172f * dp,
             if (dimensionalCreate) 0xFF71502A.toInt() else 0xD927382E.toInt(),
             if (dimensionalCreate) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
         text.textSize = 11f * dp; text.color = 0xFFFFFFFF.toInt()
         canvas.drawText(if (dimensionalCreate) "TAP WORLD" else "＋ CREATE", 94f * dp, 124f * dp, text)
         roundBox(canvas, 62f * dp, 140f * dp, 126f * dp, 172f * dp,
+            if (dimensionalCreate) 0xFF71502A.toInt() else 0xD927382E.toInt(),
+            if (dimensionalCreate) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
+        canvas.drawText(if (dimensionalCreate) "TAP WORLD" else "＋ CREATE", 94f * dp, 160f * dp, text)
+        roundBox(canvas, 62f * dp, 176f * dp, 126f * dp, 208f * dp,
             if (dimensionalMove) 0xFF71502A.toInt() else 0xD927382E.toInt(),
             if (dimensionalMove) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
-        canvas.drawText(if (dimensionalMove) "MOVE ACTIVE" else "↔ MOVE", 94f * dp, 160f * dp, text)
+        canvas.drawText(if (dimensionalMove) "MOVE ACTIVE" else "↔ MOVE", 94f * dp, 196f * dp, text)
+        roundBox(canvas, 62f * dp, 212f * dp, 126f * dp, 244f * dp, 0xD93B2525.toInt(), 0xFFAA6666.toInt())
+        canvas.drawText("DELETE", 94f * dp, 232f * dp, text)
         text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
         text.textAlign = Paint.Align.LEFT
-        canvas.drawText("W " + "%.2f".format(state.observerW), 64f * dp, 185f * dp, text)
+        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 258f * dp, text)
         text.textAlign = Paint.Align.CENTER
     }
 
@@ -1605,7 +1635,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val opacity = (220f / (1f + distance * 0.16f)).toInt().coerceIn(28, 220)
             val scale = item.scale * (1f + distance.coerceAtMost(12f) * 0.025f)
             val cx = ox + item.x * s + deltaW * 11f * dp
-            val cy = oy + item.y * s - item.z * s - deltaW * 6f * dp
+            val cy = oy + item.y * s - (item.z - state.observerZ) * s - deltaW * 6f * dp
             if (cx < -160f * dp || cx > width + 160f * dp || cy < -160f * dp || cy > height + 160f * dp) continue
             val vertices = Array(16) { DimensionalSystems.projectVertex(it, angle) }
             for (i in 0 until 16) for (axis in 0..3) {
@@ -1640,6 +1670,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawLine(cx, cy, cx + 17f * dp, cy, stroke)
         canvas.drawLine(cx, cy, cx, cy - 17f * dp, stroke)
         canvas.drawLine(cx, cy, cx - 10f * dp, cy + 9f * dp, stroke)
+        stroke.color = 0xFFFFA86B.toInt()
+        canvas.drawLine(cx, cy, cx - 11f * dp, cy - 12f * dp, stroke)
         stroke.color = 0xFF8CEBFF.toInt()
         canvas.drawLine(cx, cy, cx + 10f * dp, cy - 11f * dp, stroke)
         text.textSize = 9f * dp; text.color = 0xFF8CEBFF.toInt()

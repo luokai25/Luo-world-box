@@ -17,6 +17,7 @@ data class DimensionalStructure(
 /** Stored beside legacy world saves, preserving compatibility with old World serialization. */
 class DimensionalState : Serializable {
     var observerW: Float = 0f
+    var observerZ: Float = 0f
     var nextId: Int = 1
     var nextForm: Int = 0
     val structures = ArrayList<DimensionalStructure>()
@@ -41,6 +42,12 @@ object DimensionalSystems {
     @Synchronized fun setObserverW(world: World, w: Float): Float {
         state(world).observerW = w.coerceIn(-100000f, 100000f)
         return state(world).observerW
+    }
+
+    @Synchronized fun moveObserverZ(world: World, deltaZ: Float): Float {
+        val s = state(world)
+        s.observerZ = (s.observerZ + deltaZ.coerceIn(-8f, 8f)).coerceIn(-100000f, 100000f)
+        return s.observerZ
     }
 
     @Synchronized fun create(world: World, x: Float, y: Float, z: Float = 0f): DimensionalStructure? {
@@ -73,6 +80,14 @@ object DimensionalSystems {
         return item.w
     }
 
+    @Synchronized fun moveStructureZ(world: World, id: Int, deltaZ: Float): Float? {
+        val item = state(world).structures.firstOrNull { it.id == id } ?: return null
+        item.z = (item.z + deltaZ.coerceIn(-8f, 8f)).coerceIn(-100000f, 100000f)
+        return item.z
+    }
+
+    @Synchronized fun delete(world: World, id: Int): Boolean = state(world).structures.removeAll { it.id == id }
+
     @Synchronized fun nearest(world: World, x: Float, y: Float, observerW: Float, radius: Float): DimensionalStructure? =
         state(world).structures.asSequence()
             .map { item -> item to ((item.x - x) * (item.x - x) + (item.y - y) * (item.y - y) +
@@ -84,6 +99,7 @@ object DimensionalSystems {
         val s = state(world)
         return buildString {
             appendLine("FOUR-SPATIAL-DIMENSIONAL OBSERVATION")
+            appendLine("Observer Z-coordinate: " + "%.2f".format(s.observerZ))
             appendLine("Observer W-coordinate: " + "%.2f".format(s.observerW))
             appendLine("Independent spatial axes: X, Y, Z, W")
             appendLine("Constructed 4D objects: " + s.structures.size + " / 2000")
