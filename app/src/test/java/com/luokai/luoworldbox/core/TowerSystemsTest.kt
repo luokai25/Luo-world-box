@@ -90,6 +90,18 @@ class TowerSystemsTest {
     }
 
     @Test
+    fun emergenceAnimationBuildsFourGroundShockwaveMilestones() {
+        val w = world()
+        assertTrue(TowerSystems.plant(w, 24f, 24f))
+        val before = w.fxs().size
+        TowerSystems.tick(w, TowerSystems.RISE_DURATION_SECONDS)
+        val emergenceFx = w.fxs().drop(before)
+        assertEquals(1f, TowerSystems.towers(w).single().riseProgress, 0.001f)
+        assertTrue(emergenceFx.count { it.type == Fx.RING } >= 4)
+        assertTrue(emergenceFx.count { it.type == Fx.QUAKE } >= 2)
+    }
+
+    @Test
     fun eachFloorRequiresThreeSuccessfulPhasesBeforeReward() {
         val w = world()
         val c = Creature(77, 0, 24.5f, 24.5f, true).also {

@@ -293,7 +293,23 @@ object TowerSystems {
         if (dt <= 0f) return
         val s = state(world)
         for (tower in s.towers) {
+            val previous = tower.riseProgress
             tower.riseProgress = (tower.riseProgress + dt / RISE_DURATION_SECONDS).coerceAtMost(1f)
+            val previousMilestone = (previous * 4f).toInt()
+            val nextMilestone = (tower.riseProgress * 4f).toInt()
+            if (nextMilestone > previousMilestone) {
+                for (milestone in (previousMilestone + 1)..nextMilestone) {
+                    val radius = 7f + milestone * 5f
+                    world.fxs().add(Fx(Fx.RING, tower.x, tower.y, 1.15f, radius, 0xFF8CEBFF.toInt()))
+                    if (milestone == 2 || milestone == 4) {
+                        world.fxs().add(Fx(Fx.QUAKE, tower.x, tower.y, 0.65f, 3f + milestone, 0xFFB8F2FF.toInt()))
+                    }
+                    if (milestone == 4) {
+                        world.sound("bless")
+                        world.log("The summit crown of the Tower of 99 Trials pierces the clouds")
+                    }
+                }
+            }
         }
 
         if (s.towers.isEmpty()) return
