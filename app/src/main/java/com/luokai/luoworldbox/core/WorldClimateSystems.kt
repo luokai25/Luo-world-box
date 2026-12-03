@@ -1,0 +1,142 @@
+package com.luokai.luoworldbox.core
+
+import kotlin.math.floor
+
+enum class WorldSeason(val displayName: String, val growth: Float, val harvest: Float) {
+    SPRING("Spring", 1.18f, 1.12f),
+    SUMMER("Summer", 1.04f, 1.02f),
+    AUTUMN("Autumn", 0.94f, 1.16f),
+    WINTER("Winter", 0.68f, 0.72f)
+}
+
+enum class WorldWeather(val displayName: String) {
+    CLEAR("Clear skies"), RAIN("Rain"), STORM("Thunderstorm"),
+    SNOW("Snowfall"), MIST("Spirit mist"), DROUGHT("Drought winds")
+}
+
+data class ClimateSample(
+    val season: WorldSeason,
+    val weather: WorldWeather,
+    val temperature: Float,
+    val moisture: Float
+)
+
+/**
+ * Deterministic latitude-aware seasonal climate. It derives from the existing world clock and
+ * seed, so old saves need no new serialized fields and reloading does not reroll the climate.
+ */
+object WorldClimateSystems {
+    private const val WEATHER_PERIOD = 36.0
+    private const val CHUNK = 32
+
+    fun seasonAt(world: World, y: Int): WorldSeason {
+        val month = world.moon % 12
+        val southern = y.toFloat() / world.h > 0.5f
+        val localMonth = (month + if (southern) 6 else 0) % 12
+        return WorldSeason.values()[(localMonth / 3).coerceIn(0, 3)]
+    }
+
+    fun sampleAt(world: World, x: Int, y: Int): ClimateSample {
+        val cx = x.coerceIn(0, world.w - 1)
+        val cy = y.coerceIn(0, world.h - 1)
+        val tile = world.tileAt(cx, cy)
+        val season = seasonAt(world, cy)
+        val latitude = kotlin.math.abs(cy / world.h.toFloat() - 0.5f) * 2f
+        val seasonTemp = when (season) {
+            WorldSeason.SPRING -> 0.08f
+            WorldSeason.SUMMER -> 0.25f
+            WorldSeason.AUTUMN -> -0.02f
+            WorldSeason.WINTER -> -0.25f
+        }
+        val biomeTemp = when (tile) {
+            Tile.PERMAFROST, Tile.SNOW, Tile.DEEP, Tile.MOUNTAIN -> -0.22f
+            Tile.INFERNAL, Tile.ARCANE_DESERT, Tile.SAND, Tile.SAVANNA -> 0.18f
+            Tile.JUNGLE, Tile.SWAMP -> 0.12f
+            else -> 0f
+        }
+        val temperature = (0.52f + seasonTemp - latitude * 0.16f + biomeTemp).coerceIn(0f, 1f)
+        val moisture = when (tile) {
+            Tile.SWAMP, Tile.JUNGLE, Tile.MUSHROOM, Tile.SPIRIT_GROVE -> 0.88f
+            Tile.FOREST, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER -> 0.68f
+            Tile.SAND, Tile.ARCANE_DESERT, Tile.WASTELAND, Tile.INFERNAL -> 0.16f
+            Tile.SAVANNA, Tile.GRASS, Tile.CLOVER -> 0.42f
+            Tile.PERMAFROST, Tile.SNOW -> 0.34f
+            else -> 0.5f
+        }
+        val epoch = floor(world.time / WEATHER_PERIOD).toInt()
+        val roll = random01(world.seed, cx / CHUNK, cy / CHUNK, epoch)
+        val weather = when {
+            temperature < 0.25f && moisture > 0.22f && roll < 0.42f -> WorldWeather.SNOW
+            moisture > 0.72f && roll < 0.16f -> WorldWeather.STORM
+            moisture > 0.48f && roll < 0.43f -> WorldWeather.RAIN
+            season == WorldSeason.AUTUMN && roll < 0.22f -> WorldWeather.MIST
+            temperature > 0.72f && moisture < 0.32f && roll < 0.34f -> WorldWeather.DROUGHT
+            else -> WorldWeather.CLEAR
+        }
+        return ClimateSample(season, weather, temperature, moisture)
+    }
+
+    fun growthMultiplier(world: World): Float {
+        // The map's two hemispheres have opposite seasons; use the world-equator average.
+        val north = seasonAt(world, world.h / 4)
+        val south = seasonAt(world, world.h * 3 / 4)
+        return ((north.growth + south.growth) * 0.5f).coerceIn(0.65f, 1.2f)
+    }
+
+    fun harvestMultiplier(world: World, x: Int, y: Int): Float {
+        val sample = sampleAt(world, x, y)
+        val tropical = world.tileAt(x.coerceIn(0, world.w - 1), y.coerceIn(0, world.h - 1)) in
+            setOf(Tile.JUNGLE, Tile.SWAMP, Tile.MUSHROOM, Tile.INFERNAL)
+        val seasonal = if (tropical) 1f + (sample.season.harvest - 1f) * 0.35f else sample.season.harvest
+        val weather = when (sample.weather) {
+            WorldWeather.RAIN -> 1.12f
+            WorldWeather.STORM -> 1.08f
+            WorldWeather.DROUGHT -> 0.72f
+            WorldWeather.SNOW -> 0.82f
+            WorldWeather.MIST -> 1.03f
+            WorldWeather.CLEAR -> 1f
+        }
+        return (seasonal * weather).coerceIn(0.5f, 1.35f)
+    }
+
+    fun creatureHazard(world: World, tile: Int, speciesKey: String, x: Int, y: Int): Float {
+        val sample = sampleAt(world, x, y)
+        val coldAdapted = speciesKey in setOf("penguin", "bear", "wolf", "dragon", "wisp")
+        val heatAdapted = speciesKey in setOf("scorpion", "snake", "dragon", "buffalo")
+        var hazard = 0f
+        if (sample.season == WorldSeason.WINTER && !coldAdapted &&
+            tile in setOf(Tile.SAVANNA, Tile.JUNGLE, Tile.SWAMP, Tile.GRASS, Tile.FOREST, Tile.FLOWER)) {
+            hazard += 0.00045f
+        }
+        if (sample.temperature > 0.78f && !heatAdapted &&
+            tile in setOf(Tile.SAND, Tile.SAVANNA, Tile.ARCANE_DESERT, Tile.WASTELAND)) {
+            hazard += 0.00035f
+        }
+        if (sample.weather == WorldWeather.DROUGHT && !heatAdapted) hazard += 0.0002f
+        if (sample.weather == WorldWeather.SNOW && !coldAdapted) hazard += 0.00015f
+        return hazard.coerceAtMost(0.001f)
+    }
+
+    fun atlasSummary(world: World, x: Int = world.w / 2, y: Int = world.h / 2): String {
+        val sample = sampleAt(world, x, y)
+        return buildString {
+            appendLine("Local season: ${sample.season.displayName}")
+            appendLine("Current weather: ${sample.weather.displayName}")
+            appendLine("Temperature index: ${(sample.temperature * 100).toInt()}/100")
+            appendLine("Moisture index: ${(sample.moisture * 100).toInt()}/100")
+            appendLine()
+            appendLine("The northern and southern hemispheres run opposite seasons.")
+            appendLine("Season and weather influence biome spread, harvest yield and creature survival.")
+            appendLine("Climate is seed-stable and derived from the world clock, so it survives save/load without extra save fields.")
+        }
+    }
+
+    private fun random01(seed: Long, x: Int, y: Int, epoch: Int): Float {
+        var z = seed xor (x.toLong() * -7046029254386353131L) xor
+            (y.toLong() * -4658895280553007687L) xor (epoch.toLong() * -7723592293110705685L)
+        z = (z xor (z ushr 30)) * -4658895280553007687L
+        z = (z xor (z ushr 27)) * -7723592293110705685L
+        z = z xor (z ushr 31)
+        return ((z ushr 40) and 0xFFFFFFL).toFloat() / 16777215f
+    }
+}
