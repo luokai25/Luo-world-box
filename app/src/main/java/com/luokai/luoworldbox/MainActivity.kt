@@ -337,7 +337,7 @@ class MainActivity : Activity(), GameView.Host {
                 val catalogue = DivineSystems.ALL.joinToString("\n\n") {
                     "${it.name.uppercase()} — ${it.school} · Tier ${it.rank}\n${it.description}"
                 }
-                showAtlasText("Godly worldcraft", "24 divine skills across pantheon, ascension and worldcraft schools", catalogue)
+                showAtlasText("Godly worldcraft", "25 divine skills across pantheon, ascension and worldcraft schools", catalogue)
             },
             AtlasEntry("⚜  Gods, demigods & pantheon", "LIVING DIVINE ROSTER", "Meet mythic gods, track worship and influence, and inspect mortal ascensions") {
                 view.queryGame({ w -> GodSystems.summary(w) }) {
