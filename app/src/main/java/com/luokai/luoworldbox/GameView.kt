@@ -1558,6 +1558,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             y in (320f * dp)..(352f * dp) -> "rotate"
             y in (356f * dp)..(388f * dp) -> "harvest"
             y in (392f * dp)..(424f * dp) -> "enter"
+            y in (460f * dp)..(492f * dp) -> "life"
             else -> ""
         }
     }
@@ -1599,6 +1600,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             val state = DimensionalSystems.state(w)
                             toasts.add("Gate transit • Z=" + "%.1f".format(state.observerZ) + " W=" + "%.1f".format(state.observerW))
                         } else toasts.add("Select a W-Gate first")
+                        toastLife.add(4f)
+                    }
+                    "life" -> {
+                        val state = DimensionalSystems.state(w)
+                        val form = DimensionalSystems.spawnLifeForm(w, camX, camY, state.observerZ, state.observerW)
+                        toasts.add(if (form == null) "4D ecology population limit reached" else "Life emerged: " + form.species)
                         toastLife.add(4f)
                     }
                 }
@@ -1749,6 +1756,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawText(if (dimensionalHarvest) "TAP TO HARVEST" else "✦ HARVEST", 94f * dp, 376f * dp, text)
         roundBox(canvas, 62f * dp, 392f * dp, 126f * dp, 424f * dp, 0xD92A3040.toInt(), 0xFF8A78C9.toInt())
         canvas.drawText("⇢ ENTER GATE", 94f * dp, 412f * dp, text)
+        roundBox(canvas, 62f * dp, 460f * dp, 126f * dp, 492f * dp, 0xD927382E.toInt(), 0xFF6B9A78.toInt())
+        canvas.drawText("SPAWN LIFE", 94f * dp, 480f * dp, text)
         text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
         text.textAlign = Paint.Align.LEFT
         canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 438f * dp, text)
@@ -1936,6 +1945,37 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.drawPath(dimensionalPath, stroke)
             addPaint.color = (min(75, alpha / 3) shl 24) or (color and 0x00FFFFFF)
             canvas.drawCircle(cx, cy, 10f * dp, addPaint)
+        }
+
+        // Render persistent organisms in the active four-dimensional cross-section.
+        var renderedLife = 0
+        for (life in DimensionalSystems.lifeForms(w)) {
+            if (!life.alive || renderedLife >= 100) continue
+            val dz = life.z - state.observerZ
+            val dw = life.w - state.observerW
+            if (kotlin.math.abs(dz) > 12f || kotlin.math.abs(dw) > 12f) continue
+            val px = ox + life.x * s + dw * 11f * dp
+            val py = oy + life.y * s - dz * s - dw * 6f * dp
+            if (px < -24f * dp || px > width + 24f * dp || py < -24f * dp || py > height + 24f * dp) continue
+            renderedLife++
+            val tint = when (life.species) {
+                "Void Ray" -> 0xFF78C7FF.toInt()
+                "Chronal Moth" -> 0xFFFFD27A.toInt()
+                "Stellar Carapace" -> 0xFFFFA5D0.toInt()
+                "Lifeweave Sylph" -> 0xFF8BE0A2.toInt()
+                "Foldspace Stalker" -> 0xFFB18CFF.toInt()
+                "Gravity Koi" -> 0xFFFFB86B.toInt()
+                "Memory Wisp" -> 0xFFE6A7FF.toInt()
+                else -> 0xFFB9F2C7.toInt()
+            }
+            addPaint.color = 0x553CEBFF
+            canvas.drawCircle(px, py, 8f * dp, addPaint)
+            fill.color = tint
+            canvas.drawCircle(px, py, (2.2f + life.health / 100f * 1.8f) * dp, fill)
+            stroke.color = tint
+            stroke.strokeWidth = 1.1f * dp
+            canvas.drawLine(px - 5f * dp, py, px + 5f * dp, py, stroke)
+            canvas.drawLine(px, py - 5f * dp, px, py + 5f * dp, stroke)
         }
 
         // Screen-fixed four-axis compass: X/Y map plane, Z height, W the extra spatial direction.
