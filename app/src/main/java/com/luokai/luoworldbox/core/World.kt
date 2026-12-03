@@ -160,7 +160,9 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     fun setTile(i: Int, t: Int) {
         if (tiles[i].toInt() == t) return
         tiles[i] = t.toByte()
+        val x = i % w
         val y = i / w
+        if (qi.isNotEmpty()) refreshQiAt(x, y)
         if (y > 0) dirtyRow(y - 1)
         dirtyRow(y)
         if (y < h - 1) dirtyRow(y + 1)
