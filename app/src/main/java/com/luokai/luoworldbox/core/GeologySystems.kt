@@ -1,6 +1,5 @@
 package com.luokai.luoworldbox.core
 
-import kotlin.math.abs
 import kotlin.math.sqrt
 
 enum class PlateBoundary { NONE, CONVERGENT, DIVERGENT, TRANSFORM }
@@ -41,20 +40,21 @@ object GeologySystems {
                 val cy = (py + 0.5f + jitter(seed, id * 2 + 1) * 0.42f) / PLATES_PER_AXIS
                 val dx = nx - cx
                 val dy = ny - cy
-                val distance = sqrt(dx * dx + dy * dy)
-                if (distance < first) {
+                val distanceSquared = dx * dx + dy * dy
+                if (distanceSquared < first) {
                     second = first
                     secondId = firstId
-                    first = distance
+                    first = distanceSquared
                     firstId = id
-                } else if (distance < second) {
-                    second = distance
+                } else if (distanceSquared < second) {
+                    second = distanceSquared
                     secondId = id
                 }
             }
         }
 
-        val gap = (second - first).coerceAtLeast(0f)
+        // Only the two nearest plate centres need square roots; avoid nine sqrt calls per sample.
+        val gap = (sqrt(second) - sqrt(first)).coerceAtLeast(0f)
         val stress = (1f - gap / 0.19f).coerceIn(0f, 1f)
         if (stress < 0.02f || secondId < 0) {
             return TectonicSample(firstId, secondId, PlateBoundary.NONE, stress, 0f)
