@@ -27,6 +27,7 @@ import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
 import com.luokai.luoworldbox.core.BiomeSystems
 import com.luokai.luoworldbox.core.DivineSystems
+import com.luokai.luoworldbox.core.GodSystems
 import com.luokai.luoworldbox.core.DimensionalSystems
 import com.luokai.luoworldbox.core.WorldClimateSystems
 import com.luokai.luoworldbox.core.civ.Content
@@ -336,7 +337,12 @@ class MainActivity : Activity(), GameView.Host {
                 val catalogue = DivineSystems.ALL.joinToString("\n\n") {
                     "${it.name.uppercase()} — ${it.school} · Tier ${it.rank}\n${it.description}"
                 }
-                showAtlasText("Godly worldcraft", "17 divine skills across nine schools", catalogue)
+                showAtlasText("Godly worldcraft", "24 divine skills across pantheon, ascension and worldcraft schools", catalogue)
+            },
+            AtlasEntry("⚜  Gods, demigods & pantheon", "LIVING DIVINE ROSTER", "Meet mythic gods, track worship and influence, and inspect mortal ascensions") {
+                view.queryGame({ w -> GodSystems.summary(w) }) {
+                    showAtlasText("Gods & demigods", "Living pantheon · divine lineage · mortal ascension", it)
+                }
             },
             AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },

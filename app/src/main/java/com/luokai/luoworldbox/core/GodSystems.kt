@@ -136,6 +136,19 @@ object GodSystems {
         return gods.size
     }
 
+    fun summary(world: World): String {
+        val list = beings(world)
+        if (list.isEmpty()) return "No gods have awakened yet. Use Awaken Pantheon in Godly Worldcraft to call the first pantheon."
+        return list.sortedWith(compareBy<DivineBeing> { it.tier.ordinal }.thenBy { it.name }).joinToString("\n\n") { b ->
+            val tier = when (b.tier) {
+                DivineTier.GOD -> "GOD"
+                DivineTier.DEMIGOD -> "DEMIGOD"
+                DivineTier.NEAR_DEMIGOD -> "NEAR-DEMIGOD"
+            }
+            "$tier · ${b.name}\nDomain: ${b.domain}\nFollowers nearby: ${b.followers} · Worship: ${b.worship.toInt()} · Influence: ${b.influence.toInt()}\nTemperament: ${b.temperament}"
+        }
+    }
+
     fun tick(world: World, dt: Float) {
         val all = beings(world)
         if (all.isEmpty()) return
