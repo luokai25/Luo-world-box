@@ -102,12 +102,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_DIMENSION_BLOCK = 9
     private val MODE_DIMENSION_ERASE = 10
     private val MODE_DIMENSION_ROTATE = 11
+    private val MODE_DIMENSION_HARVEST = 12
     @Volatile private var dimensionalView = true
     @Volatile private var dimensionalCreate = false
     @Volatile private var dimensionalMove = false
     @Volatile private var dimensionalBlock = false
     @Volatile private var dimensionalErase = false
     @Volatile private var dimensionalRotate = false
+    @Volatile private var dimensionalHarvest = false
     private val dimensionalRotationLock = Any()
     private var pendingRotationXW = 0f
     private var pendingRotationYW = 0f
@@ -415,6 +417,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     dimensionalView && dimensionalBlock -> MODE_DIMENSION_BLOCK
                     dimensionalView && dimensionalErase -> MODE_DIMENSION_ERASE
                     dimensionalView && dimensionalRotate -> MODE_DIMENSION_ROTATE
+                    dimensionalView && dimensionalHarvest -> MODE_DIMENSION_HARVEST
                     p != null && !p.inspect -> {
                         paintX = ev.x; paintY = ev.y; firstPaint = true; MODE_PAINT
                     }
@@ -486,6 +489,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_DIMENSION_MOVE -> if (tap) moveSelectedDimensionalObjectTo(ev.x, ev.y)
                     MODE_DIMENSION_BLOCK -> if (tap) placeDimensionalCellAt(ev.x, ev.y)
                     MODE_DIMENSION_ERASE -> if (tap) eraseDimensionalCellAt(ev.x, ev.y)
+                    MODE_DIMENSION_HARVEST -> if (tap) harvestDimensionalResourceAt(ev.x, ev.y)
                     MODE_NONE -> if (tap) {
                         menuRect(rect)
                         if (rect.contains(ev.x, ev.y)) host.openMenu()
@@ -1546,6 +1550,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             y in (248f * dp)..(280f * dp) -> "block"
             y in (284f * dp)..(316f * dp) -> "erase"
             y in (320f * dp)..(352f * dp) -> "rotate"
+            y in (356f * dp)..(388f * dp) -> "harvest"
             else -> ""
         }
     }
@@ -1554,13 +1559,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         when (action) {
             "toggle" -> {
                 dimensionalView = !dimensionalView
-                if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false }
+                if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false; dimensionalHarvest = false }
             }
-            "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false }
-            "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false }
-            "block" -> { dimensionalBlock = !dimensionalBlock; dimensionalCreate = false; dimensionalMove = false; dimensionalErase = false; dimensionalRotate = false }
-            "erase" -> { dimensionalErase = !dimensionalErase; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalRotate = false }
-            "rotate" -> { dimensionalRotate = !dimensionalRotate; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false }
+            "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false; dimensionalHarvest = false }
+            "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false; dimensionalHarvest = false }
+            "block" -> { dimensionalBlock = !dimensionalBlock; dimensionalCreate = false; dimensionalMove = false; dimensionalErase = false; dimensionalRotate = false; dimensionalHarvest = false }
+            "erase" -> { dimensionalErase = !dimensionalErase; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalRotate = false; dimensionalHarvest = false }
+            "rotate" -> { dimensionalRotate = !dimensionalRotate; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalHarvest = false }
+            "harvest" -> { dimensionalHarvest = !dimensionalHarvest; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false }
             else -> cmds.add(Runnable {
                 if (world !== w) return@Runnable
                 when (action) {
@@ -1584,6 +1590,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             })
         }
+    }
+
+    private fun harvestDimensionalResourceAt(sx: Float, sy: Float) {
+        val target = world ?: return
+        val wx = camX + (sx - width / 2f) / zoom
+        val wy = camY + (sy - height / 2f) / zoom
+        val state = DimensionalSystems.state(target)
+        val z = state.observerZ
+        val w = state.observerW
+        cmds.add(Runnable {
+            if (world !== target) return@Runnable
+            val result = DimensionalSystems.harvestResource(target, wx, wy, z, w)
+            if (result == null) toasts.add("Dimensional resource capacity reached")
+            else toasts.add("Harvested " + result.cell.material + " • " + result.biome.title)
+            toastLife.add(4f)
+            if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+        })
     }
 
     private fun createDimensionalObjectAt(sx: Float, sy: Float) {
@@ -1683,11 +1706,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         roundBox(canvas, 62f * dp, 140f * dp, 126f * dp, 172f * dp,
             if (dimensionalCreate) 0xFF71502A.toInt() else 0xD927382E.toInt(),
             if (dimensionalCreate) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
-        text.textSize = 11f * dp; text.color = 0xFFFFFFFF.toInt()
-        canvas.drawText(if (dimensionalCreate) "TAP WORLD" else "＋ CREATE", 94f * dp, 124f * dp, text)
-        roundBox(canvas, 62f * dp, 140f * dp, 126f * dp, 172f * dp,
-            if (dimensionalCreate) 0xFF71502A.toInt() else 0xD927382E.toInt(),
-            if (dimensionalCreate) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
         canvas.drawText(if (dimensionalCreate) "TAP WORLD" else "＋ CREATE", 94f * dp, 160f * dp, text)
         roundBox(canvas, 62f * dp, 176f * dp, 126f * dp, 208f * dp,
             if (dimensionalMove) 0xFF71502A.toInt() else 0xD927382E.toInt(),
@@ -1707,13 +1725,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (dimensionalRotate) 0xFF71502A.toInt() else 0xD927382E.toInt(),
             if (dimensionalRotate) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
         canvas.drawText(if (dimensionalRotate) "DRAG TO ROTATE" else "⟳ ROTATE", 94f * dp, 340f * dp, text)
+        roundBox(canvas, 62f * dp, 356f * dp, 126f * dp, 388f * dp,
+            if (dimensionalHarvest) 0xFF71502A.toInt() else 0xD927382E.toInt(),
+            if (dimensionalHarvest) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
+        canvas.drawText(if (dimensionalHarvest) "TAP TO HARVEST" else "✦ HARVEST", 94f * dp, 376f * dp, text)
         text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
         text.textAlign = Paint.Align.LEFT
-        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 366f * dp, text)
+        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 402f * dp, text)
         val biome = DimensionalTerrain.biomeAt(w.seed, camX, camY, state.observerZ, state.observerW)
         text.textSize = 9f * dp
         text.color = 0xFFD8E7FF.toInt()
-        canvas.drawText(if (kotlin.math.abs(state.observerZ) + kotlin.math.abs(state.observerW) < 0.01f) "ORIGIN WORLD SLICE" else biome.title.uppercase(), 64f * dp, 382f * dp, text)
+        canvas.drawText(if (kotlin.math.abs(state.observerZ) + kotlin.math.abs(state.observerW) < 0.01f) "ORIGIN WORLD SLICE" else biome.title.uppercase(), 64f * dp, 418f * dp, text)
         text.textAlign = Paint.Align.CENTER
     }
 

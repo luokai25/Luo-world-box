@@ -57,6 +57,18 @@ class DimensionalSystemsTest {
         }
     }
 
+    @Test fun harvestingExtractsTheResourceOfTheExactFourDimensionalBiome() {
+        val world = World(64, 64, 111L)
+        val x = 23f; val y = 41f; val z = 3f; val w = 8f
+        val expected = DimensionalTerrain.biomeAt(world.seed, x, y, z, w)
+        val harvested = DimensionalSystems.harvestResource(world, x, y, z, w)!!
+        assertEquals(expected, harvested.biome)
+        assertEquals(expected.resource, harvested.cell.material)
+        assertEquals(z.toInt(), harvested.cell.z)
+        assertEquals(w.toInt(), harvested.cell.w)
+        assertEquals(1, DimensionalSystems.snapshotCells(world).size)
+    }
+
     @Test fun fourDimensionalCellsCanBePaintedReplacedAndErasedAtDifferentSlices() {
         val world = World(64, 64, 105L)
         val first = DimensionalSystems.placeCell(world, 12f, 14f, 2f, 5f)!!

@@ -101,7 +101,7 @@ object DimensionalSystems {
         "Tesseract Anchor", "W-Gate", "Hyper Habitat", "Axiom Observatory",
         "Dimensional Foundry", "Hyper Garden", "Foldspace Tower", "World Seed"
     )
-    private val materials = arrayOf("Axiom Glass", "Voidsilver", "Chronal Crystal", "Lifeweave", "Stellar Bone", "Voidstone")
+    private val materials = arrayOf("Axiom Glass", "Voidsilver", "Chronal Crystal", "Lifeweave", "Stellar Bone", "Voidstone", "Memory Crystal")
 
     @Synchronized fun state(world: World): DimensionalState = states.getOrPut(world) { DimensionalState() }
     @Synchronized fun camera(world: World): DimensionalCameraState = camerasByWorld.getOrPut(world) { DimensionalCameraState() }
@@ -129,6 +129,29 @@ object DimensionalSystems {
             cellList.add(cell)
         }
         return cell
+    }
+
+    data class HarvestResult(val biome: DimensionalBiome, val cell: DimensionalCell)
+
+    /** Extracts the resource native to the exact four-dimensional biome slice. */
+    @Synchronized fun harvestResource(world: World, x: Float, y: Float, z: Float, w: Float): HarvestResult? {
+        val cx = x.roundToInt().coerceIn(0, world.w - 1)
+        val cy = y.roundToInt().coerceIn(0, world.h - 1)
+        val cz = z.roundToInt().coerceIn(-100000, 100000)
+        val cw = w.roundToInt().coerceIn(-100000, 100000)
+        val biome = DimensionalTerrain.biomeAt(world.seed, cx.toFloat(), cy.toFloat(), cz.toFloat(), cw.toFloat())
+        val resource = biome.resource
+        if (resource !in materials) return null
+        val cell = DimensionalCell(cx, cy, cz, cw, resource)
+        val cellList = cells(world)
+        val old = cellList.indexOfFirst { it.x == cx && it.y == cy && it.z == cz && it.w == cw }
+        if (old >= 0) cellList[old] = cell
+        else {
+            if (cellList.size >= 10000) return null
+            cellList.add(cell)
+        }
+        world.log("Harvested $resource from ${biome.title} at Z=$cz W=$cw")
+        return HarvestResult(biome, cell)
     }
 
     @Synchronized fun removeCell(world: World, x: Float, y: Float, z: Float, w: Float): Boolean {
