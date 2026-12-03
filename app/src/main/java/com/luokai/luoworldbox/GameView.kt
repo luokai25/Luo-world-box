@@ -982,6 +982,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             canvas.drawCircle(px, py, (1.2f + phase * 2.2f) * dp, fill)
                         }
                     }
+                    if (s >= 3.5f) drawArchitectureAccents(canvas, w, b.x, b.y, arch, dst, roof)
                 }
             }
         }
@@ -998,6 +999,59 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawBrush(canvas)
         drawHud(canvas, w)
         if (panelOpen) drawCanvasPanel(canvas)
+    }
+
+    /** Animated heraldry and restrained magical roof lights for major settlement landmarks. */
+    private fun drawArchitectureAccents(
+        canvas: Canvas, w: World, bx: Int, by: Int, arch: String, dst: RectF, kingdomColor: Int
+    ) {
+        val landmark = arch.startsWith("castle") || arch.startsWith("citadel") ||
+            arch.startsWith("hall") || arch.startsWith("cathedral") ||
+            arch.startsWith("temple") || arch.startsWith("tower") ||
+            arch.startsWith("manor") || arch.startsWith("pagoda") ||
+            arch.startsWith("sanctum") || arch.startsWith("observatory")
+        if (!landmark || dst.top < 10f * dp) return
+
+        val oldColor = stroke.color
+        val oldWidth = stroke.strokeWidth
+        val oldStyle = stroke.style
+        val poleX = dst.centerX()
+        val poleTop = dst.top - 9f * dp
+        val poleBottom = dst.top + 1f * dp
+        val wind = sin(w.time.toFloat() * 0.9f + bx * 0.31f + by * 0.17f) * 2.2f * dp
+        val flagTip = poleX + 7f * dp + wind
+        val flagMid = poleX + 6f * dp + wind * 0.72f
+        val banner = (kingdomColor and 0x00FFFFFF) or 0xFF000000.toInt()
+
+        fill.color = 0xFF4A4035.toInt()
+        canvas.drawRect(poleX, poleTop, poleX + 1.1f * dp, poleBottom, fill)
+        fill.color = banner
+        canvas.drawRect(poleX + 1f * dp, poleTop + 1f * dp,
+            poleX + 5f * dp + wind * 0.55f, poleTop + 4.5f * dp, fill)
+
+        stroke.style = Paint.Style.STROKE
+        stroke.strokeWidth = 1.15f * dp
+        stroke.color = banner
+        canvas.drawLine(poleX + 1f * dp, poleTop + 1f * dp, flagTip, poleTop + 2.4f * dp, stroke)
+        canvas.drawLine(flagTip, poleTop + 2.4f * dp, flagMid, poleTop + 5.5f * dp, stroke)
+        canvas.drawLine(flagMid, poleTop + 5.5f * dp, poleX + 1f * dp, poleTop + 4.5f * dp, stroke)
+        stroke.strokeWidth = 0.8f * dp
+        stroke.color = 0xFFE8D08A.toInt()
+        canvas.drawLine(poleX + 2f * dp, poleTop + 2.2f * dp,
+            poleX + 4f * dp + wind * 0.3f, poleTop + 2.2f * dp, stroke)
+
+        if (arch.startsWith("temple") || arch.startsWith("cathedral") ||
+            arch.startsWith("sanctum") || arch.startsWith("observatory")) {
+            val night = w.nightLevel().coerceIn(0f, 1f)
+            if (night > 0.18f) {
+                fill.color = ((night * 48f).toInt().coerceIn(0, 48) shl 24) or 0x00FFD98A
+                canvas.drawCircle(dst.centerX(), dst.top + dst.height() * 0.28f,
+                    (2.2f + night * 2f) * dp, fill)
+            }
+        }
+        stroke.color = oldColor
+        stroke.strokeWidth = oldWidth
+        stroke.style = oldStyle
     }
 
     private fun drawVillages(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
