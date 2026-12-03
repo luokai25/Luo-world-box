@@ -161,7 +161,8 @@ fun World.civFindSpot(v: Village, bt: BType): Int {
     val coastal = bt.arch.startsWith("dock")
     val rocky = bt.arch.startsWith("mine") || bt.id == "quarry"
     val tries = if (coastal || rocky) 120 else 40
-    val reach = if (coastal || rocky) 34f else v.radius * 0.9f + 4f + v.buildings.size * 0.3f
+    val organicReach = v.radius * 0.9f + 4f + v.buildings.size * 0.3f
+    val reach = if (coastal || rocky) 34f else minOf(SettlementSystems.footprintLimit(v.era, v.buildings.size), organicReach)
     var fallback = -1
     var best = -1
     var bestScore = 0f

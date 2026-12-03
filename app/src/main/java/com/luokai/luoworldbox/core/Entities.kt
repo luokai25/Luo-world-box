@@ -138,6 +138,8 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
     var jobCount: IntArray = IntArray(16)
     var atWar: Boolean = false
     var tradeCd: Float = 0f
+    // Prevents repeated colony attempts while migrants establish their new settlement.
+    var expansionCd: Float = 0f
 
     fun knows(id: String): Boolean {
         val t = Content.techById[id] ?: return false

@@ -666,8 +666,37 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         setTarget(c, cx + cos(ang) * d, cy + sin(ang) * d)
     }
 
-    private fun pickHome(v: Village, c: Creature): Int =
-        if (v.houses.isEmpty()) -1 else v.houses[(c.id * 7 + 3) % v.houses.size]
+    private fun pickHome(v: Village, c: Creature): Int {
+        if (v.houses.isEmpty()) return -1
+        val familyId = MetaSystems.person(this, c.id)?.familyId ?: -1
+        var emptyHouse = -1
+        for (anchor in v.houses) {
+            val building = buildingOf(v, anchor) ?: continue
+            val capacity = SettlementSystems.householdCapacity(building.bt.cap)
+            var occupants = 0
+            var sameFamily = false
+            var otherFamily = false
+            for (resident in creatures) {
+                if (!resident.alive || resident.villageId != v.id || resident.homeIdx != anchor) continue
+                occupants++
+                val residentFamily = MetaSystems.person(this, resident.id)?.familyId ?: -2
+                if (familyId >= 0 && residentFamily == familyId) sameFamily = true else otherFamily = true
+            }
+            if (occupants >= capacity || (otherFamily && familyId >= 0)) continue
+            if (sameFamily) return anchor
+            if (occupants == 0 && emptyHouse < 0) emptyHouse = anchor
+        }
+        return emptyHouse
+    }
+
+    private fun hasHouseholdRoom(v: Village, anchor: Int): Boolean {
+        if (anchor < 0) return false
+        val building = buildingOf(v, anchor) ?: return false
+        val capacity = SettlementSystems.householdCapacity(building.bt.cap)
+        var occupants = 0
+        for (resident in creatures) if (resident.alive && resident.villageId == v.id && resident.homeIdx == anchor) occupants++
+        return occupants < capacity
+    }
 
     private fun pickJob(c: Creature, v: Village): Int = civPickJob(c, v)
 
@@ -788,7 +817,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (mate == null) return
         if (sp.kind == Kind.SAPIENT) {
             val v = villageById(c.villageId) ?: return
-            if (v.pop >= v.capacity + 2) return
+            val settlementLimit = SettlementSystems.populationLimit(v.era, v.buildings.size)
+            if (v.pop >= min(v.capacity + 2, settlementLimit)) return
+            if (c.homeIdx < 0 || bld.getOrNull(c.homeIdx) != v.id + 1) c.homeIdx = pickHome(v, c)
+            if (!hasHouseholdRoom(v, c.homeIdx)) return
         }
         val chance = 0.5f * ageFx.birth
         c.breedCd = (if (sp.kind == Kind.SAPIENT) 22f else 32f) / ageFx.birth
@@ -796,6 +828,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val b = spawn(sp, c.x, c.y, false) ?: return
         b.villageId = c.villageId
         b.kingdomId = c.kingdomId
+        b.homeIdx = c.homeIdx
         b.hunger = 0.9f
         b.talent = ((c.talent + mate.talent) / 2f + (rnd.nextFloat() - 0.5f) * 0.3f).coerceIn(0f, 1f)
         b.element = if (rnd.nextBoolean()) c.element else mate.element
@@ -957,6 +990,122 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         }
     }
 
+    /**
+     * Population pressure creates daughter settlements. Migrants are selected by family
+     * cluster, retain their identities and kingdom, and establish housing in a new footprint.
+     */
+    private fun stepSettlementExpansion(dt: Float) {
+        for (v in villages.toList()) {
+            if (v.expansionCd > 0f) { v.expansionCd = (v.expansionCd - dt).coerceAtLeast(0f); continue }
+            if (v.pop < 8 || v.buildings.isEmpty()) continue
+            val tier = SettlementSystems.tier(v.era, v.buildings.size)
+            val threshold = SettlementSystems.colonyThreshold(v.pop, v.capacity, tier.populationLimit)
+            if (v.pop < threshold) continue
+            val residents = creatures.filter { it.alive && it.villageId == v.id && it.spId == v.speciesId }
+            val adults = residents.filter { it.isAdult }
+            if (adults.size < 6) { v.expansionCd = 12f; continue }
+
+            val grouped = adults.groupBy { MetaSystems.person(this, it.id)?.familyId ?: -it.id }
+            val chosenFamilies = LinkedHashSet<Int>()
+            var chosenAdults = 0
+            for ((familyId, members) in grouped.entries.sortedByDescending { it.value.size }) {
+                if (members.size > 12 || chosenAdults + members.size > 14) continue
+                chosenFamilies.add(familyId)
+                chosenAdults += members.size
+                if (chosenAdults >= 7) break
+            }
+            if (chosenAdults < 6) {
+                chosenFamilies.clear()
+                for (adult in adults.take(8)) chosenFamilies.add(MetaSystems.person(this, adult.id)?.familyId ?: -adult.id)
+            }
+            val migrants = residents.filter { resident ->
+                val familyId = MetaSystems.person(this, resident.id)?.familyId ?: -resident.id
+                familyId in chosenFamilies
+            }.take(18)
+            if (migrants.count { it.isAdult } < 6) { v.expansionCd = 12f; continue }
+
+            val site = findColonySite(v)
+            if (site < 0) { v.expansionCd = 18f; continue }
+            val colony = Village(nextVillageId++, Names.make(rnd, 2), v.speciesId,
+                site % w + 0.5f, site / w + 0.5f)
+
+            var kingdom = kingdomById(v.kingdomId)
+            val kingdomPopulation = if (kingdom == null) 0 else creatures.count { it.alive && it.kingdomId == kingdom!!.id }
+            val kingdomVillages = if (kingdom == null) 0 else villages.count { it.kingdomId == kingdom!!.id }
+            val kingdomEra = if (kingdom == null) v.era else villages.filter { it.kingdomId == kingdom!!.id }.maxOfOrNull { it.era } ?: v.era
+            val cities = if (kingdom == null) 0 else villages.count {
+                it.kingdomId == kingdom!!.id && SettlementSystems.tier(it.era, it.buildings.size).populationLimit >= 600
+            }
+            val kingdomLimit = SettlementSystems.kingdomPopulationLimit(kingdomVillages, cities, kingdomEra)
+            if (kingdom == null || kingdomPopulation >= kingdomLimit) {
+                val parentColor = kingdom?.color ?: KINGDOM_COLORS[rnd.nextInt(KINGDOM_COLORS.size)]
+                val leader = migrants.first { it.isAdult }
+                val newKingdom = Kingdom(nextKingdomId++, Names.make(rnd, 2), colony.speciesId,
+                    if (kingdom == null) parentColor else (parentColor and 0x00FFFFFF) or 0xFF000000.toInt(), year)
+                newKingdom.kingId = leader.id
+                newKingdom.kingName = leader.name
+                newKingdom.capitalId = colony.id
+                kingdoms.add(newKingdom)
+                colony.kingdomId = newKingdom.id
+                log("${newKingdom.name} declared independence as a new kingdom")
+                kingdom = newKingdom
+            } else colony.kingdomId = kingdom.id
+
+            civInit(colony)
+            for (tech in Content.TECHS) if (v.knows(tech.id)) colony.setTech(tech.index)
+            civRecompute(colony)
+            villages.add(colony)
+            for (migrant in migrants) {
+                migrant.villageId = colony.id
+                migrant.kingdomId = colony.kingdomId
+                migrant.homeIdx = -1
+                migrant.act = Act.IDLE
+                migrant.workTile = -1
+                migrant.target = -1
+                migrant.chase = null
+                migrant.hasTarget = false
+                migrant.inside = false
+                migrant.sleeping = false
+            }
+            Content.buildingById["lean_to"]?.let { starter ->
+                repeat(3) {
+                    val anchor = civFindSpot(colony, starter)
+                    if (anchor >= 0) civPlaceNow(colony, starter, anchor)
+                }
+            }
+            colony.pop = migrants.size
+            colony.expansionCd = 50f
+            v.pop = (v.pop - migrants.size).coerceAtLeast(0)
+            v.expansionCd = 50f
+            log("${migrants.size} settlers left ${v.name} and founded ${colony.name}")
+            sound("pop")
+        }
+    }
+
+    private fun findColonySite(origin: Village): Int {
+        var best = -1
+        var bestScore = -Float.MAX_VALUE
+        repeat(180) {
+            val angle = rnd.nextFloat() * 6.2831855f
+            val distance = 22f + rnd.nextFloat() * 24f
+            val x = (origin.cx + cos(angle) * distance).toInt()
+            val y = (origin.cy + sin(angle) * distance).toInt()
+            if (!inBounds(x, y)) return@repeat
+            val index = y * w + x
+            val terrain = tiles[index].toInt()
+            if (terrain != Tile.GRASS && terrain != Tile.SOIL && terrain != Tile.SAND && terrain != Tile.FOREST) return@repeat
+            if (bld[index] != 0 || fire[index].toInt() != 0) return@repeat
+            for (other in villages) {
+                val dx = other.cx - (x + 0.5f)
+                val dy = other.cy - (y + 0.5f)
+                if (dx * dx + dy * dy < 20f * 20f) return@repeat
+            }
+            val score = (if (terrain == Tile.GRASS || terrain == Tile.SOIL) 3f else 1f) + rnd.nextFloat()
+            if (score > bestScore) { bestScore = score; best = index }
+        }
+        return best
+    }
+
     private fun stepVillages(dt: Float) {
         for (v in villages) v.pop = 0
         for (c in creatures) {
@@ -999,6 +1148,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 vit.remove()
             }
         }
+        stepSettlementExpansion(dt)
         // conquest: an undefended village falls to enemy soldiers standing in it
         if (laws.wars && kingdoms.size > 1 && wars.isNotEmpty()) {
             for (v in villages) {

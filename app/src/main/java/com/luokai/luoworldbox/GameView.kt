@@ -78,6 +78,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun cycleMinimapLayer() { minimapLayer = (minimapLayer + 1) % 5 }
     @Volatile var sfx: Sfx? = null
     private val sprites = SpriteBank()
+    private val settlementBoundaryPath = Path()
+    private val settlementBoundaryRadii = FloatArray(36)
     private val ui = Handler(Looper.getMainLooper())
     private val cmds = ConcurrentLinkedQueue<Runnable>()
     private var thread: Thread? = null
@@ -1116,23 +1118,66 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun drawVillages(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
+        val count = settlementBoundaryRadii.size
         for (v in w.villages) {
             val k = w.kingdomById(v.kingdomId) ?: continue
             val cx = ox + v.cx * s
             val cy = oy + v.cy * s
-            val r = v.radius * s
-            if (cx + r < 0 || cx - r > width || cy + r < 0 || cy - r > height) continue
+            val radii = settlementBoundaryRadii
+            for (i in 0 until count) {
+                val angle = i * (6.2831853f / count)
+                val dx = cos(angle); val dy = sin(angle)
+                var extent = 2.5f
+                for (building in v.buildings) {
+                    val bt = building.bt
+                    val bx = building.x + bt.w * 0.5f - v.cx
+                    val by = building.y + bt.h * 0.5f - v.cy
+                    val half = kotlin.math.sqrt(bt.w * bt.w + bt.h * bt.h) * 0.5f + 1.8f
+                    val projection = bx * dx + by * dy
+                    val lateral = kotlin.math.abs(bx * dy - by * dx)
+                    if (projection > -half && lateral <= half + 2f) extent = max(extent, projection + half)
+                }
+                for (field in v.fields) {
+                    val fx = field % w.w + 0.5f - v.cx
+                    val fy = field / w.w + 0.5f - v.cy
+                    val projection = fx * dx + fy * dy
+                    val lateral = kotlin.math.abs(fx * dy - fy * dx)
+                    if (projection > 0f && lateral < 1.5f) extent = max(extent, projection + 1.2f)
+                }
+                if (v.site >= 0 && v.siteType >= 0) {
+                    val bt = Content.BUILDINGS[v.siteType]
+                    val sx = v.site % w.w + bt.w * 0.5f - v.cx
+                    val sy = v.site / w.w + bt.h * 0.5f - v.cy
+                    val projection = sx * dx + sy * dy
+                    if (projection > 0f && kotlin.math.abs(sx * dy - sy * dx) < 4f) extent = max(extent, projection + 3f)
+                }
+                radii[i] = extent.coerceAtMost(52f)
+            }
+            var maxRadius = 0f
+            for (radius in radii) maxRadius = max(maxRadius, radius)
+            val pixelRadius = maxRadius * s
+            if (cx + pixelRadius < 0 || cx - pixelRadius > width ||
+                cy + pixelRadius < 0 || cy - pixelRadius > height) continue
+            val boundary = settlementBoundaryPath
+            boundary.reset()
+            for (i in 0 until count) {
+                val angle = i * (6.2831853f / count)
+                val px = cx + cos(angle) * radii[i] * s
+                val py = cy + sin(angle) * radii[i] * s
+                if (i == 0) boundary.moveTo(px, py) else boundary.lineTo(px, py)
+            }
+            boundary.close()
             fill.color = (k.color and 0x00FFFFFF) or 0x26000000
-            canvas.drawCircle(cx, cy, r, fill)
+            canvas.drawPath(boundary, fill)
             stroke.color = (k.color and 0x00FFFFFF) or 0xB0000000.toInt()
             stroke.strokeWidth = 2f * dp
-            canvas.drawCircle(cx, cy, r, stroke)
+            canvas.drawPath(boundary, stroke)
             if (v.id == k.capitalId) {
                 text.textSize = 13f * dp
                 text.style = Paint.Style.STROKE; text.strokeWidth = 3f * dp; text.color = 0xCC000000.toInt()
-                canvas.drawText(k.name, cx, cy - r - 4 * dp, text)
+                canvas.drawText(k.name, cx, cy - pixelRadius - 4 * dp, text)
                 text.style = Paint.Style.FILL; text.color = k.color
-                canvas.drawText(k.name, cx, cy - r - 4 * dp, text)
+                canvas.drawText(k.name, cx, cy - pixelRadius - 4 * dp, text)
             }
         }
     }
