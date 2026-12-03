@@ -151,6 +151,10 @@ class MainActivity : Activity(), GameView.Host {
             enterImmersive()
         }
         d.show()
+        d.window?.setBackgroundDrawable(panelSurface(Color.rgb(30, 37, 31)))
+        d.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.rgb(255, 210, 122))
+        d.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.rgb(190, 211, 190))
+        d.getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.rgb(190, 211, 190))
         return d
     }
 
@@ -1337,8 +1341,12 @@ class MainActivity : Activity(), GameView.Host {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(8))
+            background = panelSurface(Color.rgb(30, 37, 31))
         }
-        fun label(s: String) = TextView(this).apply { text = s; textSize = 14f; setPadding(0, dp(10), 0, 0) }
+        fun label(s: String) = TextView(this).apply {
+            text = s; textSize = 14f; setTextColor(Color.rgb(224, 232, 223))
+            setPadding(0, dp(10), 0, 0)
+        }
         fun seek(title: String, max: Int, get: () -> Int, set: (Int) -> Unit, show: (Int) -> String) {
             val tv = label("")
             fun upd() { tv.text = "$title: ${show(get())}" }
@@ -1357,6 +1365,7 @@ class MainActivity : Activity(), GameView.Host {
         fun sw(title: String, get: () -> Boolean, set: (Boolean) -> Unit) {
             root.addView(Switch(this).apply {
                 text = title
+                setTextColor(Color.rgb(224, 232, 223))
                 isChecked = get()
                 setPadding(0, dp(6), 0, dp(6))
                 setOnCheckedChangeListener { _, c -> set(c) }
@@ -1365,11 +1374,15 @@ class MainActivity : Activity(), GameView.Host {
         root.addView(TextView(this).apply {
             text = "Choose a size and other options. Creating a new world will replace the current one."
             textSize = 13f
+            setTextColor(Color.rgb(224, 232, 223))
         })
         seek("Size", WorldConfig.SIZES.size - 1, { cfg.sizeIndex }, { cfg.sizeIndex = it },
             { "${WorldConfig.SIZE_NAMES[it]} (${WorldConfig.SIZES[it]}×${WorldConfig.SIZES[it]}) ${it + 1}/${WorldConfig.SIZES.size}" })
         sw("Populate with animals and tribes", { cfg.populate }, { cfg.populate = it })
-        val climateBtn = Button(this)
+        val climateBtn = Button(this).apply {
+            setTextColor(Color.rgb(255, 226, 168))
+            background = panelSurface(Color.rgb(48, 62, 52))
+        }
         fun updClimate() { climateBtn.text = "Climate: " + cfg.climate.name.lowercase().replaceFirstChar { it.uppercase() } }
         updClimate()
         climateBtn.setOnClickListener {
