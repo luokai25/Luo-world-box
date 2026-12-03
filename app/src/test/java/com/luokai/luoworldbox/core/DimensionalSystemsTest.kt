@@ -184,4 +184,39 @@ class DimensionalSystemsTest {
             assertEquals(1, DimensionalSystems.snapshotCells(restored).size)
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun fourDimensionalLifeMovesAdaptsAndPersistsAcrossReload() {
+        val dir = createTempDir(prefix = "luo-dim4-life-")
+        try {
+            val world = World(64, 64, 118L)
+            val biome = DimensionalTerrain.biomeAt(world.seed, 21f, 29f, 4f, 8f)
+            val life = DimensionalSystems.spawnLifeForm(world, 21f, 29f, 4f, 8f)!!
+            val names = listOf("Axiom Grazer", "Void Ray", "Chronal Moth", "Stellar Carapace", "Lifeweave Sylph", "Foldspace Stalker", "Gravity Koi", "Memory Wisp")
+            assertEquals(names[biome.ordinal], life.species)
+            val oldX = life.x
+            repeat(30) { DimensionalSystems.stepLifeForms(world, 1f) }
+            assertTrue(life.age > 0f)
+            assertTrue(life.adaptation > 0f)
+            assertTrue(life.x != oldX || life.y != 29f || life.z != 4f || life.w != 8f)
+            DimensionalSystems.save(dir, "life", world)
+            val restored = World(64, 64, 118L)
+            DimensionalSystems.load(dir, "life", restored)
+            val saved = DimensionalSystems.snapshotLifeForms(restored).single()
+            assertEquals(life.id, saved.id)
+            assertEquals(life.species, saved.species)
+            assertEquals(life.x, saved.x, 0.0001f)
+            assertEquals(life.w, saved.w, 0.0001f)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun dimensionalLifePopulationIsCappedAndCoordinatesAreClamped() {
+        val world = World(64, 64, 119L)
+        val life = DimensionalSystems.spawnLifeForm(world, -10f, 80f, 0f, 0f, "unknown")!!
+        assertEquals(0f, life.x, 0.0001f)
+        assertEquals(63f, life.y, 0.0001f)
+        assertNotEquals("unknown", life.species)
+        repeat(501) { DimensionalSystems.spawnLifeForm(world, 10f, 10f, 0f, it.toFloat()) }
+        assertEquals(500, DimensionalSystems.snapshotLifeForms(world).size)
+    }
+
 }

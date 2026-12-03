@@ -383,6 +383,8 @@ object DimensionalSystems {
                 val loadedCells: ArrayList<DimensionalCell>
                 val loadedCamera: DimensionalCameraState
                 val nextMaterial: Int
+                lifeFormsByWorld[world] = ArrayList()
+                nextLifeIdByWorld[world] = 1
                 when (raw) {
                     is DimensionalSaveEnvelope -> {
                         if (raw.version !in 1..3) continue
