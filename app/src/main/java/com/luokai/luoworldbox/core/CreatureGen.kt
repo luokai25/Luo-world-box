@@ -366,6 +366,117 @@ object CreatureGen {
         p.set(9, 7, 0xFFFFFF); p.set(15, 7, 0xFFFFFF); p.set(9, 8, 0x1A1210); p.set(15, 8, 0x1A1210)   // eye stalks
     }
 
+
+    private fun monkey(p: Px, f: Int, v: Int) {
+        val sw = swing(f, 0f)
+        val coat = intArrayOf(0xA96B3C, 0x76503A, 0xC18A55)[v % 3]
+        p.line(7f, 15f, 4f, 21f + sw, coat, 2); p.line(15f, 15f, 18f, 21f - sw, coat, 2)
+        p.line(5f, 13f, 2f, 7f, coat, 2); p.line(2f, 7f, 5f, 3f, coat, 2); p.line(5f, 3f, 7f, 6f, coat, 2)
+        p.ellipse(11f, 14f, 6.5f, 4.2f, coat); p.ellipse(17f, 8f, 4f, 4f, coat)
+        p.ellipse(18f, 9f, 2.6f, 2.3f, 0xD9A47A, false)
+        p.ellipse(14f, 6f, 1.4f, 1.4f, 0xD9A47A); p.ellipse(20f, 6f, 1.4f, 1.4f, 0xD9A47A)
+        p.set(18, 7, OUT); p.set(20, 8, 0x3A2018); p.set(21, 10, 0xFFFFFF)
+    }
+
+    private fun snake(p: Px, f: Int, v: Int) {
+        val coil = intArrayOf(0x6B9A42, 0xB08A3A, 0x477C70)[v % 3]
+        val wave = swing(f, 0f) * 1.5f
+        p.line(3f, 20f, 7f, 16f + wave, coil, 3); p.line(7f, 16f + wave, 12f, 18f - wave, coil, 3)
+        p.line(12f, 18f - wave, 17f, 14f + wave, coil, 3); p.line(17f, 14f + wave, 18f, 8f, coil, 3)
+        p.ellipse(19f, 7f, 3.5f, 2.8f, lighten(coil, 1.15f))
+        p.set(20, 6, OUT); p.set(21, 7, 0xF0D050); p.line(21f, 9f, 23f, 10f, 0xD84A38, 1)
+        for (i in 0..3) p.set(6 + i * 3, 15 + (i % 2), 0xD4C66A)
+    }
+
+    private fun frog(p: Px, f: Int, v: Int) {
+        val green = intArrayOf(0x58A85A, 0x78B84A, 0x3D8460)[v % 3]
+        val hop = if (f == 1 || f == 2) 2 else 0
+        p.line(7f, 17f - hop, 3f, 21f, green, 2); p.line(16f, 17f - hop, 21f, 21f, green, 2)
+        p.ellipse(12f, 16f - hop, 7f, 5f, green)
+        p.ellipse(8f, 9f - hop, 3.2f, 3.2f, lighten(green, 1.2f)); p.ellipse(16f, 9f - hop, 3.2f, 3.2f, lighten(green, 1.2f))
+        p.set(8, 8 - hop, OUT); p.set(16, 8 - hop, OUT)
+        p.ellipse(12f, 13f - hop, 4.8f, 3.4f, green)
+        p.line(9f, 15f - hop, 15f, 15f - hop, 0x274A30, 1)
+        p.set(10, 11 - hop, 0xE8D86A); p.set(14, 11 - hop, 0xE8D86A)
+    }
+
+    private fun buffalo(p: Px, f: Int, v: Int) {
+        val coat = intArrayOf(0x72513A, 0x4D392C, 0x94704D)[v % 3]
+        val sw = swing(f, 0f)
+        p.line(7f, 16f, 6f + sw, 22f, 0x3A2A20, 2); p.line(15f, 16f, 16f - sw, 22f, 0x3A2A20, 2)
+        p.ellipse(11f, 14f, 7.5f, 5f, coat); p.ellipse(17f, 8f, 4.4f, 4.3f, coat)
+        p.ellipse(15f, 5f, 2.2f, 2.5f, 0x3A2A20); p.line(16f, 6f, 13f, 1f, 0xD8C8A0, 2)
+        p.line(19f, 6f, 22f, 1f, 0xD8C8A0, 2); p.ellipse(20f, 9f, 1.5f, 1.2f, 0xD0A080)
+        p.set(19, 7, OUT); p.set(20, 8, 0xFFFFFF)
+    }
+
+    private fun hyena(p: Px, f: Int, v: Int) {
+        val coat = intArrayOf(0xA68A58, 0x8B7554, 0xC0A06A)[v % 3]
+        val sw = swing(f, 0f)
+        p.line(7f, 15f, 5f + sw, 22f, 0x4A3A2C, 2); p.line(15f, 15f, 16f - sw, 22f, 0x4A3A2C, 2)
+        p.ellipse(11f, 14f, 7f, 4.4f, coat); p.ellipse(17f, 8f, 3.6f, 3.5f, coat)
+        p.ellipse(17f, 4f, 1.6f, 2.5f, 0x5A4230); p.ellipse(21f, 5f, 1.5f, 2.4f, 0x5A4230)
+        for (i in 0..4) p.set(6 + i * 2, 12 + (i % 2), 0x4A3828)
+        p.set(18, 7, OUT); p.set(20, 8, 0xFFFFFF); p.line(19f, 10f, 22f, 11f, 0x3A241C, 1)
+    }
+
+    private fun penguin(p: Px, f: Int, v: Int) {
+        val bob = if (f == 1 || f == 3) 1 else 0
+        p.line(9f, 19f, 7f, 22f, 0xE5A43A, 2); p.line(15f, 19f, 17f, 22f, 0xE5A43A, 2)
+        p.ellipse(12f, 13f - bob, 7f, 9f, 0x35475F)
+        p.ellipse(12f, 15f - bob, 4.4f, 6f, 0xF4F0E8, false)
+        p.ellipse(12f, 6f - bob, 4.2f, 4f, 0x26374D)
+        p.set(10, 5 - bob, OUT); p.set(14, 5 - bob, OUT)
+        p.rect(11, 7 - bob, 3, 2, 0xE5A43A)
+        p.line(6f, 12f, 4f, 17f, 0x26374D, 2); p.line(18f, 12f, 20f, 17f, 0x26374D, 2)
+    }
+
+    private fun unicorn(p: Px, f: Int, v: Int) {
+        val sw = swing(f, 0f)
+        val coat = intArrayOf(0xE8D8F2, 0xFFFFFF, 0xD7E8F2)[v % 3]
+        p.line(7f, 15f, 6f + sw, 22f, 0xAFA0B8, 2); p.line(15f, 15f, 16f - sw, 22f, 0xAFA0B8, 2)
+        p.ellipse(11f, 14f, 7f, 4.2f, coat); p.ellipse(17f, 8f, 3.8f, 3.5f, coat)
+        p.line(18f, 5f, 22f, 0f, 0xF5D46A, 2); p.line(16f, 6f, 15f, 2f, 0xC8A0D8, 2)
+        p.line(18f, 10f, 21f, 13f, 0xC88AC8, 2); p.ellipse(20f, 7f, 1.2f, 1.2f, OUT)
+        p.line(4f, 13f, 1f, 17f, 0xC88AC8, 2)
+    }
+
+    private fun fairy(p: Px, f: Int, v: Int) {
+        val flap = swing(f, 0f)
+        val dress = intArrayOf(0xE8C8FF, 0xA8E8E0, 0xF6C8A8)[v % 3]
+        p.ellipse(7f, 11f, 4.2f, 3f, 0xBDE8F4); p.ellipse(17f, 11f, 4.2f, 3f, 0xBDE8F4)
+        p.line(8f, 11f, 4f, 5f + flap * 2f, 0xA8D8F0, 1); p.line(17f, 11f, 21f, 5f - flap * 2f, 0xA8D8F0, 1)
+        p.ellipse(12f, 15f, 3.2f, 5f, dress); p.ellipse(12f, 7f, 3f, 3f, 0xF2D8C8)
+        p.ellipse(10f, 4f, 2.8f, 1.4f, 0xD8B078); p.set(13, 6, OUT)
+        p.line(15f, 14f, 19f, 9f, 0xD8C090, 1); p.set(20, 8, 0xFFF2A0)
+        p.set(4, 3, 0xFFF2A0); p.set(22, 2, 0xFFFFFF)
+    }
+
+    private fun scorpion(p: Px, f: Int, v: Int) {
+        val shell = intArrayOf(0xB87838, 0x8A5A32, 0xD49A50)[v % 3]
+        val sw = swing(f, 0f)
+        for (i in 0..3) {
+            val lx = 7f + i * 2.5f
+            p.line(lx, 15f, lx - 2f, 20f + sw, 0x4A3020, 1); p.line(22f - lx, 15f, 24f - lx, 20f - sw, 0x4A3020, 1)
+        }
+        p.ellipse(12f, 15f, 5.2f, 3.5f, shell); p.ellipse(18f, 13f, 2.4f, 2f, shell)
+        p.line(18f, 12f, 21f, 8f, shell, 2); p.line(21f, 8f, 19f, 3f, shell, 2)
+        p.line(19f, 3f, 22f, 1f, 0xD84A30, 2)
+        p.line(7f, 12f, 3f, 8f, shell, 2); p.line(3f, 8f, 1f, 10f, shell, 2)
+        p.line(17f, 12f, 21f, 8f, shell, 2); p.line(21f, 8f, 23f, 10f, shell, 2)
+        p.set(17, 12, OUT); p.set(19, 12, OUT)
+    }
+
+    private fun crocodile(p: Px, f: Int, v: Int) {
+        val green = intArrayOf(0x47744A, 0x385E3A, 0x6D8A4B)[v % 3]
+        val sw = swing(f, 0f)
+        p.line(5f, 16f, 2f, 20f + sw, green, 2); p.line(9f, 16f, 8f, 22f, green, 2)
+        p.line(16f, 16f, 17f, 22f, green, 2); p.line(19f, 15f, 22f, 20f, green, 2)
+        p.ellipse(11f, 14f, 8f, 4.2f, green); p.ellipse(20f, 12f, 4.2f, 2.4f, lighten(green, 1.15f))
+        p.rect(19, 13, 5, 2, 0xD6C98A); p.set(20, 10, OUT); p.set(22, 10, 0xE8D86A)
+        for (i in 0..4) p.set(5 + i * 3, 10, 0xA5B76A)
+    }
+
     private fun dragon(p: Px, f: Int, v: Int) {
         val flap = swing(f, 0f)
         val skin = 0xC0392B
@@ -418,6 +529,16 @@ object CreatureGen {
             "chicken" -> chicken(p, f, variant)
             "rabbit" -> rabbit(p, f, variant)
             "crab" -> crab(p, f, variant)
+            "monkey" -> monkey(p, f, variant)
+            "snake" -> snake(p, f, variant)
+            "frog" -> frog(p, f, variant)
+            "buffalo" -> buffalo(p, f, variant)
+            "hyena" -> hyena(p, f, variant)
+            "penguin" -> penguin(p, f, variant)
+            "unicorn" -> unicorn(p, f, variant)
+            "fairy" -> fairy(p, f, variant)
+            "scorpion" -> scorpion(p, f, variant)
+            "crocodile" -> crocodile(p, f, variant)
             "dragon" -> dragon(p, f, variant)
             else -> p.ellipse(12f, 13f, 6f, 6f, sp.color and 0xFFFFFF)
         }
