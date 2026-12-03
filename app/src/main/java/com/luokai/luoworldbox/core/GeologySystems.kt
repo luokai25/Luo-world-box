@@ -97,6 +97,40 @@ object GeologySystems {
         return (1f + sample.stress * boundaryBonus).coerceIn(1f, 1.35f)
     }
 
+    /**
+     * Long-term terrain change. Returns the original tile when no geological transition occurs.
+     * The caller supplies a deterministic simulation roll so save/replay behavior stays stable.
+     */
+    fun evolveTerrain(tile: Int, sample: TectonicSample, erosionPressure: Float, roll: Float): Int {
+        val chance = roll.coerceIn(0f, 1f)
+        val erosion = erosionPressure.coerceIn(0f, 1f)
+        if (sample.uplift >= 0.82f) {
+            if ((tile == Tile.GRASS || tile == Tile.SOIL || tile == Tile.SAND) &&
+                chance < sample.uplift * 0.018f) return Tile.HILLS
+            if (tile == Tile.HILLS && sample.uplift >= 0.92f &&
+                chance < sample.uplift * 0.006f) return Tile.MOUNTAIN
+        }
+        if (erosion > 0f) {
+            if (tile == Tile.MOUNTAIN && chance < erosion * 0.012f) return Tile.HILLS
+            if (tile == Tile.HILLS && chance < erosion * 0.02f) return Tile.SOIL
+            if (tile == Tile.SOIL && erosion >= 0.7f && chance < erosion * 0.008f) return Tile.SAND
+        }
+        return tile
+    }
+
+    /** Slope and nearby water increase erosion; flat fertile ground changes very slowly. */
+    fun erosionPressure(tile: Int, adjacentWaterTiles: Int): Float {
+        val water = adjacentWaterTiles.coerceIn(0, 8) / 8f
+        val base = when (tile) {
+            Tile.MOUNTAIN -> 0.34f
+            Tile.HILLS -> 0.24f
+            Tile.SOIL -> 0.06f
+            else -> 0f
+        }
+        return (base + water * if (tile == Tile.MOUNTAIN || tile == Tile.HILLS) 0.5f else 0.18f)
+            .coerceIn(0f, 1f)
+    }
+
     private fun jitter(seed: Long, index: Int): Float {
         val value = positiveHash(seed, index)
         return ((value ushr 8) and 0xFFFF).toFloat() / 32767.5f - 1f
