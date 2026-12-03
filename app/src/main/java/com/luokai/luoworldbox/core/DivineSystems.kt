@@ -26,8 +26,8 @@ object DivineSystems {
         DivineSkill("divine_aegis", "Divine Aegis", "Protection", 2, "Shield nearby creatures and purge harmful conditions.", 0xFFBDEBFF.toInt()),
         DivineSkill("arcane_convergence", "Arcane Convergence", "Arcana", 2, "Raise crystal and enchanted ground; restore magical reserves.", 0xFFB99BFF.toInt()),
         DivineSkill("soul_awakening", "Soul Awakening", "Soul", 3, "Awaken latent magical talent in sapient life.", 0xFFFFA8D8.toInt()),
-        DivineSkill("great_migration", "Great Migration", "Life", 1, "Invite diverse herds and hunters into the region.", 0xFFB7E58A.toInt()),
-        DivineSkill("tectonic_rift", "Tectonic Rift", "Earth", 3, "Split the crust with a blazing geological scar.", 0xFFFF875F.toInt()),
+        DivineSkill("great_migration", "Great Migration", "Nature", 1, "Invite diverse herds and hunters into the region.", 0xFFB7E58A.toInt()),
+        DivineSkill("tectonic_rift", "Tectonic Rift", "Elemental", 3, "Split the crust with a blazing geological scar.", 0xFFFF875F.toInt()),
         DivineSkill("age_of_miracles", "Age of Miracles", "Cosmic", 3, "Advance the world into its next great age.", 0xFFFFE7A0.toInt())
     )
 
