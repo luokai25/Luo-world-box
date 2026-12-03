@@ -27,6 +27,7 @@ import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
 import com.luokai.luoworldbox.core.BiomeSystems
 import com.luokai.luoworldbox.core.DivineSystems
+import com.luokai.luoworldbox.core.WorldClimateSystems
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.civ.TechniqueSystems
@@ -315,6 +316,11 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
             AtlasEntry("🌿  Biomes & ecology", "31 BIOME & TERRAIN REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
                 showAtlasText("Biomes & ecology", "31 regions including five special spawner and spirit biomes", BiomeSystems.summary())
+            },
+            AtlasEntry("🌦  Seasons & weather", "LATITUDE-AWARE CLIMATE", "Opposite hemisphere seasons, regional weather, harvest cycles and creature climate adaptation") {
+                view.queryGame({ w -> WorldClimateSystems.atlasSummary(w) }) {
+                    showAtlasText("Seasons & weather", "A living climate system across both hemispheres", it)
+                }
             },
             AtlasEntry("🌌  Godly worldcraft", "${DivineSystems.ALL.size} DIVINE SKILLS", "Creation, nature, celestial, abyssal, elemental, protection, arcana, soul and cosmic dominion") {
                 val catalogue = DivineSystems.ALL.joinToString("\n\n") {
