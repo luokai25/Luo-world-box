@@ -8,6 +8,20 @@ class DimensionalSystemsTest {
         assertEquals(1612876068032573844L, java.io.ObjectStreamClass.lookup(DimensionalState::class.java).serialVersionUID)
     }
 
+    @Test fun fourDimensionalCameraRotationsPersistAcrossWorldReload() {
+        val dir = createTempDir(prefix = "luo-dim4-camera-")
+        try {
+            val world = World(64, 64, 109L)
+            DimensionalSystems.rotateCamera(world, 0.8f, -0.45f, 0.2f)
+            DimensionalSystems.save(dir, "camera", world)
+            val restored = World(64, 64, 109L)
+            DimensionalSystems.load(dir, "camera", restored)
+            assertEquals(0.8f, DimensionalSystems.state(restored).cameraXW, 0.0001f)
+            assertEquals(-0.45f, DimensionalSystems.state(restored).cameraYW, 0.0001f)
+            assertEquals(0.2f, DimensionalSystems.state(restored).cameraZW, 0.0001f)
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun observerMovesIndependentlyAlongFourthAxis() {
         val world = World(64, 64, 101L)
         assertEquals(0f, DimensionalSystems.state(world).observerW, 0.0001f)

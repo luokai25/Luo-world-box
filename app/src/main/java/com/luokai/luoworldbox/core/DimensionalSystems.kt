@@ -25,6 +25,9 @@ data class DimensionalCell(
 class DimensionalState : Serializable {
     var observerW: Float = 0f
     var observerZ: Float = 0f
+    var cameraXW: Float = 0f
+    var cameraYW: Float = 0f
+    var cameraZW: Float = 0f
     var nextId: Int = 1
     var nextForm: Int = 0
     val structures = ArrayList<DimensionalStructure>()
@@ -66,7 +69,10 @@ class DimensionalSaveEnvelope(
     var nextForm: Int = 0,
     val structures: ArrayList<DimensionalStructure> = ArrayList(),
     val cells: ArrayList<DimensionalCell> = ArrayList(),
-    var nextMaterial: Int = 0
+    var nextMaterial: Int = 0,
+    var cameraXW: Float = 0f,
+    var cameraYW: Float = 0f,
+    var cameraZW: Float = 0f
 ) : Serializable {
     companion object { private const val serialVersionUID: Long = 1L }
 }
@@ -148,6 +154,15 @@ object DimensionalSystems {
         return s.observerZ
     }
 
+    @Synchronized fun rotateCamera(world: World, deltaXW: Float, deltaYW: Float, deltaZW: Float) {
+        val s = state(world)
+        val fullTurn = (Math.PI * 2.0).toFloat()
+        fun wrap(value: Float): Float = ((value % fullTurn) + fullTurn) % fullTurn
+        s.cameraXW = wrap(s.cameraXW + deltaXW.coerceIn(-1f, 1f))
+        s.cameraYW = wrap(s.cameraYW + deltaYW.coerceIn(-1f, 1f))
+        s.cameraZW = wrap(s.cameraZW + deltaZW.coerceIn(-1f, 1f))
+    }
+
     @Synchronized fun create(world: World, x: Float, y: Float, z: Float = 0f): DimensionalStructure? {
         val s = state(world)
         if (s.structures.size >= 2000) return null
@@ -200,6 +215,7 @@ object DimensionalSystems {
             appendLine("FOUR-SPATIAL-DIMENSIONAL OBSERVATION")
             appendLine("Observer Z-coordinate: " + "%.2f".format(s.observerZ))
             appendLine("Observer W-coordinate: " + "%.2f".format(s.observerW))
+            appendLine("4D camera XW/YW/ZW: " + "%.2f".format(s.cameraXW) + " / " + "%.2f".format(s.cameraYW) + " / " + "%.2f".format(s.cameraZW))
             appendLine("Independent spatial axes: X, Y, Z, W")
             appendLine("Constructed 4D objects: " + s.structures.size + " / 2000")
             appendLine("Authored 4D hypervoxels: " + cells(world).size + " / 10000")
@@ -219,28 +235,31 @@ object DimensionalSystems {
     fun projectVertex(index: Int, angle: Float): FloatArray {
         require(index in 0..15)
         val result = FloatArray(4)
-        projectVertexInto(index, angle, result, 0)
+        projectVertexInto(index, angle, angle * 0.73f, angle * 0.51f, result, 0)
         return result
     }
 
-    fun projectVertices(angle: Float, output: FloatArray) {
+    fun projectVertices(angle: Float, output: FloatArray) =
+        projectVertices(angle, angle * 0.73f, angle * 0.51f, output)
+
+    fun projectVertices(angleXW: Float, angleYW: Float, angleZW: Float, output: FloatArray) {
         require(output.size >= 64)
-        for (index in 0..15) projectVertexInto(index, angle, output, index * 4)
+        for (index in 0..15) projectVertexInto(index, angleXW, angleYW, angleZW, output, index * 4)
     }
 
-    private fun projectVertexInto(index: Int, angle: Float, output: FloatArray, offset: Int) {
+    private fun projectVertexInto(index: Int, angleXW: Float, angleYW: Float, angleZW: Float, output: FloatArray, offset: Int) {
         var x = if (index and 1 == 0) -1f else 1f
         var y = if (index and 2 == 0) -1f else 1f
         var z = if (index and 4 == 0) -1f else 1f
         var w = if (index and 8 == 0) -1f else 1f
-        var nx = x * cos(angle) - w * sin(angle)
-        var nw = x * sin(angle) + w * cos(angle)
+        var nx = x * cos(angleXW) - w * sin(angleXW)
+        var nw = x * sin(angleXW) + w * cos(angleXW)
         x = nx; w = nw
-        nx = y * cos(angle * 0.73f) - w * sin(angle * 0.73f)
-        nw = y * sin(angle * 0.73f) + w * cos(angle * 0.73f)
+        nx = y * cos(angleYW) - w * sin(angleYW)
+        nw = y * sin(angleYW) + w * cos(angleYW)
         y = nx; w = nw
-        val nz = z * cos(angle * 0.51f) - w * sin(angle * 0.51f)
-        nw = z * sin(angle * 0.51f) + w * cos(angle * 0.51f)
+        val nz = z * cos(angleZW) - w * sin(angleZW)
+        nw = z * sin(angleZW) + w * cos(angleZW)
         z = nz; w = nw
         val perspective = 3.6f / (3.6f - w * 0.62f).coerceAtLeast(0.8f)
         output[offset] = x * perspective
@@ -257,8 +276,9 @@ object DimensionalSystems {
         try {
             val current = state(world)
             val envelope = DimensionalSaveEnvelope(
-                1, current.observerW, current.observerZ, current.nextId, current.nextForm,
-                ArrayList(current.structures), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0
+                2, current.observerW, current.observerZ, current.nextId, current.nextForm,
+                ArrayList(current.structures), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0,
+                current.cameraXW, current.cameraYW, current.cameraZW
             )
             ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(envelope) }
             if (target.exists()) {
@@ -286,12 +306,15 @@ object DimensionalSystems {
                 val nextMaterial: Int
                 when (raw) {
                     is DimensionalSaveEnvelope -> {
-                        if (raw.version != 1) continue
+                        if (raw.version !in 1..2) continue
                         loaded = DimensionalState().apply {
                             observerW = raw.observerW
                             observerZ = raw.observerZ
                             nextId = raw.nextId
                             nextForm = raw.nextForm
+                            cameraXW = raw.cameraXW
+                            cameraYW = raw.cameraYW
+                            cameraZW = raw.cameraZW
                             structures.addAll(raw.structures)
                         }
                         loadedCells = raw.cells

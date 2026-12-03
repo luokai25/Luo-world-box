@@ -367,7 +367,7 @@ class MainActivity : Activity(), GameView.Host {
             showAtlasText(
                 "FOUR-DIMENSIONAL UNIVERSE",
                 "Live spatial axis W • projected tesseracts • player construction",
-                it + "\n\nLIVE CONTROLS\n• 4D VIEW toggles the dimensional projection.\n• Z− / Z+ moves through the vertical spatial slice.\n• W− / W+ moves your observer along the fourth spatial axis.\n• CREATE, then tap the world to place a 4D structure; each creation cycles through a distinct form.\n• MOVE, then tap a destination to reposition the selected structure.\n• BLOCK paints a 4D hypervoxel at the current Z/W slice; ERASE removes it.\n• DELETE removes the selected structure. Tap a tesseract or hypervoxel to inspect it. Pinch to zoom and drag to travel across X/Y."
+                it + "\n\nLIVE CONTROLS\n• 4D VIEW toggles the dimensional projection.\n• Z− / Z+ moves through the vertical spatial slice.\n• W− / W+ moves your observer along the fourth spatial axis.\n• CREATE, then tap the world to place a 4D structure; each creation cycles through a distinct form.\n• MOVE, then tap a destination to reposition the selected structure.\n• BLOCK paints a 4D hypervoxel at the current Z/W slice; ERASE removes it.\n• ROTATE, then drag to rotate the 4D camera through XW, YW and ZW planes.\n• DELETE removes the selected structure. Tap a tesseract or hypervoxel to inspect it. Pinch to zoom and drag to travel across X/Y."
             )
         }
     }

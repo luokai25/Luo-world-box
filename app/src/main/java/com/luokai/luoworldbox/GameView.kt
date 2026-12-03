@@ -100,11 +100,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_DIMENSION_MOVE = 8
     private val MODE_DIMENSION_BLOCK = 9
     private val MODE_DIMENSION_ERASE = 10
+    private val MODE_DIMENSION_ROTATE = 11
     @Volatile private var dimensionalView = true
     @Volatile private var dimensionalCreate = false
     @Volatile private var dimensionalMove = false
     @Volatile private var dimensionalBlock = false
     @Volatile private var dimensionalErase = false
+    @Volatile private var dimensionalRotate = false
+    private val dimensionalRotationLock = Any()
+    private var pendingRotationXW = 0f
+    private var pendingRotationYW = 0f
+    private var pendingRotationZW = 0f
     @Volatile private var selectedDimensionalId = -1
     private var dimensionalUiAction = ""
     @Volatile private var mode = MODE_NONE
@@ -407,6 +413,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     dimensionalView && dimensionalMove && selectedDimensionalId >= 0 -> MODE_DIMENSION_MOVE
                     dimensionalView && dimensionalBlock -> MODE_DIMENSION_BLOCK
                     dimensionalView && dimensionalErase -> MODE_DIMENSION_ERASE
+                    dimensionalView && dimensionalRotate -> MODE_DIMENSION_ROTATE
                     p != null && !p.inspect -> {
                         paintX = ev.x; paintY = ev.y; firstPaint = true; MODE_PAINT
                     }
@@ -439,6 +446,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     }
                     MODE_PAINT -> { paintX = ev.x; paintY = ev.y }
                     MODE_MINI -> { val mr = RectF(); miniRect(mr); jumpToMini(ev.x, ev.y, mr) }
+                    MODE_DIMENSION_ROTATE -> {
+                        val dx = (ev.x - lastX) / dp
+                        val dy = (ev.y - lastY) / dp
+                        synchronized(dimensionalRotationLock) {
+                            pendingRotationXW += dx * 0.012f
+                            pendingRotationYW += dy * 0.012f
+                            pendingRotationZW += (dx - dy) * 0.006f
+                        }
+                    }
                     MODE_ZOOM -> if (ev.pointerCount >= 2) {
                         val mx = (ev.getX(0) + ev.getX(1)) / 2f
                         val my = (ev.getY(0) + ev.getY(1)) / 2f
@@ -1528,6 +1544,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             y in (212f * dp)..(244f * dp) -> "delete"
             y in (248f * dp)..(280f * dp) -> "block"
             y in (284f * dp)..(316f * dp) -> "erase"
+            y in (320f * dp)..(352f * dp) -> "rotate"
             else -> ""
         }
     }
@@ -1536,12 +1553,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         when (action) {
             "toggle" -> {
                 dimensionalView = !dimensionalView
-                if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false }
+                if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false }
             }
-            "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false }
-            "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false; dimensionalBlock = false; dimensionalErase = false }
-            "block" -> { dimensionalBlock = !dimensionalBlock; dimensionalCreate = false; dimensionalMove = false; dimensionalErase = false }
-            "erase" -> { dimensionalErase = !dimensionalErase; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false }
+            "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false }
+            "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false; dimensionalBlock = false; dimensionalErase = false; dimensionalRotate = false }
+            "block" -> { dimensionalBlock = !dimensionalBlock; dimensionalCreate = false; dimensionalMove = false; dimensionalErase = false; dimensionalRotate = false }
+            "erase" -> { dimensionalErase = !dimensionalErase; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalRotate = false }
+            "rotate" -> { dimensionalRotate = !dimensionalRotate; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false }
             else -> cmds.add(Runnable {
                 if (world !== w) return@Runnable
                 when (action) {
@@ -1633,6 +1651,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         })
     }
 
+    private fun applyPendingDimensionalRotation(w: World) {
+        var dx = 0f; var dy = 0f; var dz = 0f
+        synchronized(dimensionalRotationLock) {
+            dx = pendingRotationXW; dy = pendingRotationYW; dz = pendingRotationZW
+            pendingRotationXW = 0f; pendingRotationYW = 0f; pendingRotationZW = 0f
+        }
+        if (dx != 0f || dy != 0f || dz != 0f) DimensionalSystems.rotateCamera(w, dx, dy, dz)
+    }
+
     private fun drawDimensionalControls(canvas: Canvas, w: World) {
         val state = DimensionalSystems.state(w)
         roundBox(canvas, 62f * dp, 28f * dp, 126f * dp, 64f * dp,
@@ -1675,13 +1702,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (dimensionalErase) 0xFF71502A.toInt() else 0xD93B2525.toInt(),
             if (dimensionalErase) 0xFFFFD27A.toInt() else 0xFFAA6666.toInt())
         canvas.drawText(if (dimensionalErase) "ERASING" else "⌫ ERASE", 94f * dp, 304f * dp, text)
+        roundBox(canvas, 62f * dp, 320f * dp, 126f * dp, 352f * dp,
+            if (dimensionalRotate) 0xFF71502A.toInt() else 0xD927382E.toInt(),
+            if (dimensionalRotate) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
+        canvas.drawText(if (dimensionalRotate) "DRAG TO ROTATE" else "⟳ ROTATE", 94f * dp, 340f * dp, text)
         text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
         text.textAlign = Paint.Align.LEFT
-        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 330f * dp, text)
+        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 366f * dp, text)
         text.textAlign = Paint.Align.CENTER
     }
 
     private fun drawDimensionalWorld(canvas: Canvas, w: World, ox: Float, oy: Float, s: Float) {
+        applyPendingDimensionalRotation(w)
         val state = DimensionalSystems.state(w)
         val phase = w.time.toFloat() * 0.22f
         stroke.style = Paint.Style.STROKE
@@ -1723,7 +1755,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 else -> 0xFF8CEBFF.toInt()
             }
             val rgb = accent and 0x00FFFFFF
-            DimensionalSystems.projectVertices(angle + deltaW * 0.035f + deltaZ * 0.025f, dimensionalVertexBuffer)
+            DimensionalSystems.projectVertices(angle + state.cameraXW + deltaW * 0.035f, angle * 0.73f + state.cameraYW + deltaZ * 0.025f, angle * 0.51f + state.cameraZW, dimensionalVertexBuffer)
             dimensionalPath.reset()
             dimensionalWPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
@@ -1803,7 +1835,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val cy = oy + (cell.y + 0.5f) * s - dz * s - dw * 6f * dp
             if (cx < -60f * dp || cx > width + 60f * dp || cy < -60f * dp || cy > height + 60f * dp) continue
             renderedCells++
-            DimensionalSystems.projectVertices(angle + dw * 0.035f + dz * 0.025f, dimensionalVertexBuffer)
+            DimensionalSystems.projectVertices(angle + state.cameraXW + dw * 0.035f, angle * 0.73f + state.cameraYW + dz * 0.025f, angle * 0.51f + state.cameraZW, dimensionalVertexBuffer)
             dimensionalPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue
