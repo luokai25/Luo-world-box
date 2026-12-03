@@ -158,8 +158,23 @@ object WorldClimateSystems {
             ClimatePhenomenon.SPIRIT_TIDE -> 1.03f
             else -> 1f
         }
-        return (seasonal * weather * phenomenon).coerceIn(0.5f, 1.35f)
+        var volcanicNeighbours = 0
+        for (oy in -1..1) for (ox in -1..1) {
+            if (ox == 0 && oy == 0) continue
+            val nx = x + ox
+            val ny = y + oy
+            if (nx in 0 until world.w && ny in 0 until world.h) {
+                val nearby = world.tileAt(nx, ny)
+                if (nearby == Tile.ROCKLANDS || nearby == Tile.MOUNTAIN) volcanicNeighbours++
+            }
+        }
+        val volcanicSoil = volcanicSoilMultiplier(tile, volcanicNeighbours)
+        return (seasonal * weather * phenomenon * volcanicSoil).coerceIn(0.5f, 1.35f)
     }
+
+    /** Fertile ash-rich soil persists beside cooled volcanic rock and mountain cones. */
+    fun volcanicSoilMultiplier(tile: Int, adjacentVolcanicTiles: Int): Float =
+        if (tile == Tile.SOIL && adjacentVolcanicTiles.coerceAtLeast(0) >= 2) 1.12f else 1f
 
     fun creatureHazard(world: World, tile: Int, speciesKey: String, x: Int, y: Int): Float {
         val coldAdapted = speciesKey == "penguin" || speciesKey == "bear" ||
