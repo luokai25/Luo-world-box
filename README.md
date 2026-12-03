@@ -7,7 +7,7 @@ An anime-inspired god-simulator sandbox for **Android**. Shape a living world, s
 - **Every successful build is released automatically** as a signed APK on the
   [Releases](../../releases) page.
 
-> Luo World Box is an independent game. All code and art are written for this project;
+> Luo Micro Verse is an independent game. All code and art are written for this project;
 > it uses no assets or code from other games.
 
 ## What is in the game
@@ -21,15 +21,15 @@ An anime-inspired god-simulator sandbox for **Android**. Shape a living world, s
 - **Pixel-art everything:** every creature, tree and house is a real sprite (walk cycles, facing,
   kingdom-coloured roofs that grow from huts to big houses). Terrain has relief shading and foam shorelines.
 - **Civilization from the Stone Age to the Space Age:** 12 eras and 195 technologies that villages discover
-  on their own (their culture decides what they favour), 135 building types drawn in the style of each people
-  (human, elf, orc, dwarf), and about 85 kinds of tool, weapon, armour and artifact that smiths craft in 16
+  on their own (their culture decides what they favour), 143 building types drawn in the style of each people
+  (human, elf, orc, dwarf), and 93 kinds of tool, weapon, armour and artifact that smiths craft in 21
   materials, five-plus quality levels and magical affixes: tens of thousands of distinct items.
 - **Luo Micro Verse frontier sciences:** the original research graph is preserved and extended with 21 authored inventions: powered exoskeletons, autonomous cognition, synthetic consciousness, reality programming, memory physics, stellar biology, possibility and causality engineering, dimensional architecture, gravity control, chronal navigation, axiom cartography, law sculpting, world-seed engineering and soul computation. Each has defined users, applications, requirements, limitations, risks and operating scale, and all unlock through the existing prerequisite and research systems.
 - **Individual lives matter:** villagers build skills from what they actually do, choose professions from
   those skills and their people's talents (miners, smiths, scholars, soldiers, merchants, priests, mages,
   cultivators...), wear the best gear their village can make, and march to war with it.
 - **District networks:** complementary knowledge, magic, cultivation, trade, industry, food and defense buildings form neighborhood links. Their bonuses feed research, specialist training, qi cultivation, spell power and mana efficiency.
-- **Research disciplines:** natural history, engineering, society, warfare, commerce, ecology, arcana, Dao and cosmic studies. Scholars gain field mastery from active research; matching institutions improve discovery and research output.
+- **Research disciplines:** 16 connected fields spanning natural history, engineering, society, warfare, commerce, ecology, arcana, Dao, cosmic studies, computation, life science, reality, dimensional, temporal and cosmic engineering. Scholars gain field mastery from active research; matching institutions improve discovery and research output.
 - **Advanced knowledge institutions:** natural-history museums, botanical conservatories, arcane scholaria, spirit archives, ley observatories, dimensional atlases, cosmic archives and synthesis laboratories.
 - **Magic:** nine elements, 60 spells, mana, elemental bolts and bursts, firestorms, freezing prisons, protective wards, blinks, soul siphons and celestial-scale attacks.
 - **Sect technique inheritance:** 23 research-gated arts passed from masters to disciples, with realm and skill requirements, eight two-art path synergies and bounded cultivation, combat and spellcraft bonuses.

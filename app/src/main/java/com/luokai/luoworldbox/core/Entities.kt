@@ -154,7 +154,7 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
             techsBeyond = expanded
             overflow = expanded
         }
-        overflow[overflowIndex] = known
+        overflow!![overflowIndex] = known
     }
 
     fun techCount(): Int {
