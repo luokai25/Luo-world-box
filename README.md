@@ -3,7 +3,7 @@
 An anime-inspired god-simulator sandbox for **Android**. Shape a living world, spawn life, and watch civilizations evolve—from their first shelters to reality-engineering cultures. The project is expanding as **Luo Micro Verse**: the same playable world simulation, deepened with stranger sciences, impossible engineering, and new layers of possibility. Free for everyone:
 
 - **No ads, no purchases, no locked features.** Every power is unlocked from the first launch.
-- **No permissions** at all (no internet, no tracking).
+- **No ads, accounts or tracking.** Internet access is used only for optional official update checks and downloads; Android asks the player before installing an update.
 - **Every successful build is released automatically** as a signed APK on the
   [Releases](../../releases) page.
 
@@ -74,7 +74,7 @@ An anime-inspired god-simulator sandbox for **Android**. Shape a living world, s
 2. Download `LuoWorldBox-vX.Y.Z.apk` and open it (allow "install unknown apps" for your browser if asked).
 3. Android 8.0 (API 26) or newer.
 
-Updates install over the old version, and your world is auto-saved when you leave the game.
+Updates install over the old version, and your world is auto-saved when you leave the game. When online, the game quietly checks the latest official GitHub release after startup. If a newer version exists, an optional update dialog shows the release notes; **No thanks** dismisses that version until a newer one is published. Downloads begin only when the player chooses Download update, are SHA-256 verified, and are handed to Android's installer for explicit approval. The game never silently installs or forces an update.
 
 ## How it is built and released
 
