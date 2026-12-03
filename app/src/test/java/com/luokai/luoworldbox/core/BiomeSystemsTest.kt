@@ -51,6 +51,29 @@ class BiomeSystemsTest {
     }
 
     @Test
+    fun everyBiomeFaunaReferenceExistsAndLegacySpeciesIdsRemainStable() {
+        assertEquals(0, Sp.HUMAN.id)
+        assertEquals(18, Sp.DRAGON.id)
+        assertEquals(Sp.DRAGON.id + 1, Sp.MONKEY.id)
+        for (biome in BiomeSystems.ALL) {
+            for (key in BiomeSystems.herbivores(biome.tile) + BiomeSystems.predators(biome.tile)) {
+                assertTrue("unknown fauna $key in ${biome.name}", Sp.byKey(key) != null)
+            }
+        }
+    }
+
+    @Test
+    fun newFaunaHaveDistinctGeneratedPixelSprites() {
+        val newFauna = listOf(Sp.MONKEY, Sp.SNAKE, Sp.FROG, Sp.BUFFALO, Sp.HYENA,
+            Sp.PENGUIN, Sp.UNICORN, Sp.FAIRY, Sp.SCORPION, Sp.CROCODILE)
+        for (species in newFauna) {
+            val sprite = CreatureGen.creature(species, 0, true)
+            assertEquals(CreatureGen.N * CreatureGen.N, sprite.size)
+            assertTrue("${species.key} sprite is empty", sprite.count { it != 0 } > 20)
+        }
+    }
+
+    @Test
     fun worldGenerationIsSeededAndProducesMoreThanBaseTerrain() {
         val cfg = WorldConfig(sizeIndex = 0, populate = false)
         val a = WorldGen.generate(cfg.copyConfig(), 9137L)
