@@ -15,6 +15,7 @@ import com.luokai.luoworldbox.core.civ.FX_SCI
 import com.luokai.luoworldbox.core.civ.FX_QI
 import com.luokai.luoworldbox.core.civ.FX_MANA
 import com.luokai.luoworldbox.core.civ.FX_INSIGHT
+import com.luokai.luoworldbox.core.civ.SettlementSystems
 
 import kotlin.math.max
 
@@ -57,10 +58,18 @@ object Report {
                 val sp = Sp.all[k.speciesId]
                 appendLine("${k.name} (${sp.name}s)  — founded year ${k.founded}")
                 appendLine("  King: ${k.kingName}")
-                appendLine("  Population ${k.pop}, villages ${k.villages}")
+                val settlements = w.villages.filter { it.kingdomId == k.id }
+                val cities = settlements.count { SettlementSystems.isCity(SettlementSystems.tier(it.era, it.buildings.size)) }
+                val highestEra = settlements.maxOfOrNull { it.era } ?: 0
+                val populationLimit = SettlementSystems.kingdomPopulationLimit(settlements.size, cities, highestEra)
+                appendLine("  Population ${k.pop} / $populationLimit, villages ${k.villages}, cities $cities")
                 val enemies = w.kingdoms.filter { it.id != k.id && w.atWar(k.id, it.id) }
                 appendLine("  At war with: " + if (enemies.isEmpty()) "nobody" else enemies.joinToString { it.name })
-                for (v in w.villages) if (v.kingdomId == k.id) appendLine("    • ${v.name}: ${v.pop} people, ${v.houses.size} houses")
+                for (v in settlements) {
+                    val tier = SettlementSystems.tier(v.era, v.buildings.size)
+                    val cap = SettlementSystems.villagePopulationLimit(v.capacity, tier.populationLimit)
+                    appendLine("    • ${v.name}: ${v.pop}/$cap people · ${tier.name} · ${v.houses.size} homes")
+                }
                 appendLine()
             }
         }
@@ -174,7 +183,12 @@ object Report {
         appendLine("Kingdom: ${k?.name ?: "none"}${if (v.sectId >= 0) "   Sect: " + (w.sects.firstOrNull { it.id == v.sectId }?.name ?: "") else ""}")
         appendLine("Era: ${Content.ERAS[v.era].name}   Technologies ${v.techCount()}/${Content.TECHS.size}")
         if (v.curTech >= 0) { val t = Content.TECHS[v.curTech]; appendLine("Researching: ${t.name} (${(v.research / t.cost * 100).toInt().coerceIn(0, 100)}%)") }
-        appendLine("Population ${v.pop} / housing ${v.capacity}")
+        val tier = SettlementSystems.tier(v.era, v.buildings.size)
+        val populationCap = SettlementSystems.villagePopulationLimit(v.capacity, tier.populationLimit)
+        val colonyThreshold = SettlementSystems.colonyThreshold(v.capacity, tier.populationLimit)
+        appendLine("Settlement: ${tier.name} · population ${v.pop}/$populationCap · housing ${v.capacity}")
+        appendLine("Next settlement threshold: $colonyThreshold people" +
+            if (v.expansionCd > 0f) " · expansion cooldown ${v.expansionCd.toInt()}s" else "")
         appendLine("Food ${v.food.toInt()}  Wood ${v.wood}  Stone ${v.stone}  Metal ${v.metal}  Gold ${v.gold}")
         appendLine("Workers: " + v.jobCount.withIndex().filter { it.index in 1..12 && it.value > 0 }.joinToString { "${Job.NAMES[it.index]} ${it.value}" })
         val groups = v.buildings.groupBy { it.bt.name }.map { "${it.key}${if (it.value.size > 1) " x${it.value.size}" else ""}" }
