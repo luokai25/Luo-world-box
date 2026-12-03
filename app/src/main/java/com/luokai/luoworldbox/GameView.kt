@@ -1782,9 +1782,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
         // Authored 4D hypervoxels occupy exact integer Z/W slices and render as small tesseracts.
         var renderedCells = 0
-        for (cellIndex in state.cells.size - 1 downTo 0) {
+        val dimensionalCells = DimensionalSystems.cells(w)
+        for (cellIndex in dimensionalCells.size - 1 downTo 0) {
             if (renderedCells >= 280) break
-            val cell = state.cells[cellIndex]
+            val cell = dimensionalCells[cellIndex]
             val dz = cell.z - state.observerZ
             val dw = cell.w - state.observerW
             if (kotlin.math.abs(dz) > 12 || kotlin.math.abs(dw) > 12) continue

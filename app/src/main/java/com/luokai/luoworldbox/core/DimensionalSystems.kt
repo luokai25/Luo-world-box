@@ -21,18 +21,25 @@ data class DimensionalCell(
 
 /** Stored beside legacy world saves, preserving compatibility with old World serialization. */
 class DimensionalState : Serializable {
-    var version: Int = 1
     var observerW: Float = 0f
     var observerZ: Float = 0f
     var nextId: Int = 1
     var nextForm: Int = 0
-    var nextMaterial: Int = 0
     val structures = ArrayList<DimensionalStructure>()
-    val cells = ArrayList<DimensionalCell>()
 }
+
+/** New envelope keeps the original DimensionalState binary schema intact for existing saves. */
+class DimensionalSaveEnvelope(
+    var version: Int = 1,
+    val state: DimensionalState = DimensionalState(),
+    val cells: ArrayList<DimensionalCell> = ArrayList(),
+    var nextMaterial: Int = 0
+) : Serializable
 
 object DimensionalSystems {
     private val states = WeakHashMap<World, DimensionalState>()
+    private val cellsByWorld = WeakHashMap<World, ArrayList<DimensionalCell>>()
+    private val nextMaterialByWorld = WeakHashMap<World, Int>()
     private val forms = arrayOf(
         "Tesseract Anchor", "W-Gate", "Hyper Habitat", "Axiom Observatory",
         "Dimensional Foundry", "Hyper Garden", "Foldspace Tower", "World Seed"
@@ -41,6 +48,8 @@ object DimensionalSystems {
 
     @Synchronized fun state(world: World): DimensionalState = states.getOrPut(world) { DimensionalState() }
     @Synchronized fun snapshot(world: World): List<DimensionalStructure> = state(world).structures.map { it.copy() }
+    @Synchronized fun cells(world: World): MutableList<DimensionalCell> = cellsByWorld.getOrPut(world) { ArrayList() }
+    @Synchronized fun snapshotCells(world: World): List<DimensionalCell> = cells(world).toList()
     fun forms(): List<String> = forms.toList()
     fun materials(): List<String> = materials.toList()
     @Synchronized fun snapshotCells(world: World): List<DimensionalCell> = state(world).cells.toList()
@@ -51,24 +60,27 @@ object DimensionalSystems {
         val cy = y.roundToInt().coerceIn(0, world.h - 1)
         val cz = z.roundToInt().coerceIn(-100000, 100000)
         val cw = w.roundToInt().coerceIn(-100000, 100000)
-        val material = materials[Math.floorMod(s.nextMaterial++, materials.size)]
+        val nextMaterial = nextMaterialByWorld[world] ?: 0
+        nextMaterialByWorld[world] = nextMaterial + 1
+        val material = materials[Math.floorMod(nextMaterial, materials.size)]
         val cell = DimensionalCell(cx, cy, cz, cw, material)
-        val old = s.cells.indexOfFirst { it.x == cx && it.y == cy && it.z == cz && it.w == cw }
-        if (old >= 0) s.cells[old] = cell
+        val cellList = cells(world)
+        val old = cellList.indexOfFirst { it.x == cx && it.y == cy && it.z == cz && it.w == cw }
+        if (old >= 0) cellList[old] = cell
         else {
-            if (s.cells.size >= 10000) return null
-            s.cells.add(cell)
+            if (cellList.size >= 10000) return null
+            cellList.add(cell)
         }
         return cell
     }
 
     @Synchronized fun removeCell(world: World, x: Float, y: Float, z: Float, w: Float): Boolean {
         val cx = x.roundToInt(); val cy = y.roundToInt(); val cz = z.roundToInt(); val cw = w.roundToInt()
-        return state(world).cells.removeAll { it.x == cx && it.y == cy && it.z == cz && it.w == cw }
+        return cells(world).removeAll { it.x == cx && it.y == cy && it.z == cz && it.w == cw }
     }
 
     @Synchronized fun nearestCell(world: World, x: Float, y: Float, z: Float, w: Float, radius: Float): DimensionalCell? =
-        state(world).cells.asSequence().map { cell -> cell to (
+        cells(world).asSequence().map { cell -> cell to (
             (cell.x - x) * (cell.x - x) + (cell.y - y) * (cell.y - y) +
                 (cell.z - z) * (cell.z - z) * 0.18f + (cell.w - w) * (cell.w - w) * 0.18f
             ) }.filter { it.second <= radius * radius }.minByOrNull { it.second }?.first
@@ -144,7 +156,7 @@ object DimensionalSystems {
             appendLine("Observer W-coordinate: " + "%.2f".format(s.observerW))
             appendLine("Independent spatial axes: X, Y, Z, W")
             appendLine("Constructed 4D objects: " + s.structures.size + " / 2000")
-            appendLine("Authored 4D hypervoxels: " + s.cells.size + " / 10000")
+            appendLine("Authored 4D hypervoxels: " + cells(world).size + " / 10000")
             appendLine("The view projects four-dimensional geometry into a navigable cross-section.")
             appendLine("Moving along W changes the observed slice; structures retain independent W coordinates.")
             appendLine()
@@ -197,7 +209,10 @@ object DimensionalSystems {
         val backup = File(dir, "$slot.dim4.bak")
         val temp = File(dir, "$slot.dim4.tmp")
         try {
-            ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(state(world)) }
+            val envelope = DimensionalSaveEnvelope(
+                1, state(world), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0
+            )
+            ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(envelope) }
             if (target.exists()) {
                 backup.delete()
                 if (!target.renameTo(backup)) throw IllegalStateException("Could not preserve previous dimensional save")
@@ -217,21 +232,32 @@ object DimensionalSystems {
         for (source in candidates) {
             if (!source.exists()) continue
             try {
-                val loaded = ObjectInputStream(source.inputStream().buffered()).use { it.readObject() as DimensionalState }
-                if (loaded.version !in 0..1 || !loaded.observerZ.isFinite() || !loaded.observerW.isFinite()) continue
+                val raw = ObjectInputStream(source.inputStream().buffered()).use { it.readObject() }
+                val envelope = when (raw) {
+                    is DimensionalSaveEnvelope -> if (raw.version == 1) raw else continue
+                    // First 4D release wrote DimensionalState directly; keep loading that exact schema.
+                    is DimensionalState -> DimensionalSaveEnvelope(1, raw, ArrayList(), 0)
+                    else -> continue
+                }
+                val loaded = envelope.state
+                if (!loaded.observerZ.isFinite() || !loaded.observerW.isFinite()) continue
                 loaded.structures.removeAll { item ->
                     !item.x.isFinite() || !item.y.isFinite() || !item.z.isFinite() || !item.w.isFinite() ||
                         !item.scale.isFinite() || item.scale <= 0f || item.name.isBlank() || item.form !in forms
                 }
                 if (loaded.structures.size > 2000) loaded.structures.subList(2000, loaded.structures.size).clear()
-                loaded.cells.removeAll { it.x !in 0 until world.w || it.y !in 0 until world.h || it.material !in materials }
-                if (loaded.cells.size > 10000) loaded.cells.subList(10000, loaded.cells.size).clear()
+                envelope.cells.removeAll { it.x !in 0 until world.w || it.y !in 0 until world.h || it.material !in materials }
+                if (envelope.cells.size > 10000) envelope.cells.subList(10000, envelope.cells.size).clear()
                 loaded.nextId = maxOf(1, loaded.nextId, (loaded.structures.maxOfOrNull { it.id } ?: 0) + 1)
-                loaded.version = 1
                 states[world] = loaded
+                cellsByWorld[world] = envelope.cells
+                nextMaterialByWorld[world] = Math.floorMod(envelope.nextMaterial, materials.size)
                 return
             } catch (_: Exception) { /* Try the last known-good backup. */ }
         }
         states[world] = DimensionalState()
+        cellsByWorld[world] = ArrayList()
+        nextMaterialByWorld[world] = 0
     }
+
 }

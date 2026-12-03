@@ -55,6 +55,23 @@ class DimensionalSystemsTest {
         assertTrue(DimensionalSystems.snapshotCells(world).isEmpty())
     }
 
+    @Test fun firstFourDimensionalReleaseSaveStillLoads() {
+        val dir = createTempDir(prefix = "luo-dim4-legacy-")
+        try {
+            val legacy = DimensionalState()
+            legacy.observerW = 12.5f
+            legacy.observerZ = -2f
+            legacy.structures.add(DimensionalStructure(7, "Legacy Tesseract #7", "Tesseract Anchor", 4f, 5f, 0f, 12.5f))
+            java.io.ObjectOutputStream(java.io.File(dir, "legacy.dim4").outputStream().buffered()).use { it.writeObject(legacy) }
+            val restored = World(64, 64, 106L)
+            DimensionalSystems.load(dir, "legacy", restored)
+            assertEquals(12.5f, DimensionalSystems.state(restored).observerW, 0.0001f)
+            assertEquals(-2f, DimensionalSystems.state(restored).observerZ, 0.0001f)
+            assertEquals(1, DimensionalSystems.snapshot(restored).size)
+            assertTrue(DimensionalSystems.snapshotCells(restored).isEmpty())
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun corruptPrimaryFallsBackToLastKnownGoodBackup() {
         val dir = createTempDir(prefix = "luo-dim4-backup-")
         try {
