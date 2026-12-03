@@ -146,6 +146,13 @@ object Report {
                 if (known.isNotEmpty()) appendLine("Spells: " + known.joinToString { it.name })
             }
             if (c.talent > 0.6f) appendLine("Talent: gifted (${(c.talent * 100).toInt()})")
+            val divineBoons = GodSystems.PANTHEON.filterIndexed { index, _ ->
+                index in 0..62 && (c.divineBlessings and (1L shl index)) != 0L
+            }.map { it.name }
+            if (divineBoons.isNotEmpty()) {
+                appendLine("Divine blessings: " + divineBoons.joinToString())
+                appendLine("Divine favor: " + c.divineFavor.toInt())
+            }
             if (c.sectId >= 0) appendLine("Sect: ${w.sects.firstOrNull { it.id == c.sectId }?.name ?: "-"}")
             val top = c.skill.withIndex().filter { it.index in 1..12 && it.value >= 3f }.sortedByDescending { it.value }.take(3)
             if (top.isNotEmpty()) appendLine("Skills: " + top.joinToString { "${Job.NAMES[it.index]} ${it.value.toInt()}" })

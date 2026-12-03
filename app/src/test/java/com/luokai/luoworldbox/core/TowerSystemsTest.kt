@@ -159,6 +159,17 @@ class TowerSystemsTest {
     }
 
     @Test
+    fun creatureInspectionShowsEarnedDivineBlessings() {
+        val w = world()
+        val thor = GodSystems.summon(w, "thor", 20f, 20f)!!
+        val creature = Creature(193, Sp.HUMAN.id, 24f, 24f, true)
+        GodSystems.grantTowerBlessing(w, creature, thor, TowerSystems.floor(9)!!)
+        val report = Report.creature(w, creature)
+        assertTrue(report.contains("Divine blessings: Thor"))
+        assertTrue(report.contains("Divine favor: 1"))
+    }
+
+    @Test
     fun eachGodTestsItsOwnDiscipline() {
         val w = world()
         val thor = GodSystems.summon(w, "thor", 20f, 20f)!!
