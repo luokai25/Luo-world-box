@@ -503,9 +503,13 @@ object TowerSystems {
                 val creature = world.creatures.firstOrNull { it.id == run.creatureId }
                 val floor = floor(run.floor)
                 appendLine((creature?.name?.ifBlank { creature.sp.name } ?: "Unknown") + " — floor " + run.floor + ", " + phaseName(run.phase) + " (attempt " + run.attempt + "): " + (floor?.title ?: "Unknown trial"))
+                val patron = if (run.divinePatronId > 0) GodSystems.beings(world).firstOrNull { it.id == run.divinePatronId && it.alive }
+                    else if (run.floor % 9 == 0) GodSystems.trialPatron(world, run.floor) else null
+                if (patron != null) appendLine("    Divine patron: " + patron.name + " — " + patron.domain)
                 if (floor != null) {
                     appendLine("    Guardian: " + floor.guardianName)
                     appendLine("    " + phaseDescription(run.phase) + ". " + floor.description)
+                    if (patron != null) appendLine("    Divine test: " + patron.name + " judges the challenger's " + patron.domain + " mastery")
                 }
             }
             appendLine("Deaths: " + tower.deaths + " • Ascensions: " + tower.ascensions)

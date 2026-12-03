@@ -149,7 +149,7 @@ class TowerSystemsTest {
         val thor = GodSystems.summon(w, "thor", 20f, 20f)!!
         val creature = Creature(191, Sp.HUMAN.id, 24f, 24f, true)
         val floor = TowerSystems.floor(9)!!
-        assertTrue(GodSystems.grantTowerBlessing(w, creature, thor, floor))
+        TowerSystems.grantVictory(creature, floor, w, thor)
         assertTrue(creature.divineBlessings != 0L)
         assertTrue(creature.divineFavor > 0f)
         assertTrue(creature.skill[Job.SOLDIER] >= 16f)
