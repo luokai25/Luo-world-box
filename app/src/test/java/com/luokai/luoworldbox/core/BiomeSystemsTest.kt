@@ -7,8 +7,8 @@ import org.junit.Test
 class BiomeSystemsTest {
     @Test
     fun allFantasyBiomesHaveSafeTileColorsAndBoundedEcology() {
-        assertEquals(24, BiomeSystems.ALL.size)
-        assertEquals(Tile.COLORS.size, Tile.SINGULARITY + 1)
+        assertEquals(29, BiomeSystems.ALL.size)
+        assertEquals(Tile.COLORS.size, Tile.SPIRIT_GROVE + 1)
         for (biome in BiomeSystems.ALL) {
             assertTrue("invalid tile for ${biome.name}", biome.tile in Tile.COLORS.indices)
             assertTrue(biome.fertility in 0f..1.5f)
@@ -68,6 +68,12 @@ class BiomeSystemsTest {
         assertEquals(0, Sp.HUMAN.id)
         assertEquals(18, Sp.DRAGON.id)
         assertEquals(Sp.DRAGON.id + 1, Sp.MONKEY.id)
+        assertEquals(Sp.CROCODILE.id + 1, Sp.TUMOR.id)
+        assertEquals("tumor", BiomeSystems.spawnerCreature(Tile.TUMOR))
+        assertEquals("biomass", BiomeSystems.spawnerCreature(Tile.BIOMASS))
+        assertEquals("pumpkin", BiomeSystems.spawnerCreature(Tile.PUMPKIN))
+        assertEquals("cyborg", BiomeSystems.spawnerCreature(Tile.CYBER))
+        assertEquals("wisp", BiomeSystems.spawnerCreature(Tile.SPIRIT_GROVE))
         for (biome in BiomeSystems.ALL) {
             for (key in BiomeSystems.herbivores(biome.tile) + BiomeSystems.predators(biome.tile)) {
                 assertTrue("unknown fauna $key in ${biome.name}", Sp.byKey(key) != null)
@@ -78,7 +84,8 @@ class BiomeSystemsTest {
     @Test
     fun newFaunaHaveDistinctGeneratedPixelSprites() {
         val newFauna = listOf(Sp.MONKEY, Sp.SNAKE, Sp.FROG, Sp.BUFFALO, Sp.HYENA,
-            Sp.PENGUIN, Sp.UNICORN, Sp.FAIRY, Sp.SCORPION, Sp.CROCODILE)
+            Sp.PENGUIN, Sp.UNICORN, Sp.FAIRY, Sp.SCORPION, Sp.CROCODILE,
+            Sp.TUMOR, Sp.BIOMASS, Sp.PUMPKIN, Sp.CYBORG, Sp.WISP)
         for (species in newFauna) {
             val sprite = CreatureGen.creature(species, 0, true)
             assertEquals(CreatureGen.N * CreatureGen.N, sprite.size)
