@@ -17,13 +17,6 @@ import kotlin.math.sqrt
 const val FX_SCI = 0; const val FX_FOOD = 1; const val FX_WOOD = 2; const val FX_ORE = 3; const val FX_DEF = 4
 const val FX_FAITH = 5; const val FX_TRADE = 6; const val FX_QI = 7; const val FX_MANA = 8; const val FX_HAPPY = 9; const val FX_CRAFT = 10; const val FX_INSIGHT = 11
 
-private val FLAVOR_MIL = setOf("spears", "archery", "bronze_working", "iron_working", "armor_smithing", "siegecraft", "steel_working", "crossbows",
-    "cavalry", "gunpowder", "plate_armor", "heavy_cavalry", "musketry", "artillery", "rifling", "armored_vehicles", "missiles", "plasma_weapons", "nuclear_fission", "chariots")
-private val FLAVOR_SPI = setOf("ritual", "meditation", "qi_cultivation", "theology", "sect_formation", "spirit_arrays", "golden_core_method", "dao_comprehension",
-    "heavenly_tribulation", "immortal_ascension", "herbalism", "alchemy", "cave_art")
-private val FLAVOR_ARC = setOf("arcane_theory", "enchanting", "elemental_mastery", "ley_line_mapping", "portal_theory", "arcane_engineering", "mana_technology", "star_magic")
-private val FLAVOR_ECO = setOf("trade", "currency", "banking", "guilds", "banking_houses", "exploration", "navigation", "roads", "sailing", "shipbuilding")
-
 private val START_TECHS = listOf("fire", "shelter", "language", "gathering", "stone_tools", "wooden_tools")
 
 val STYLE_OF_SPECIES = mapOf("human" to 0, "elf" to 1, "orc" to 2, "dwarf" to 3)
@@ -63,13 +56,7 @@ fun World.civRecompute(v: Village) {
 }
 
 // ------------------------------------------------------------------ technology
-private fun flavorWeight(v: Village, id: String): Float = when {
-    id in FLAVOR_MIL -> 0.4f + v.warlike * 1.2f + (if (v.atWar) 0.8f else 0f) + min(0.2f, v.effects[FX_DEF] * 0.02f)
-    id in FLAVOR_SPI -> 0.4f + v.spiritual * 1.3f + min(0.3f, v.effects[FX_QI] * 0.02f)
-    id in FLAVOR_ARC -> 0.3f + (v.scholarly + v.spiritual) * 0.7f + min(0.3f, v.effects[FX_MANA] * 0.02f)
-    id in FLAVOR_ECO -> 0.4f + v.mercantile * 1.3f + min(0.3f, v.effects[FX_TRADE] * 0.02f)
-    else -> 0.7f + v.scholarly * 0.5f + min(0.25f, v.effects[FX_INSIGHT] * 0.02f)
-}
+private fun flavorWeight(v: Village, id: String): Float = KnowledgeSystems.priorityWeight(v, id)
 
 fun World.civChooseTech(v: Village): Int {
     var best = -1

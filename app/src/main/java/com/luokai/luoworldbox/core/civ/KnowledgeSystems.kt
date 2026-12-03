@@ -70,6 +70,32 @@ object KnowledgeSystems {
         else -> ResearchField.GENERAL
     }
 
+    /** Cultural preference for a research field; every discipline remains viable. */
+    fun priorityWeight(v: Village, techId: String): Float {
+        val scholarly = v.scholarly.coerceIn(0f, 1f)
+        val spiritual = v.spiritual.coerceIn(0f, 1f)
+        val warlike = v.warlike.coerceIn(0f, 1f)
+        val mercantile = v.mercantile.coerceIn(0f, 1f)
+        val insight = v.effects.getOrElse(FX_INSIGHT) { 0f }.coerceAtLeast(0f)
+        val qi = v.effects.getOrElse(FX_QI) { 0f }.coerceAtLeast(0f)
+        val mana = v.effects.getOrElse(FX_MANA) { 0f }.coerceAtLeast(0f)
+        val defense = v.effects.getOrElse(FX_DEF) { 0f }.coerceAtLeast(0f)
+        val trade = v.effects.getOrElse(FX_TRADE) { 0f }.coerceAtLeast(0f)
+        val craft = v.effects.getOrElse(FX_CRAFT) { 0f }.coerceAtLeast(0f)
+        return when (fieldOf(techId)) {
+            ResearchField.MILITARY -> 0.4f + warlike * 1.2f + (if (v.atWar) 0.8f else 0f) + minOf(0.2f, defense * 0.02f)
+            ResearchField.DAO -> 0.4f + spiritual * 1.3f + minOf(0.3f, qi * 0.02f)
+            ResearchField.ARCANE -> 0.3f + (scholarly + spiritual) * 0.7f + minOf(0.3f, mana * 0.02f)
+            ResearchField.COMMERCE -> 0.4f + mercantile * 1.3f + minOf(0.3f, trade * 0.02f)
+            ResearchField.ECOLOGY -> 0.45f + scholarly * 0.65f + spiritual * 0.45f + minOf(0.25f, insight * 0.015f)
+            ResearchField.ENGINEERING -> 0.5f + scholarly * 0.8f + minOf(0.25f, craft * 0.02f)
+            ResearchField.SOCIETY -> 0.7f + scholarly * 0.5f + minOf(0.25f, insight * 0.02f)
+            ResearchField.COSMIC -> 0.35f + (scholarly + spiritual) * 0.65f + minOf(0.3f, (mana + insight) * 0.01f)
+            ResearchField.NATURAL -> 0.6f + scholarly * 0.5f + spiritual * 0.25f + minOf(0.2f, insight * 0.01f)
+            ResearchField.GENERAL -> 0.7f + scholarly * 0.5f + minOf(0.25f, insight * 0.02f)
+        }
+    }
+
     private fun supportedCategories(field: ResearchField): Set<String> = when (field) {
         ResearchField.NATURAL, ResearchField.ECOLOGY -> setOf("food", "knowledge")
         ResearchField.ENGINEERING -> setOf("industry", "knowledge")
