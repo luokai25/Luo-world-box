@@ -74,7 +74,7 @@ class TowerSystemsTest {
             it.talent = 0.2f
         }
         val scholar = Creature(82, Sp.ELF.id, 20f, 20f, true).also {
-            it.realm = 8
+            it.realm = 2
             it.stage = 9
             it.talent = 0.9f
             it.qi = 180f
