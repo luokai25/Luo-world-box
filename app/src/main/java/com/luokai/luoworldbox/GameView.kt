@@ -1744,9 +1744,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val state = DimensionalSystems.state(w)
         val phase = w.time.toFloat() * 0.22f
         val sliceDistance = kotlin.math.hypot(state.observerZ, state.observerW)
-        if (sliceDistance > 0.01f) {
-            val fade = (sliceDistance / 8f).coerceIn(0f, 1f)
-            val veilAlpha = (15f + fade * 118f).toInt().coerceIn(15, 133)
+        run {
+            // Keep the origin slice visibly four-dimensional too; the five offset sheets are
+            // neighbouring W cross-sections, not decorative copies of the current map.
+            val fade = (0.22f + sliceDistance / 8f).coerceIn(0.22f, 1f)
+            val veilAlpha = (5f + fade * 62f).toInt().coerceIn(5, 67)
             fill.color = (veilAlpha shl 24) or 0x00050B18
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
             val tileScale = s.coerceAtLeast(0.25f)
@@ -1757,17 +1759,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (startX <= endX && startY <= endY) {
                 val columns = endX - startX + 1
                 val rows = endY - startY + 1
-                val stride = kotlin.math.ceil(kotlin.math.sqrt(columns.toDouble() * rows.toDouble() / 900.0)).toInt().coerceAtLeast(1)
-                val biomeAlpha = (55f + fade * 135f).toInt().coerceIn(55, 190)
+                val stride = kotlin.math.ceil(kotlin.math.sqrt(columns.toDouble() * rows.toDouble() / 360.0)).toInt().coerceAtLeast(1)
                 val patch = stride * s + 1f
-                for (y in startY..endY step stride) for (x in startX..endX step stride) {
-                    val biome = DimensionalTerrain.biomeAt(
-                        w.seed, x + stride * 0.5f, y + stride * 0.5f, state.observerZ, state.observerW
-                    )
-                    fill.color = (biomeAlpha shl 24) or (biome.color and 0x00FFFFFF)
-                    val left = ox + x * s
-                    val top = oy + y * s
-                    canvas.drawRect(left, top, left + patch, top + patch, fill)
+                for (layer in -2..2) {
+                    val layerW = state.observerW + layer * 3f
+                    val layerAlpha = if (layer == 0) (52f + fade * 112f).toInt()
+                        else (18f + fade * 22f).toInt()
+                    val layerOffset = layer * 9f * dp
+                    for (y in startY..endY step stride) for (x in startX..endX step stride) {
+                        val biome = DimensionalTerrain.biomeAt(
+                            w.seed, x + stride * 0.5f, y + stride * 0.5f, state.observerZ, layerW
+                        )
+                        fill.color = (layerAlpha shl 24) or (biome.color and 0x00FFFFFF)
+                        val left = ox + x * s + layerOffset
+                        val top = oy + y * s - layerOffset * 0.55f
+                        canvas.drawRect(left, top, left + patch, top + patch, fill)
+                    }
                 }
             }
         }
