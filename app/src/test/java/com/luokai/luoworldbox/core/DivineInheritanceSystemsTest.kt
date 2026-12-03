@@ -4,6 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
 
 class DivineInheritanceSystemsTest {
     private fun world() = World(64, 64, 441L).also { it.tiles.fill(Tile.GRASS.toByte()) }
@@ -68,6 +72,45 @@ class DivineInheritanceSystemsTest {
         assertTrue(first.divineSuccessor)
         assertTrue(DivineInheritanceSystems.pledge(w, second, god.id))
         assertFalse(DivineInheritanceSystems.claimSuccessorship(w, second))
+    }
+
+    @Test
+    fun discipleTrainingStopsWhenPatronDiesOrLeavesTheSanctuary() {
+        val w = world()
+        val god = GodSystems.summon(w, "odin", 20f, 20f)!!
+        val disciple = Creature(409, Sp.HUMAN.id, 21f, 20f, true).also { it.realm = 1 }
+        assertTrue(DivineInheritanceSystems.pledge(w, disciple, god.id))
+        DivineInheritanceSystems.tick(w, 80f)
+        val earned = disciple.divineDiscipline
+        god.x = 60f
+        DivineInheritanceSystems.tick(w, 80f)
+        assertEquals(earned, disciple.divineDiscipline, 0.001f)
+        god.alive = false
+        god.x = disciple.x
+        DivineInheritanceSystems.tick(w, 80f)
+        assertEquals(earned, disciple.divineDiscipline, 0.001f)
+    }
+
+    @Test
+    fun divineInheritanceProgressSurvivesCreatureSaveSerialization() {
+        val creature = Creature(410, Sp.HUMAN.id, 12f, 12f, true).also {
+            it.divinePatronId = 7
+            it.divinePatronArchetype = "thor"
+            it.divineDiscipline = 48.5f
+            it.divineDisciplineRank = 2
+            it.divineTechniques = (1L shl 3) or (1L shl 4)
+            it.divineSuccessor = true
+        }
+        val bytes = ByteArrayOutputStream().also { buffer ->
+            ObjectOutputStream(buffer).use { it.writeObject(creature) }
+        }.toByteArray()
+        val restored = ObjectInputStream(ByteArrayInputStream(bytes)).use { it.readObject() as Creature }
+        assertEquals(creature.divinePatronId, restored.divinePatronId)
+        assertEquals(creature.divinePatronArchetype, restored.divinePatronArchetype)
+        assertEquals(creature.divineDiscipline, restored.divineDiscipline, 0.001f)
+        assertEquals(creature.divineDisciplineRank, restored.divineDisciplineRank)
+        assertEquals(creature.divineTechniques, restored.divineTechniques)
+        assertTrue(restored.divineSuccessor)
     }
 
     @Test

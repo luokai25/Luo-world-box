@@ -36,10 +36,7 @@ object DivineInheritanceSystems {
         if (dx * dx + dy * dy > DISCIPLE_RADIUS * DISCIPLE_RADIUS) return false
         if (creature.realm < 1 && creature.talent < 0.35f && creature.towerWins < 3 &&
             creature.divineBlessings == 0L) return false
-        if (creature.divinePatronId > 0 && creature.divinePatronId != patronId) {
-            val oldPatronAlive = GodSystems.beings(world).any { it.id == creature.divinePatronId && it.alive }
-            if (oldPatronAlive || creature.divineSuccessor) return false
-        }
+        if (creature.divinePatronId > 0 && creature.divinePatronId != patronId) return false
         creature.divinePatronId = patron.id
         creature.divinePatronArchetype = patron.archetypeId
         creature.divineTrainingClock = 0f
