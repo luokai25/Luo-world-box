@@ -75,6 +75,8 @@ object BiomeSystems {
         Tile.SPIRIT_GROVE -> "wisp"
         else -> null
     }
+    fun canSpread(tile: Int): Boolean = isBiome(tile) &&
+        tile != Tile.TUMOR && tile != Tile.BIOMASS && tile != Tile.PUMPKIN && tile != Tile.CYBER
     fun growStrength(tile: Int): Int = when (tile) {
         Tile.BIRCH, Tile.CELESTIAL, Tile.CLOVER, Tile.FLOWER, Tile.GARLIC,
         Tile.GRASS, Tile.MAPLE, Tile.PARADOX, Tile.ROCKLANDS, Tile.SINGULARITY -> 5
@@ -83,7 +85,7 @@ object BiomeSystems {
 
     /** Growth contest used by the slow world ecology tick. Equal-strength biomes spread rarely. */
     fun winsSpread(source: Int, target: Int, sourceRoll: Int, targetRoll: Int, tieRoll: Float): Boolean {
-        if (!isBiome(source) || source == target || Tile.isWater(target) ||
+        if (!canSpread(source) || source == target || Tile.isWater(target) ||
             target == Tile.MOUNTAIN || target == Tile.LAVA || target == Tile.CRYSTAL) return false
         val a = growStrength(source)
         val b = growStrength(target)
