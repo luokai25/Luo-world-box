@@ -35,6 +35,7 @@ object DivineSystems {
         DivineSkill("summon_freya", "Summon Freyja", "Pantheon", 3, "Call the goddess of life, love and battle.", 0xFFFF91C8.toInt()),
         DivineSkill("near_demigod", "Awaken Near-Demigods", "Ascension", 2, "Elevate promising mortals toward divine existence.", 0xFF9AD7FF.toInt()),
         DivineSkill("demigod_ascension", "Ascend Demigods", "Ascension", 3, "Raise worthy near-demigods into true demigods.", 0xFFFFD27A.toInt()),
+        DivineSkill("godhood_ascension", "Mortal Apotheosis", "Ascension", 3, "Raise a proven demigod into a full god after supreme trials.", 0xFFFFE6A0.toInt()),
         DivineSkill("godly_council", "Convene Divine Council", "Pantheon", 3, "Gather living gods to a shared sacred site.", 0xFFB99BFF.toInt())
     )
 

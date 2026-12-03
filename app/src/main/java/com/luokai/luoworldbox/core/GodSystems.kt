@@ -12,7 +12,7 @@ data class GodArchetype(
 )
 
 class DivineBeing(
-    val id: Int, val archetypeId: String, var name: String, var domain: String,
+    val id: Int, var archetypeId: String, var name: String, var domain: String,
     var tier: DivineTier, var x: Float, var y: Float,
     var linkedCreatureId: Int = -1
 ) : Serializable {
@@ -96,10 +96,23 @@ object GodSystems {
             else { val dx = c.x - x; val dy = c.y - y; dx * dx + dy * dy <= (radius + 2f) * (radius + 2f) }
         }.sortedByDescending { it.realm * 10f + it.talent * 8f + it.towerPower }
         var changed = 0
-        val limit = if (tier == DivineTier.NEAR_DEMIGOD) 5 else 2
+        val limit = if (tier == DivineTier.NEAR_DEMIGOD) 5 else if (tier == DivineTier.GOD) 1 else 2
         for (c in candidates) {
             val old = beings(world).firstOrNull { it.alive && it.linkedCreatureId == c.id }
             if (old != null) {
+                if (tier == DivineTier.GOD && old.tier == DivineTier.DEMIGOD &&
+                    c.realm >= 6 && c.talent >= 0.75f && c.towerWins >= 5) {
+                    val aspect = mortalAspect(c.element)
+                    old.tier = DivineTier.GOD
+                    old.archetypeId = aspect
+                    old.domain = "Mortal god of " + (archetypes[aspect]?.domain ?: "ascension")
+                    old.divineRank = max(old.divineRank, 3)
+                    old.hp = max(old.hp, 1300f)
+                    old.color = 0xFFFFD27A.toInt()
+                    old.influence += 100f
+                    changed++
+                    world.log("${c.name} achieved apotheosis and became a god")
+                }
                 if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD &&
                     (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) {
                     old.tier = DivineTier.DEMIGOD
@@ -112,19 +125,39 @@ object GodSystems {
                 }
                 continue
             }
-            val actualTier = if (tier == DivineTier.DEMIGOD &&
-                (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) DivineTier.DEMIGOD else tier
+            val actualTier = when (tier) {
+                DivineTier.GOD -> if (c.realm >= 6 && c.talent >= 0.75f && c.towerWins >= 5) DivineTier.GOD else DivineTier.DEMIGOD
+                DivineTier.DEMIGOD -> if (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f) DivineTier.DEMIGOD else DivineTier.NEAR_DEMIGOD
+                else -> tier
+            }
             val being = DivineBeing(nextId(world), "mortal_ascendant",
                 c.name.ifBlank { "The Awakened" }, "Mortal-born divinity", actualTier, c.x, c.y, c.id)
-            being.divineRank = if (actualTier == DivineTier.DEMIGOD) 2 else 1
-            being.hp = if (actualTier == DivineTier.DEMIGOD) 500f else 180f
-            being.color = if (actualTier == DivineTier.DEMIGOD) 0xFFFFD27A.toInt() else 0xFF9AD7FF.toInt()
+            if (actualTier == DivineTier.GOD) {
+                val aspect = mortalAspect(c.element)
+                being.archetypeId = aspect
+                being.domain = "Mortal god of " + (archetypes[aspect]?.domain ?: "ascension")
+            }
+            being.divineRank = when (actualTier) {
+                DivineTier.GOD -> 3
+                DivineTier.DEMIGOD -> 2
+                else -> 1
+            }
+            being.hp = when (actualTier) {
+                DivineTier.GOD -> 1300f
+                DivineTier.DEMIGOD -> 500f
+                else -> 180f
+            }
+            being.color = if (actualTier == DivineTier.NEAR_DEMIGOD) 0xFF9AD7FF.toInt() else 0xFFFFD27A.toInt()
             being.parentGodId = beings(world).firstOrNull { it.alive && it.tier == DivineTier.GOD }?.id ?: -1
             beings(world).add(being)
-            c.realm = max(c.realm, if (actualTier == DivineTier.DEMIGOD) 3 else 1)
-            c.talent = max(c.talent, 0.25f)
+            c.realm = max(c.realm, when (actualTier) {
+                DivineTier.GOD -> 6
+                DivineTier.DEMIGOD -> 3
+                else -> 1
+            })
+            c.talent = max(c.talent, if (actualTier == DivineTier.GOD) 0.75f else 0.25f)
             changed++
-            world.log("${c.name} has awakened as ${if (actualTier == DivineTier.DEMIGOD) "a demigod" else "a near-demigod"}")
+            world.log("${c.name} has awakened as ${when (actualTier) { DivineTier.GOD -> "a god"; DivineTier.DEMIGOD -> "a demigod"; else -> "a near-demigod" }}")
             if (changed >= limit) break
         }
         if (changed == 0) world.log("No eligible mortal was found within the divine circle")
@@ -145,6 +178,18 @@ object GodSystems {
         world.fxs().add(Fx(Fx.RING, x, y, 2f, radius, 0xFFB99BFF.toInt()))
         world.log("The gods have gathered in council")
         return gods.size
+    }
+
+    private fun mortalAspect(element: Int): String = when (element) {
+        0 -> "tyr"
+        1 -> "thor"
+        2 -> "ra"
+        3 -> "freya"
+        4 -> "poseidon"
+        5 -> "amaterasu"
+        6 -> "hades"
+        7 -> "athena"
+        else -> "aetherion"
     }
 
     private fun rankTitle(rank: Int): String = when (rank) {
@@ -182,7 +227,7 @@ object GodSystems {
                 val mortal = world.creatures.firstOrNull { it.id == b.linkedCreatureId && it.alive }
                 if (mortal == null) { b.alive = false; continue }
                 b.x = mortal.x; b.y = mortal.y
-                b.hp = max(b.hp, mortal.maxHp * if (b.tier == DivineTier.DEMIGOD) 5f else 1.8f)
+                b.hp = max(b.hp, mortal.maxHp * when (b.tier) { DivineTier.GOD -> 5f; DivineTier.DEMIGOD -> 3f; else -> 1.8f })
             } else if (world.rnd.nextFloat() < 0.18f) {
                 b.x = (b.x + (world.rnd.nextFloat() - 0.5f) * 1.44f).coerceIn(1f, world.w - 2f)
                 b.y = (b.y + (world.rnd.nextFloat() - 0.5f) * 1.44f).coerceIn(1f, world.h - 2f)

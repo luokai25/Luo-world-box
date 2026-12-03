@@ -144,6 +144,7 @@ object Powers {
         add(Power("summon_freya", "Summon Freyja", "🌺", Tab.DIVINE, 0, false))
         add(Power("near_demigod", "Awaken Near-Demigods", "✨", Tab.DIVINE, 0, false))
         add(Power("demigod_ascension", "Ascend Demigods", "👑", Tab.DIVINE, 0, false))
+        add(Power("godhood_ascension", "Mortal Apotheosis", "🌟", Tab.DIVINE, 0, false))
         add(Power("godly_council", "Divine Council", "🏛", Tab.DIVINE, 0, false))
         add(Power("tower_99", "Tower of 99 Trials", "🏯", Tab.CIVIL, 0, false))
     }

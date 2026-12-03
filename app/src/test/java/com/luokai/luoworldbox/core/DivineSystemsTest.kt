@@ -16,7 +16,7 @@ class DivineSystemsTest {
         assertEquals(catalogIds.size, catalogIds.distinct().size)
         assertEquals(catalogIds.toSet(), buttonIds.toSet())
         assertTrue("Tower belongs in the cultivation/worldcraft category", "tower_99" in cultivationIds)
-        assertEquals(24, catalogIds.size)
+        assertEquals(25, catalogIds.size)
         assertTrue(DivineSystems.schools().size >= 8)
         for (skill in DivineSystems.ALL) {
             assertTrue(skill.rank in 1..3)
@@ -122,6 +122,24 @@ class DivineSystemsTest {
         GodSystems.tick(world, 8f)
         assertTrue(odin.influence > influence)
         assertTrue(ally.energy > 0f)
+    }
+
+    @Test
+    fun provenDemigodsCanAchieveMortalApotheosis() {
+        val world = World(64, 64, 208L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        val mortal = world.spawn(Sp.HUMAN, 32f, 32f)!!
+        mortal.name = "Astra"
+        mortal.realm = 6
+        mortal.talent = 0.85f
+        mortal.towerWins = 6
+        assertEquals(1, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.NEAR_DEMIGOD))
+        assertEquals(1, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.DEMIGOD))
+        assertEquals(1, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.GOD))
+        val god = GodSystems.beings(world).single()
+        assertEquals(DivineTier.GOD, god.tier)
+        assertEquals(3, god.divineRank)
+        assertTrue(god.archetypeId != "mortal_ascendant")
     }
 
     @Test

@@ -1481,6 +1481,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             "summon_freya" -> GodSystems.summon(this, "freya", x, y)
             "near_demigod" -> GodSystems.ascendNearby(this, x, y, r, DivineTier.NEAR_DEMIGOD)
             "demigod_ascension" -> GodSystems.ascendNearby(this, x, y, r, DivineTier.DEMIGOD)
+            "godhood_ascension" -> GodSystems.ascendNearby(this, x, y, r, DivineTier.GOD)
             "godly_council" -> GodSystems.council(this, x, y)
             // ---- terrain
             "deep" -> terrain(x, y, r, Tile.DEEP, false)
