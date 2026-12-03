@@ -138,7 +138,16 @@ object GodSystems {
         return gods.size
     }
 
-    private fun rankTitle(rank: Int): String = when (rank) {\n        1 -> "Awakened"\n        2 -> "Demigod"\n        3 -> "Lesser Deity"\n        4 -> "God"\n        5 -> "High God"\n        else -> "Primordial"\n    }\n\n    fun summary(world: World): String {
+    private fun rankTitle(rank: Int): String = when (rank) {
+        1 -> "Awakened"
+        2 -> "Demigod"
+        3 -> "Lesser Deity"
+        4 -> "God"
+        5 -> "High God"
+        else -> "Primordial"
+    }
+
+    fun summary(world: World): String {
         val list = beings(world)
         if (list.isEmpty()) return "No gods have awakened yet. Use Awaken Pantheon in Godly Worldcraft to call the first pantheon."
         return list.sortedWith(compareBy<DivineBeing> { it.tier.ordinal }.thenBy { it.name }).joinToString("\n\n") { b ->
@@ -147,7 +156,7 @@ object GodSystems {
                 DivineTier.DEMIGOD -> "DEMIGOD"
                 DivineTier.NEAR_DEMIGOD -> "NEAR-DEMIGOD"
             }
-            "$tier · ${b.name}\nDomain: ${b.domain}\nFollowers: ${b.followers} · Worship: ${b.worship.toInt()} · Influence: ${b.influence.toInt()}\nTemperament: ${b.temperament}"
+            "$tier · ${b.name}\nDivine rank: ${b.divineRank} · ${rankTitle(b.divineRank)}\nDomain: ${b.domain}\nFollowers: ${b.followers} · Worship: ${b.worship.toInt()} · Influence: ${b.influence.toInt()}\nTemperament: ${b.temperament}"
         }
     }
 

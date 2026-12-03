@@ -89,6 +89,18 @@ class DivineSystemsTest {
     }
 
     @Test
+    fun mythicGodsHaveDifferentDivineRanks() {
+        val world = World(64, 64, 206L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        val odin = GodSystems.summon(world, "odin", 20f, 20f)!!
+        val thor = GodSystems.summon(world, "thor", 30f, 30f)!!
+        val aetherion = GodSystems.summon(world, "aetherion", 40f, 40f)!!
+        assertEquals(5, odin.divineRank)
+        assertEquals(4, thor.divineRank)
+        assertEquals(6, aetherion.divineRank)
+    }
+
+    @Test
     fun starfallAndStormCrownCreateDistinctWorldEvents() {
         val world = World(64, 64, 101L)
         world.tiles.fill(Tile.GRASS.toByte())
