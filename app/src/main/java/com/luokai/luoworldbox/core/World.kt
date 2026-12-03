@@ -1656,10 +1656,36 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private fun randomDisaster() {
         val x = rnd.nextFloat() * w
         val y = rnd.nextFloat() * h
-        when (rnd.nextInt(3)) {
+        when (rnd.nextInt(4)) {
             0 -> lightning(x, y)
             1 -> zones.add(Zone(Zone.METEOR, x, y, 1f, 1f))
-            else -> zones.add(Zone(Zone.TORNADO, x, y, 3f, 20f).also { it.vx = rnd.nextFloat() * 2f - 1f; it.vy = rnd.nextFloat() * 2f - 1f })
+            2 -> zones.add(Zone(Zone.TORNADO, x, y, 3f, 20f).also {
+                it.vx = rnd.nextFloat() * 2f - 1f
+                it.vy = rnd.nextFloat() * 2f - 1f
+            })
+            else -> {
+                var volcanoX = -1
+                var volcanoY = -1
+                var bestPotential = 0f
+                // Search a few local samples so eruptions favor active plate margins.
+                repeat(16) {
+                    val sx = rnd.nextInt(w)
+                    val sy = rnd.nextInt(h)
+                    val tectonics = GeologySystems.sampleAt(seed, w, h, sx, sy)
+                    val potential = GeologySystems.volcanicPotential(tectonics)
+                    if (potential > bestPotential) {
+                        bestPotential = potential
+                        volcanoX = sx
+                        volcanoY = sy
+                    }
+                }
+                if (bestPotential >= 0.28f) {
+                    zones.add(Zone(Zone.VOLCANO, volcanoX + 0.5f, volcanoY + 0.5f, 3f, 24f))
+                    log("Magma erupted along an active tectonic boundary")
+                } else {
+                    lightning(x, y)
+                }
+            }
         }
     }
 
