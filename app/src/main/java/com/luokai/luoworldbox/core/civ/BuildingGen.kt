@@ -171,6 +171,11 @@ object BuildingGen {
             "antenna" -> antenna(b)
             "portal" -> portal(b)
             "dome" -> dome(b, v)
+            "worldtree" -> worldTree(b, v)
+            "citadel" -> citadel(b, v)
+            "observatory" -> observatory(b, v)
+            "skyforge" -> skyForge(b, v)
+            "sanctum" -> sanctum(b, v)
             else -> { b.wall(2, H - 10, W - 4, 10); b.gable(1, H - 15, W - 2, 6) }
         }
         // Culture-specific finishing makes the same civic purpose read differently
@@ -282,6 +287,120 @@ object BuildingGen {
                 b.set(center, upper + 6, seam)
                 b.set(center, upper + 9, seam)
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ monumental and high-fantasy architecture
+
+    private fun worldTree(b: B, v: String) {
+        val w = b.w; val h = b.h; val cx = w / 2
+        val bark = if (b.era >= 8) 0x6A8A78 else 0x765236
+        val leaf = if (b.style == 1) 0x55B86A else 0x3E9858
+        b.rect(cx - 3, h / 2, 6, h / 2 - 3, bark)
+        b.rect(cx - 1, h / 2, 2, h / 2 - 3, 0xB08A56)
+        b.line(cx - 1, h - 5, cx - w / 4, h - 1, bark)
+        b.line(cx + 1, h - 5, cx + w / 4, h - 1, bark)
+        b.line(cx, h / 2 + 4, cx - w / 4, h / 3, bark)
+        b.line(cx, h / 2 + 4, cx + w / 4, h / 3, bark)
+        val crownY = h / 3
+        b.disc(cx, crownY, min(w, h) / 3, leaf)
+        b.disc(cx - w / 5, crownY + 3, min(w, h) / 6, lt(leaf, 1.16f))
+        b.disc(cx + w / 5, crownY + 3, min(w, h) / 6, lt(leaf, 0.88f))
+        for (i in 0 until 7) {
+            val x = 4 + ((i * 17 + b.seed) and 31) % (w - 8)
+            val y = crownY - 4 + (i % 3) * 5
+            b.glow(x, y, if (i % 2 == 0) 0xE8D878 else 0x8AE8C0)
+        }
+        b.rect(2, h - 4, w - 4, 3, 0x6A5940)
+        b.rect(4, h - 5, w - 8, 1, 0xB8A070)
+        if (v == "ancient") {
+            b.disc(cx, crownY - 2, 3, 0xFFE880)
+            b.set(cx, crownY - 2, 0xFFFFFF)
+        }
+    }
+
+    private fun citadel(b: B, v: String) {
+        val w = b.w; val h = b.h; val p = b.p
+        val stone = if (v == "crystal") 0x9AB8C8 else if (v == "black") 0x555B68 else 0x969A9C
+        val tower = max(7, w / 5)
+        b.wall(tower, h / 3, w - tower * 2, h * 2 / 3, stone)
+        b.wall(1, h / 4, tower, h * 3 / 4, lt(stone, 0.92f))
+        b.wall(w - tower - 1, h / 4, tower, h * 3 / 4, lt(stone, 0.92f))
+        b.crenel(1, h / 4 - 2, tower)
+        b.crenel(w - tower - 1, h / 4 - 2, tower)
+        b.wall(w / 2 - tower / 2, 3, tower, h - 3, lt(stone, 1.08f))
+        b.crenel(w / 2 - tower / 2, 1, tower)
+        b.gable(w / 2 - tower / 2 - 1, 0, tower + 2, 5, p.roof)
+        b.rect(w / 2 - 3, h - 12, 6, 12, p.door)
+        b.rect(w / 2 - 4, h - 13, 8, 1, p.trim)
+        b.flag(w / 2 - 1, 5, if (v == "crystal") 0x75DDF0 else p.accent)
+        for (x in intArrayOf(tower / 2, w - tower / 2 - 1)) {
+            b.rect(x - 1, h / 2, 2, 4, 0x222A38)
+            b.set(x, h / 2 + 1, 0xF0D080)
+        }
+        if (v == "crystal") {
+            b.glow(w / 2, h / 3, 0xA8F0FF)
+            b.glow(w / 2 - 2, h / 3 + 3, 0x65C8F0)
+            b.glow(w / 2 + 2, h / 3 + 3, 0x65C8F0)
+        }
+    }
+
+    private fun observatory(b: B, v: String) {
+        val w = b.w; val h = b.h; val cx = w / 2
+        val baseY = h - 10
+        b.wall(4, baseY, w - 8, 10, 0xA6AAB0)
+        for (x in 7 until w - 5 step 8) b.column(x, baseY + 1, 8)
+        b.rect(1, h - 2, w - 2, 2, 0x626A78)
+        val domeR = min(w / 3, h / 2 - 2).coerceAtLeast(5)
+        b.domeShape(cx, baseY + 1, domeR, if (v == "astral") 0x465A8A else 0x7D8795)
+        b.rect(cx - 1, baseY - domeR, 2, domeR / 2, 0x404A5C)
+        b.line(cx, baseY - domeR / 2, cx + w / 3, baseY - domeR - 4, 0xAEBAC8)
+        b.line(cx + w / 3 - 2, baseY - domeR - 4, cx + w / 3 + 2, baseY - domeR - 4, 0xE8F0FF)
+        b.glow(cx, baseY - domeR + 2, if (v == "astral") 0xC888FF else 0x75DDF0)
+        for (i in 0 until 5) b.set(5 + i * ((w - 10) / 5), h - 5, 0xE8C878)
+    }
+
+    private fun skyForge(b: B, v: String) {
+        val w = b.w; val h = b.h; val cx = w / 2
+        val metal = if (v == "star") 0x596A82 else 0x73777F
+        b.wall(3, h / 3, w - 6, h * 2 / 3, 0x777C86)
+        b.rect(2, h / 3 - 2, w - 4, 3, metal)
+        b.gable(3, h / 3 - 9, w - 6, 8, 0x424D60)
+        for (x in intArrayOf(7, w - 12)) {
+            b.rect(x, 1, 5, h / 2, metal)
+            b.rect(x - 1, 1, 7, 2, 0x343D4B)
+            b.glow(x + 2, 0, if (v == "star") 0xA8E8FF else 0xFF9A40)
+        }
+        b.rect(cx - 7, h / 2, 14, h / 2 - 2, 0x242A38)
+        b.rect(cx - 5, h / 2 + 2, 10, h / 2 - 5, 0x3A4660)
+        b.disc(cx, h - 9, 6, if (v == "star") 0x5A78C8 else 0xC87838)
+        b.disc(cx, h - 9, 3, if (v == "star") 0xA8F0FF else 0xFFE070)
+        b.disc(cx, h - 9, 1, 0xFFFFFF)
+        for (x in 4 until w - 4 step 6) b.rect(x, h - 3, 3, 1, 0xE0B85A)
+    }
+
+    private fun sanctum(b: B, v: String) {
+        val w = b.w; val h = b.h; val cx = w / 2
+        val glow = if (v == "levitating") 0x9A78FF else 0x70D8F0
+        b.rect(5, h - 9, w - 10, 5, 0x858A9A)
+        b.rect(2, h - 4, w - 4, 2, 0x4A5264)
+        for (x in 7 until w - 5 step 8) b.column(x, h - 18, 9)
+        b.rect(4, h - 19, w - 8, 2, 0xC0B8D8)
+        b.gable(cx - 8, h - 27, 16, 9, 0x6654A0)
+        b.disc(cx, h / 3, 5, glow)
+        b.disc(cx, h / 3, 2, 0xF0F8FF)
+        b.line(cx, h / 3 + 5, cx, h - 20, glow)
+        for (i in 0 until 4) {
+            val side = if (i % 2 == 0) -1 else 1
+            val x = cx + side * (w / 3 + (i / 2) * 3)
+            val y = h / 3 + (i / 2) * 9
+            b.disc(x, y, 3, 0x777D9A)
+            b.set(x, y - 1, 0xD8E8F8)
+            b.line(x, y + 3, x - side * 2, y + 6, 0xA8B8D0)
+        }
+        for (i in 0 until 6) {
+            val x = 4 + ((i * 11 + b.seed) and 31) % (w - 8)
+            b.set(x, h / 3 - 5 - (i % 3) * 3, if (i % 2 == 0) 0xE8D8FF else 0x8AE8F0)
         }
     }
 
