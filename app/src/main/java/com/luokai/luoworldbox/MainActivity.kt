@@ -254,6 +254,7 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showWorldAtlas() {
         val entries = listOf(
+            AtlasEntry("📘  Player handbook", "START HERE · CONTROLS · DISCOVERY", "Learn the essential controls, understand the simulation, and find the major systems without hunting through menus") { showWelcome() },
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
             AtlasEntry("🌎  World Creator Studio", "DIRECT WORLD AUTHORITY", "Set the age, guide civilization priorities, awaken evolution and control global laws") { showWorldCreatorStudio() },
             AtlasEntry("🧊  Fourth-dimensional universe", "X · Y · Z · W  |  LIVE 4D VIEW", "Explore the W-axis, construct tesseracts, gates and dimensional habitats, and move existing structures") { showDimensionalStudio() },
@@ -1176,15 +1177,26 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showWelcome() {
-        val msg = "Luo World Box is a god simulator and sandbox.\n\n" +
-            "• Pick a power from the bar at the bottom and touch the world to use it.\n" +
-            "• Drag with one finger to move the camera, pinch with two fingers to zoom.\n" +
-            "• The red ↩ button puts your finger back into move mode.\n" +
-            "• Tap a creature, village, building or divine being in move mode to inspect it.\n" +
-            "• Opening an inspection or menu panel automatically pauses the simulation.\n" +
-            "• Spawn humans, elves, orcs or dwarves and watch villages grow from the Stone Age to the Space Age.\n\n" +
-            "Everything is unlocked. There are no ads and no purchases. Your world is auto-saved when you leave."
-        view.showPanel("WELCOME TO LUO WORLD BOX", msg)
+        val msg = "YOUR FIRST MINUTES\n" +
+            "1. Explore the map first. Drag with one finger to travel; pinch with two fingers to zoom.\n" +
+            "2. Select a power from the bottom bar, then tap or drag on the world to use it. The red ↩ button returns to inspection / move mode.\n" +
+            "3. In move mode, tap a creature, settlement, building or divine being to inspect its details.\n" +
+            "4. Open the World Atlas to reach the overview, settlements, kingdoms, diplomacy, technology, ecology, gods, the tower and the 4D universe.\n\n" +
+            "UNDERSTAND THE SIMULATION\n" +
+            "• The world continues evolving: creatures live and die, families grow, settlements expand, technologies are discovered, and kingdoms form relationships and wage wars.\n" +
+            "• Civilizations need food, wood, stone, housing and workers. Their priorities and local conditions affect how they develop.\n" +
+            "• Weather, seasons, terrain, disasters and ecology influence the living world.\n" +
+            "• The simulation automatically pauses while an inspection or menu panel is open. Close the panel to continue.\n\n" +
+            "YOUR CREATOR TOOLKIT\n" +
+            "• World Creator Studio: change world age, civilization focus and global laws.\n" +
+            "• Cities & settlements: inspect population, housing, resources, buildings and research.\n" +
+            "• Kingdoms & diplomacy: follow rulers, borders, alliances, plans and wars.\n" +
+            "• Fourth-dimensional universe: switch the 4D view and use its dedicated Z/W movement and construction controls.\n" +
+            "• Tower of Trials: inspect the tower, its floors, challengers and progression.\n\n" +
+            "SAVING & ACCESS\n" +
+            "Your world is automatically saved when you leave. Use Save & Load in the World Atlas to manage manual slots. Everything is unlocked: no ads, purchases or paid features.\n\n" +
+            "TIP: You do not need to control every creature. Shape the world, set its rules, then observe how life responds."
+        view.showPanel("LUO WORLD BOX · PLAYER HANDBOOK", msg)
     }
 
     private fun showAbout() {

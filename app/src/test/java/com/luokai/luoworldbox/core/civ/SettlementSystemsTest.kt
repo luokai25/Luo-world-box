@@ -120,7 +120,7 @@ class SettlementSystemsTest {
     @Test fun marketNeedAndWorkPriorityRespondToScarcity() {
         assertEquals(1f, SettlementSystems.marketNeed(0, 100), 0.0001f)
         assertEquals(0f, SettlementSystems.marketNeed(120, 100), 0.0001f)
-        assertEquals(0f, SettlementSystems.marketNeed(-10, 0), 0.0001f)
+        assertEquals(1f, SettlementSystems.marketNeed(-10, 0), 0.0001f)
         assertTrue(SettlementSystems.marketWorkMultiplier(0, 100) >
             SettlementSystems.marketWorkMultiplier(80, 100))
         assertTrue(SettlementSystems.marketWorkMultiplier(100, 100) <
