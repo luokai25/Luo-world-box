@@ -158,6 +158,7 @@ object Report {
                 appendLine("Discipline rank: " + c.divineDisciplineRank + " · mastery " + c.divineDiscipline.toInt())
                 appendLine("Divine techniques: " + DivineInheritanceSystems.unlockedTechniqueNames(c).joinToString().ifBlank { "training" })
                 if (c.divineSuccessor) appendLine("Divine succession: chosen successor")
+                if (c.divineAscended) appendLine("Divine ascension: inherited patron's godhood")
             }
             if (c.sectId >= 0) appendLine("Sect: ${w.sects.firstOrNull { it.id == c.sectId }?.name ?: "-"}")
             val top = c.skill.withIndex().filter { it.index in 1..12 && it.value >= 3f }.sortedByDescending { it.value }.take(3)

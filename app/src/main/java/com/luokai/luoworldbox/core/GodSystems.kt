@@ -168,6 +168,43 @@ object GodSystems {
         return changed
     }
 
+    /**
+     * A chosen successor inherits their patron's archetype when that god dies.
+     * The successor becomes a linked living god; villages that followed the fallen
+     * patron transfer their faith rather than losing their lineage.
+     */
+    fun inheritDivinity(world: World, creature: Creature): Boolean {
+        if (!creature.alive || !creature.divineSuccessor || creature.divineAscended ||
+            creature.divinePatronId <= 0) return false
+        val archetype = archetypes[creature.divinePatronArchetype] ?: return false
+        if (beings(world).any { it.alive && it.linkedCreatureId == creature.id }) return false
+        val fallenPatronId = creature.divinePatronId
+        val inherited = DivineBeing(
+            nextId(world), archetype.id,
+            creature.name.ifBlank { archetype.name + "'s Heir" },
+            "Inherited ${archetype.name} domain: ${archetype.domain}",
+            DivineTier.GOD, creature.x, creature.y, creature.id
+        )
+        inherited.divineRank = max(3, archetype.rank - 1)
+        inherited.hp = max(1300f, creature.maxHp * 5f)
+        inherited.energy = 100f
+        inherited.influence = 100f
+        inherited.color = archetype.color
+        inherited.temperament = "successor · ${archetype.temperament}"
+        inherited.parentGodId = -1
+        beings(world).add(inherited)
+        creature.divinePatronId = inherited.id
+        creature.divineAscended = true
+        creature.realm = max(creature.realm, 6)
+        creature.talent = max(creature.talent, 0.75f)
+        for (village in world.villages) {
+            if (village.patronDeityId == fallenPatronId) village.patronDeityId = inherited.id
+        }
+        world.fxs().add(Fx(Fx.RING, creature.x, creature.y, 2.2f, 10f, inherited.color))
+        world.log("${inherited.name} inherited ${archetype.name}'s divine domain and ascended as a god")
+        return true
+    }
+
     fun trialPatron(world: World, floorNumber: Int): DivineBeing? {
         if (floorNumber !in 9..99 || floorNumber % 9 != 0) return null
         val living = beings(world).filter { it.alive && it.tier == DivineTier.GOD }
@@ -287,7 +324,7 @@ object GodSystems {
 
     fun tick(world: World, dt: Float) {
         val all = beings(world)
-        if (all.isEmpty()) return
+        if (all.isEmpty()) { DivineInheritanceSystems.tick(world, dt); return }
         for (b in all) {
             if (!b.alive) continue
             b.age += dt / YEAR_SEC

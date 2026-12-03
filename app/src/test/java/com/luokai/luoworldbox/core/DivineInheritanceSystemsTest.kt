@@ -78,6 +78,31 @@ class DivineInheritanceSystemsTest {
     }
 
     @Test
+    fun chosenSuccessorInheritsPatronsGodhoodAndVillageFaithAfterDeath() {
+        val w = world()
+        val god = GodSystems.summon(w, "thor", 20f, 20f)!!
+        val village = Village(1, "Stormhaven", Sp.HUMAN.id, 20f, 20f)
+        village.patronDeityId = god.id
+        w.villages.add(village)
+        val heir = Creature(411, Sp.HUMAN.id, 21f, 20f, true).also {
+            it.realm = 6; it.talent = 0.9f; it.towerWins = 30; it.divineFavor = 5f
+            it.divineDiscipline = 100f; it.divineDisciplineRank = 3
+        }
+        w.creatures.add(heir)
+        assertTrue(DivineInheritanceSystems.pledge(w, heir, god.id))
+        assertTrue(DivineInheritanceSystems.claimSuccessorship(w, heir))
+        god.alive = false
+        GodSystems.tick(w, 1f)
+        assertTrue(heir.divineAscended)
+        val inherited = GodSystems.beings(w).firstOrNull { it.alive && it.linkedCreatureId == heir.id }
+        assertTrue(inherited != null)
+        assertEquals(DivineTier.GOD, inherited!!.tier)
+        assertEquals("thor", inherited.archetypeId)
+        assertEquals(inherited.id, village.patronDeityId)
+        assertEquals(inherited.id, heir.divinePatronId)
+    }
+
+    @Test
     fun discipleTrainingStopsWhenPatronDiesOrLeavesTheSanctuary() {
         val w = world()
         val god = GodSystems.summon(w, "odin", 20f, 20f)!!

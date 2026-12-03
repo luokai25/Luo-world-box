@@ -82,6 +82,7 @@ class Creature(
     var divineTechniques: Long = 0L
     var divineTrainingClock: Float = 0f
     var divineSuccessor: Boolean = false
+    var divineAscended: Boolean = false
 
     val isAdult: Boolean get() = age >= sp.adultAge
     val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat() * (1f + towerPower.coerceIn(0f, 40f) * 0.025f)

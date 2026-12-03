@@ -64,11 +64,17 @@ object DivineInheritanceSystems {
         val patrons = GodSystems.beings(world).asSequence()
             .filter { it.alive && it.tier == DivineTier.GOD }
             .associateBy { it.id }
-        if (patrons.isEmpty()) return
         val elapsed = dt.coerceAtMost(300f)
         for (creature in world.creatures) {
-            if (!creature.alive || creature.divinePatronId <= 0 || creature.divineSuccessor) continue
-            val patron = patrons[creature.divinePatronId] ?: continue
+            if (!creature.alive || creature.divinePatronId <= 0) continue
+            val patron = patrons[creature.divinePatronId]
+            if (patron == null) {
+                if (creature.divineSuccessor && !creature.divineAscended) {
+                    GodSystems.inheritDivinity(world, creature)
+                }
+                continue
+            }
+            if (creature.divineSuccessor || creature.divineAscended) continue
             val dx = creature.x - patron.x
             val dy = creature.y - patron.y
             if (dx * dx + dy * dy > DISCIPLE_RADIUS * DISCIPLE_RADIUS) continue
