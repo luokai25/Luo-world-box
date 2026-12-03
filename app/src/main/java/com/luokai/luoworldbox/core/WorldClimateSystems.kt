@@ -33,7 +33,12 @@ object WorldClimateSystems {
         val month = world.moon % 12
         val southern = y.toFloat() / world.h > 0.5f
         val localMonth = (month + if (southern) 6 else 0) % 12
-        return WorldSeason.values()[(localMonth / 3).coerceIn(0, 3)]
+        return when ((localMonth / 3).coerceIn(0, 3)) {
+            0 -> WorldSeason.SPRING
+            1 -> WorldSeason.SUMMER
+            2 -> WorldSeason.AUTUMN
+            else -> WorldSeason.WINTER
+        }
     }
 
     fun sampleAt(world: World, x: Int, y: Int): ClimateSample {
@@ -102,8 +107,10 @@ object WorldClimateSystems {
 
     fun creatureHazard(world: World, tile: Int, speciesKey: String, x: Int, y: Int): Float {
         val sample = sampleAt(world, x, y)
-        val coldAdapted = speciesKey in setOf("penguin", "bear", "wolf", "dragon", "wisp")
-        val heatAdapted = speciesKey in setOf("scorpion", "snake", "dragon", "buffalo")
+        val coldAdapted = speciesKey == "penguin" || speciesKey == "bear" ||
+            speciesKey == "wolf" || speciesKey == "dragon" || speciesKey == "wisp"
+        val heatAdapted = speciesKey == "scorpion" || speciesKey == "snake" ||
+            speciesKey == "dragon" || speciesKey == "buffalo"
         var hazard = 0f
         val coldHabitat = tile == Tile.SAVANNA || tile == Tile.JUNGLE || tile == Tile.SWAMP ||
             tile == Tile.GRASS || tile == Tile.FOREST || tile == Tile.FLOWER
