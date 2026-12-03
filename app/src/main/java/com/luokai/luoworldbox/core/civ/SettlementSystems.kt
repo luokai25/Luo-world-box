@@ -41,6 +41,28 @@ object SettlementSystems {
     fun canGrowKingdom(population: Int, kingdomLimit: Int): Boolean =
         population.coerceAtLeast(0) < kingdomLimit.coerceAtLeast(0)
 
+    /** Scores a potential settlement catchment: fertile land and woodland matter, while
+     * nearby water is valuable but excessive water means flood-prone or fragmented terrain. */
+    fun siteSuitabilityScore(
+        fertileTiles: Int,
+        woodlandTiles: Int,
+        waterTiles: Int,
+        stoneTiles: Int,
+        hazardTiles: Int,
+        fertileCenter: Boolean,
+        variation: Float = 0f
+    ): Float {
+        val fertile = fertileTiles.coerceAtLeast(0)
+        val woodland = woodlandTiles.coerceAtLeast(0)
+        val water = waterTiles.coerceAtLeast(0)
+        val stone = stoneTiles.coerceAtLeast(0)
+        val hazards = hazardTiles.coerceAtLeast(0)
+        val waterValue = minOf(water, 5) * 0.38f - (water - 5).coerceAtLeast(0) * 0.18f
+        return (if (fertileCenter) 2.5f else 0.8f) + fertile * 0.46f +
+            woodland * 0.25f + waterValue + stone * 0.18f - hazards * 1.5f +
+            variation.coerceIn(0f, 0.35f)
+    }
+
     /** Each household is capped by the design capacity of its home, with a safe global ceiling. */
     fun householdCapacity(buildingCapacity: Int): Int = buildingCapacity.coerceIn(1, 24)
 

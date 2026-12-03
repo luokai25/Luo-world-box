@@ -1253,9 +1253,15 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 }
                 if (fire[sy * w + sx].toInt() != 0) hazards++
             }
-            val terrainBonus = if (terrain == Tile.GRASS || terrain == Tile.SOIL) 2f else 0.8f
-            val score = terrainBonus + fertile * 0.42f + woodland * 0.24f +
-                water * 0.30f + stone * 0.16f - hazards * 1.4f + rnd.nextFloat() * 0.35f
+            val score = SettlementSystems.siteSuitabilityScore(
+                fertileTiles = fertile,
+                woodlandTiles = woodland,
+                waterTiles = water,
+                stoneTiles = stone,
+                hazardTiles = hazards,
+                fertileCenter = terrain == Tile.GRASS || terrain == Tile.SOIL,
+                variation = rnd.nextFloat() * 0.35f
+            )
             if (score > bestScore) { bestScore = score; best = index }
         }
         return best

@@ -94,4 +94,27 @@ class SettlementSystemsTest {
         assertTrue(selected.sumOf { mapOf(1 to 20, 2 to 5, 3 to 5, 4 to 30)[it] ?: 0 } <= 12)
     }
 
+    @Test fun settlementSitesFavorFertileLandWithBalancedWaterAccess() {
+        val balanced = SettlementSystems.siteSuitabilityScore(8, 4, 3, 2, 0, true)
+        val dry = SettlementSystems.siteSuitabilityScore(8, 4, 0, 2, 0, true)
+        val flooded = SettlementSystems.siteSuitabilityScore(8, 4, 14, 2, 0, true)
+        assertTrue(balanced > dry)
+        assertTrue(balanced > flooded)
+    }
+
+    @Test fun settlementSiteScoringPenalizesHazardsAndRewardsUsefulResources() {
+        val safe = SettlementSystems.siteSuitabilityScore(6, 3, 3, 2, 0, true)
+        val hazardous = SettlementSystems.siteSuitabilityScore(6, 3, 3, 2, 3, true)
+        val resourceRich = SettlementSystems.siteSuitabilityScore(6, 5, 3, 4, 0, true)
+        assertTrue(safe > hazardous)
+        assertTrue(resourceRich > safe)
+    }
+
+    @Test fun settlementSiteScoringHandlesNegativeCountsAndBoundsRandomVariation() {
+        val baseline = SettlementSystems.siteSuitabilityScore(0, 0, 0, 0, 0, false)
+        val sanitized = SettlementSystems.siteSuitabilityScore(-4, -2, -9, -1, -3, false, 99f)
+        assertTrue(sanitized > baseline)
+        assertEquals(baseline + 0.35f, sanitized, 0.0001f)
+    }
+
 }
