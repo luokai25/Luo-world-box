@@ -113,7 +113,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         "tnt", "bomb", "atomic", "napalm", "blackhole", "earthquake", "volcano",
         "meteor", "abyssal_rift", "starfall", "storm_crown", "tectonic_rift",
         "elemental_dominion", "time_weave", "age_of_miracles", "finger",
-        "godhood_ascension", "demigod_ascension"
+        "godhood_ascension", "demigod_ascension", "mountain_ascension", "tide_surge",
+        "genesis", "verdant_bloom", "celestial_blessing", "arcane_convergence"
     )
     private val undoableTerrainPowers = setOf(
         "sand", "soil", "grass", "forest", "hills", "snow", "savanna", "jungle",
@@ -348,6 +349,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun zoomBy(factor: Float) {
         if (factor <= 0f) return
         zoom = (zoom * factor).coerceIn(minZoom(), 64f)
+        clampCamera()
+    }
+
+    fun fitWorld() {
+        val w = world ?: return
+        camX = w.w / 2f
+        camY = w.h / 2f
+        zoom = min(width / w.w.toFloat(), (height - barH) / w.h.toFloat()) * 0.94f
+        zoom = zoom.coerceIn(minZoom(), 64f)
         clampCamera()
     }
 

@@ -342,6 +342,7 @@ class MainActivity : Activity(), GameView.Host {
                     view.focusAt(worldW / 2f, worldH / 2f)
                 }
             },
+            AtlasEntry("🗺  Fit entire world", "CAMERA NAVIGATION", "Frame the complete map in the current screen") { view.fitWorld() },
             AtlasEntry("＋  Zoom in", "CAMERA NAVIGATION", "Increase magnification around the current view center") { view.zoomBy(1.35f) },
             AtlasEntry("－  Zoom out", "CAMERA NAVIGATION", "Reveal more of the surrounding world") { view.zoomBy(0.74f) },
             AtlasEntry("🖌  Brush · 1 tile", "FINE WORLD EDITING", "Set the smallest terrain brush for single-tile adjustments") { view.setBrushSize(1); toast("Brush size: 1") },
@@ -358,8 +359,8 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🧭  Comfortable inspection · 30 dp", "EASIER TARGETING", "Widen the hit radius for small or distant targets") {
                 view.setInspectionPrecision(30f); toast("Inspection precision: comfortable")
             },
-            AtlasEntry("↶  Undo terrain stroke", "UP TO 15 RECENT STROKES", "Restore terrain and fire state from a supported terrain brush stroke") { view.undoEdit() },
-            AtlasEntry("↷  Redo terrain stroke", "RECOVER AN UNDONE STROKE", "Reapply the last terrain stroke that you undid") { view.redoEdit() },
+            AtlasEntry("↶  Undo terrain stroke", "${view.undoCount} AVAILABLE · MAX 15", "Restore terrain and fire state from a supported terrain brush stroke") { view.undoEdit() },
+            AtlasEntry("↷  Redo terrain stroke", "${view.redoCount} AVAILABLE", "Reapply the last terrain stroke that you undid") { view.redoEdit() },
             AtlasEntry("✋  Clear selected power", "RETURN TO INSPECTION & PAN", "Stop painting without changing the world") {
                 view.clearSelectedPower(); toast("Power cleared · inspection and camera mode")
             },
