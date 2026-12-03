@@ -60,7 +60,8 @@ class TowerRun(
     var floor: Int = 1,
     var phase: Int = 0,
     var attempt: Int = 1,
-    var elapsed: Float = 0f
+    var elapsed: Float = 0f,
+    var divinePatronId: Int = -1
 ) : Serializable {
     companion object { private const val serialVersionUID: Long = 1L }
 }
@@ -146,20 +147,25 @@ object TowerSystems {
         "Mirror Sovereign", "Dao Arbiter", "Abyss Stalker", "Gate Sentinel",
         "Ascension Herald"
     )
-    private val phaseNames = listOf("Trial of Arrival", "Core Trial", "Guardian Trial")
+    private val phaseNames = listOf("Trial of Arrival", "Core Trial", "Guardian Trial", "Divine Trial")
 
     fun phaseName(index: Int): String = phaseNames.getOrElse(index) { "Unknown Trial Phase" }
 
-    fun phasePressure(index: Int): Float = when (index.coerceIn(0, PHASES_PER_FLOOR - 1)) {
+    fun phasesForFloor(floorNumber: Int, hasDivinePatron: Boolean): Int =
+        if (floorNumber in 9..99 && floorNumber % 9 == 0 && hasDivinePatron) PHASES_PER_FLOOR + 1 else PHASES_PER_FLOOR
+
+    fun phasePressure(index: Int): Float = when (index.coerceIn(0, PHASES_PER_FLOOR)) {
         0 -> 0.88f
         1 -> 1f
-        else -> 1.18f
+        2 -> 1.18f
+        else -> 1.38f
     }
 
-    fun phaseDescription(index: Int): String = when (index.coerceIn(0, PHASES_PER_FLOOR - 1)) {
+    fun phaseDescription(index: Int): String = when (index.coerceIn(0, PHASES_PER_FLOOR)) {
         0 -> "Cross the shifting approach, endure environmental hazards and reach the sealed arena"
         1 -> "Stabilize your inner core against the floor's unique elemental, spiritual or dao pressure"
-        else -> "Face the floor guardian in a direct battle; victory opens the next floor"
+        2 -> "Face the floor guardian in a direct battle; victory opens the next floor"
+        else -> "Endure a living god's personal test of worth. Victory earns that deity's permanent blessing"
     }
 
     /** Different phases deliberately reward different creature builds rather than one generic power score. */
@@ -280,13 +286,13 @@ object TowerSystems {
     }
 
     /** Pure, reproducible trial roll; unrelated world RNG calls cannot change this result. */
-    fun resolveTrial(creature: Creature, floor: TowerFloor, seed: Long, attempt: Int, phase: Int = 0): TowerTrialOutcome {
-        val phaseIndex = phase.coerceIn(0, PHASES_PER_FLOOR - 1)
+    fun resolveTrial(creature: Creature, floor: TowerFloor, seed: Long, attempt: Int, phase: Int = 0, divinePatron: DivineBeing? = null): TowerTrialOutcome {
+        val phaseIndex = phase.coerceIn(0, PHASES_PER_FLOOR)
         val mixedSeed = seed xor (creature.id.toLong() * -7046029254386353131L) xor
             (floor.number.toLong() * -4658895280553007687L) xor
             (phaseIndex.toLong() * -7723592293110705685L) xor attempt.toLong()
         val rng = Random(mixedSeed)
-        val phasePower = phaseAptitude(creature, phaseIndex)
+        val phasePower = if (phaseIndex == PHASES_PER_FLOOR && divinePatron != null) GodSystems.trialAptitude(creature, divinePatron) else phaseAptitude(creature, phaseIndex)
         val margin = (challengePower(creature, floor) + phasePower) *
             (0.92f + rng.nextFloat() * 0.16f) / (floor.threat * phasePressure(phaseIndex))
         val success = margin >= 1f
@@ -296,7 +302,7 @@ object TowerSystems {
         return TowerTrialOutcome(success, damage, reward, margin)
     }
 
-    fun grantVictory(creature: Creature, floor: TowerFloor) {
+    fun grantVictory(creature: Creature, floor: TowerFloor, world: World? = null, divinePatron: DivineBeing? = null) {
         val reward = (0.10f + floor.number * 0.0015f +
             if (floor.number % 9 == 0) 0.22f else 0f).coerceAtMost(0.8f)
         creature.towerPower = (creature.towerPower + reward).coerceIn(0f, MAX_TOWER_POWER)
@@ -307,6 +313,7 @@ object TowerSystems {
             creature.qi = min(creature.maxHp * 1.5f, creature.qi + creature.maxHp * 0.08f)
         }
         creature.hp = min(creature.maxHp, creature.hp + creature.maxHp * 0.12f)
+        if (world != null && divinePatron != null && floor.number % 9 == 0) GodSystems.grantTowerBlessing(world, creature, divinePatron, floor)
     }
 
     fun tick(world: World, dt: Float) {
@@ -351,13 +358,25 @@ object TowerSystems {
                     finishRun(world, s, tower, run, creature, ascended = false, died = false)
                     continue
                 }
-                val outcome = resolveTrial(creature, challenge, run.seed, run.attempt, run.phase)
+                if (run.floor % 9 == 0 && run.divinePatronId <= 0) {
+                    val assigned = GodSystems.trialPatron(world, run.floor)
+                    run.divinePatronId = assigned?.id ?: -1
+                    if (assigned != null) world.log(assigned.name + " has summoned a divine trial on floor " + run.floor)
+                }
+                val patron = if (run.divinePatronId > 0)
+                    GodSystems.beings(world).firstOrNull { it.id == run.divinePatronId && it.alive } else null
+                if (run.divinePatronId > 0 && patron == null) {
+                    run.divinePatronId = -1
+                    if (run.phase >= PHASES_PER_FLOOR) run.phase = PHASES_PER_FLOOR - 1
+                }
+                val phaseCount = phasesForFloor(run.floor, patron != null)
+                val outcome = resolveTrial(creature, challenge, run.seed, run.attempt, run.phase, patron)
                 if (outcome.success) {
                     run.phase++
                     run.attempt = 1
-                    if (run.phase >= PHASES_PER_FLOOR) {
+                    if (run.phase >= phaseCount) {
                         run.phase = 0
-                        grantVictory(creature, challenge)
+                        grantVictory(creature, challenge, world, patron)
                         tower.floorsCleared++
                         if (run.floor % 9 == 0) world.log(creature.name.ifBlank { creature.sp.name } + " conquered " + challenge.arcName)
                         if (run.floor >= 99) {
@@ -367,6 +386,7 @@ object TowerSystems {
                             continue
                         }
                         run.floor++
+                        run.divinePatronId = -1
                     }
                 } else {
                     world.damage(creature, creature.maxHp * outcome.damageFraction * run.attempt, null)
@@ -477,6 +497,7 @@ object TowerSystems {
             appendLine("Eleven arcs • nine trials each • 99 floors • 99 named guardians")
             appendLine("Emergence: " + (tower.riseProgress * 100f).toInt() + "%")
             appendLine("Floors conquered by all challengers: " + tower.floorsCleared)
+            appendLine("Divine arc trials: every ninth floor, sponsored by a living god")
             appendLine("Active challengers: " + active.size + " / " + MAX_ACTIVE_PER_TOWER)
             for (run in active) {
                 val creature = world.creatures.firstOrNull { it.id == run.creatureId }
@@ -489,7 +510,7 @@ object TowerSystems {
             }
             appendLine("Deaths: " + tower.deaths + " • Ascensions: " + tower.ascensions)
             appendLine()
-            appendLine("Each challenger receives up to three attempts per floor. Victories grant permanent tower mastery; exhausting attempts can mean death.")
+            appendLine("Each challenger receives up to three attempts per phase. Every ninth floor may add a fourth Divine Trial led by a living god; victory grants a permanent, non-stackable divine skill blessing. Exhausting attempts can mean death.")
         }
     }
 
