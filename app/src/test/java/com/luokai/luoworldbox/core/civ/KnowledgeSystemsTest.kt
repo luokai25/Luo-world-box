@@ -54,6 +54,26 @@ class KnowledgeSystemsTest {
     }
 
     @Test
+    fun researchFieldPriorityFollowsCivilizationPersonality() {
+        val v = village()
+        v.warlike = 1f
+        v.atWar = true
+        assertTrue(KnowledgeSystems.priorityWeight(v, "siegecraft") >
+            KnowledgeSystems.priorityWeight(v, "natural_history"))
+
+        v.warlike = 0f
+        v.atWar = false
+        v.spiritual = 1f
+        assertTrue(KnowledgeSystems.priorityWeight(v, "qi_cultivation") >
+            KnowledgeSystems.priorityWeight(v, "siegecraft"))
+
+        v.spiritual = 0f
+        v.scholarly = 1f
+        assertTrue(KnowledgeSystems.priorityWeight(v, "arcane_scholarship") >
+            KnowledgeSystems.priorityWeight(v, "siegecraft"))
+    }
+
+    @Test
     fun specialistInstitutionsIncreaseOnlyTheirRelevantResearchAffinity() {
         val v = village()
         v.buildings.add(Building(Content.buildingById.getValue("arcane_scholarium").index, 0, 0))
