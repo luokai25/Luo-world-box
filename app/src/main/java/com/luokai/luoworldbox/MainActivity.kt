@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
 import com.luokai.luoworldbox.core.BiomeSystems
+import com.luokai.luoworldbox.core.DivineSystems
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.civ.TechniqueSystems
@@ -315,17 +316,11 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🌿  Biomes & ecology", "31 BIOME & TERRAIN REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
                 showAtlasText("Biomes & ecology", "31 regions including five special spawner and spirit biomes", BiomeSystems.summary())
             },
-            AtlasEntry("🌌  Godly worldcraft", "9 DIVINE POWERS", "Genesis, Worldheart, restoration, celestial blessing, abyssal rifts, tides, mountain raising, time and elemental dominion") {
-                showAtlasText("Godly worldcraft", "Creation · Restoration · Judgment · Cosmic control",
-                    "GENESIS — create a living cradle, restore nearby life and seed animal herds\n\n" +
-                    "WORLDHEART — awaken enchanted land and a spirit-vein network\n\n" +
-                    "VERDANT BLOOM — reclaim damaged soil and heal the ecosystem\n\n" +
-                    "CELESTIAL BLESSING — restore creatures and advance nearby sapient realms\n\n" +
-                    "ABYSSAL RIFT — corrupt terrain and summon a destructive singularity\n\n" +
-                    "DIVINE TIDE — reshape coastlines and call rain\n\n" +
-                    "MOUNTAIN ASCENSION — raise hills and mountain ranges\n\n" +
-                    "TIME WEAVE — advance local life and world time\n\n" +
-                    "ELEMENTAL DOMINION — impose infernal and frozen forces on the land")
+            AtlasEntry("🌌  Godly worldcraft", "${DivineSystems.ALL.size} DIVINE SKILLS", "Creation, nature, celestial, abyssal, elemental, protection, arcana, soul and cosmic dominion") {
+                val catalogue = DivineSystems.ALL.joinToString("\n\n") {
+                    "${it.name.uppercase()} — ${it.school} · Tier ${it.rank}\n${it.description}"
+                }
+                showAtlasText("Godly worldcraft", "17 divine skills across nine schools", catalogue)
             },
             AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
@@ -1061,7 +1056,7 @@ class MainActivity : Activity(), GameView.Host {
                 "${power.icon} ${power.name}  •  repeat ${if (power.repeatMs == 0) "single action" else "${power.repeatMs} ms"}  •  brush ${if (power.brush) "yes" else "no"}"
             }
         }
-        showAtlasText("DIVINE POWER ARCHIVE", "${Powers.ALL.size} god powers across seven categories", body)
+        showAtlasText("DIVINE POWER ARCHIVE", "${Powers.ALL.size} god powers across eight categories", body)
     }
 
     private fun showCivilizations() {
