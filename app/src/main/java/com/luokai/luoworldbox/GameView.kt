@@ -629,7 +629,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     Tile.JUNGLE -> 2
                     Tile.MAPLE -> 1
                     Tile.MUSHROOM, Tile.FLOWER, Tile.CLOVER, Tile.CANDY -> 2
-                    Tile.BIRCH, Tile.GARLIC, Tile.LEMON, Tile.MAPLE -> 1
+                    Tile.BIRCH, Tile.GARLIC, Tile.LEMON -> 1
                     Tile.ENCHANTED, Tile.CELESTIAL -> 0
                     else -> -1
                 }
