@@ -254,7 +254,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         stepFire()
         stepZones(dt)
         stepNature()
-        if (time % 24.0 < dt.toDouble()) stepBiomeSpread()
+        if (time % 24.0 < dt.toDouble()) {
+            stepBiomeSpread()
+            stepBiomeSpawners()
+        }
         val ai = ageIdx
         if (lastAge < 0) lastAge = ai
         else if (ai != lastAge) { lastAge = ai; log("${WorldAges.ALL[ai].name} has begun") }
@@ -300,6 +303,16 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                     rnd.nextInt(targetStrength + 1),
                     rnd.nextFloat()
                 )) setTile(targetIndex, source)
+        }
+    }
+
+    private fun stepBiomeSpawners() {
+        val attempts = (w * h / 9000).coerceIn(1, 240)
+        repeat(attempts) {
+            val x = rnd.nextInt(w)
+            val y = rnd.nextInt(h)
+            val key = BiomeSystems.spawnerCreature(tileAt(x, y)) ?: return@repeat
+            if (rnd.nextFloat() < 0.22f) spawnAt(key, x + 0.5f, y + 0.5f, 1)
         }
     }
 
@@ -1481,6 +1494,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             "rocklands" -> terrain(x, y, r, Tile.ROCKLANDS, true)
             "paradox" -> terrain(x, y, r, Tile.PARADOX, true)
             "singularity" -> terrain(x, y, r, Tile.SINGULARITY, true)
+            "tumor" -> terrain(x, y, r, Tile.TUMOR, true)
+            "biomass" -> terrain(x, y, r, Tile.BIOMASS, true)
+            "pumpkin" -> terrain(x, y, r, Tile.PUMPKIN, true)
+            "cyber" -> terrain(x, y, r, Tile.CYBER, true)
+            "spirit_grove" -> terrain(x, y, r, Tile.SPIRIT_GROVE, true)
             "pickaxe" -> paint(x, y, r) { i, t ->
                 val nt = when (t) {
                     Tile.MOUNTAIN, Tile.SNOW -> Tile.HILLS
