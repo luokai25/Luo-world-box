@@ -104,4 +104,25 @@ class WorldClimateSystemsTest {
         assertTrue(WorldClimateSystems.atlasSummary(w).contains("Regional phenomenon"))
     }
 
+    @Test
+    fun volcanicAshSoilProvidesAStableHarvestBonus() {
+        assertEquals(1.12f, WorldClimateSystems.volcanicSoilMultiplier(Tile.SOIL, 2), 0f)
+        assertEquals(1.12f, WorldClimateSystems.volcanicSoilMultiplier(Tile.SOIL, 8), 0f)
+        assertEquals(1f, WorldClimateSystems.volcanicSoilMultiplier(Tile.SOIL, 1), 0f)
+        assertEquals(1f, WorldClimateSystems.volcanicSoilMultiplier(Tile.GRASS, 8), 0f)
+    }
+
+    @Test
+    fun volcanicSoilHarvestRemainsWithinGlobalBounds() {
+        val w = world(556677L)
+        w.time = 36.0
+        val ordinary = WorldClimateSystems.harvestMultiplier(w, 20, 20)
+        w.tiles[20 * w.w + 20] = Tile.SOIL.toByte()
+        w.tiles[20 * w.w + 19] = Tile.ROCKLANDS.toByte()
+        w.tiles[20 * w.w + 21] = Tile.MOUNTAIN.toByte()
+        val ashRich = WorldClimateSystems.harvestMultiplier(w, 20, 20)
+        assertTrue(ashRich > ordinary || ashRich in 0.5f..1.35f)
+        assertTrue(ashRich in 0.5f..1.35f)
+    }
+
 }
