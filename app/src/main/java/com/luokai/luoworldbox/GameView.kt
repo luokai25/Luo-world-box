@@ -926,6 +926,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
         }
 
+        // Settlements develop visible streets between their civic center and buildings.
+        if (s >= 1.5f) drawSettlementRoads(canvas, w, s, ox, oy, vx0, vy0, vx1, vy1)
+
         // buildings of every era, in the style of the people who built them
         if (s >= 1.5f) {
             for (v in w.villages) {
@@ -999,6 +1002,64 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawBrush(canvas)
         drawHud(canvas, w)
         if (panelOpen) drawCanvasPanel(canvas)
+    }
+
+    /**
+     * Draw a low-cost orthogonal street network behind buildings. The settlement center
+     * acts as a civic square; roads inherit the material character of the current era.
+     */
+    private fun drawSettlementRoads(
+        canvas: Canvas, w: World, s: Float, ox: Float, oy: Float,
+        vx0: Int, vy0: Int, vx1: Int, vy1: Int
+    ) {
+        val oldColor = stroke.color
+        val oldWidth = stroke.strokeWidth
+        val oldStyle = stroke.style
+        stroke.style = Paint.Style.STROKE
+        val roadWidth = max(1.35f * dp, s * 0.24f)
+        for (v in w.villages) {
+            if (v.buildings.isEmpty()) continue
+            val cx = ox + v.cx * s
+            val cy = oy + v.cy * s
+            val material = when {
+                v.era >= 9 -> 0xFF527D91.toInt()
+                v.era >= 7 -> 0xFF646B70.toInt()
+                v.era >= 4 -> 0xFF8A8374.toInt()
+                else -> 0xFF947653.toInt()
+            }
+            stroke.color = 0x66301F16
+            stroke.strokeWidth = roadWidth + 2.2f * dp
+            for (building in v.buildings) {
+                val bt = building.bt
+                if (building.x + bt.w < vx0 || building.x > vx1 ||
+                    building.y + bt.h < vy0 || building.y > vy1) continue
+                val tx = ox + (building.x + bt.w * 0.5f) * s
+                val ty = oy + (building.y + bt.h * 0.5f) * s
+                // Two straight street segments create legible intersections without
+                // allocating Path objects or changing the simulation's terrain data.
+                canvas.drawLine(cx, cy, tx, cy, stroke)
+                canvas.drawLine(tx, cy, tx, ty, stroke)
+            }
+            stroke.color = (0xC0000000.toInt() or (material and 0x00FFFFFF))
+            stroke.strokeWidth = roadWidth
+            for (building in v.buildings) {
+                val bt = building.bt
+                if (building.x + bt.w < vx0 || building.x > vx1 ||
+                    building.y + bt.h < vy0 || building.y > vy1) continue
+                val tx = ox + (building.x + bt.w * 0.5f) * s
+                val ty = oy + (building.y + bt.h * 0.5f) * s
+                canvas.drawLine(cx, cy, tx, cy, stroke)
+                canvas.drawLine(tx, cy, tx, ty, stroke)
+            }
+            if (s >= 3.2f) {
+                stroke.color = 0x668F8877
+                stroke.strokeWidth = max(0.65f * dp, roadWidth * 0.16f)
+                canvas.drawCircle(cx, cy, roadWidth * 0.9f, stroke)
+            }
+        }
+        stroke.color = oldColor
+        stroke.strokeWidth = oldWidth
+        stroke.style = oldStyle
     }
 
     /** Animated heraldry and restrained magical roof lights for major settlement landmarks. */
