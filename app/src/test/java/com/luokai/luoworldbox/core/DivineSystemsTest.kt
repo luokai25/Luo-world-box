@@ -12,8 +12,10 @@ class DivineSystemsTest {
     fun everyDivinePowerHasUniqueDesignedCatalogEntry() {
         val catalogIds = DivineSystems.ALL.map { it.id }
         val buttonIds = Powers.ALL.filter { it.tab == Tab.DIVINE }.map { it.id }
+        val cultivationIds = Powers.ALL.filter { it.tab == Tab.CIVIL }.map { it.id }
         assertEquals(catalogIds.size, catalogIds.distinct().size)
         assertEquals(catalogIds.toSet(), buttonIds.toSet())
+        assertTrue("Tower belongs in the cultivation/worldcraft category", "tower_99" in cultivationIds)
         assertEquals(17, catalogIds.size)
         assertTrue(DivineSystems.schools().size >= 8)
         for (skill in DivineSystems.ALL) {
