@@ -403,7 +403,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 }
                 val biomeHazard = BiomeSystems.environmentalHazard(t)
                 if (biomeHazard > 0f) {
-                    val adaptation = SubspeciesSystems.hazardMultiplier(this, c.id, t)
+                    val adaptation = SubspeciesSystems.hazardMultiplier(this, c.id, t) * BiomeSystems.hazardMultiplier(t, sp.key)
                     damage(c, sp.hp * biomeHazard * dt * adaptation, null)
                     if (!c.alive) continue
                 }
