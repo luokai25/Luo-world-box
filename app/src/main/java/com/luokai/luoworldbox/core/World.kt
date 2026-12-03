@@ -1027,9 +1027,9 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (v.pop < 6 || v.buildings.isEmpty()) continue
             val tier = SettlementSystems.tier(v.era, v.buildings.size)
             val localLimitReached = SettlementSystems.shouldFoundColony(v.pop, v.capacity, tier.populationLimit)
-            val kingdomLimit = kingdomCaps[v.kingdomId] ?: Int.MAX_VALUE
+            val kingdomPopulationCeiling = kingdomCaps[v.kingdomId] ?: Int.MAX_VALUE
             val kingdomAtCapacity = v.kingdomId >= 0 &&
-                !SettlementSystems.canGrowKingdom(kingdomPopulationRemaining[v.kingdomId] ?: 0, kingdomLimit)
+                !SettlementSystems.canGrowKingdom(kingdomPopulationRemaining[v.kingdomId] ?: 0, kingdomPopulationCeiling)
             // A kingdom-wide cap can trigger a breakaway colony even when one village
             // has not yet filled its own housing. The migrants become a new kingdom below.
             if (!localLimitReached && !kingdomAtCapacity) continue
