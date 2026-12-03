@@ -9,7 +9,7 @@ class DivineInheritanceSystemsTest {
     private fun world() = World(64, 64, 441L).also { it.tiles.fill(Tile.GRASS.toByte()) }
 
     @Test
-    fun discipleshipRequiresA livingSapientAndA nearbyLivingGod() {
+    fun discipleshipRequiresALivingSapientAndANearbyLivingGod() {
         val w = world()
         val god = GodSystems.summon(w, "odin", 20f, 20f)!!
         val mortal = Creature(401, Sp.HUMAN.id, 22f, 20f, true)
