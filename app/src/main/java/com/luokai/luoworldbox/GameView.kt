@@ -514,7 +514,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cmds.add(Runnable {
             val w = world ?: return@Runnable
             if (dimensionalView) {
-                val dimensional = DimensionalSystems.nearest(w, wx, wy, DimensionalSystems.state(w).observerW, max(2f, reach * 1.8f))
+                val dimensionalState = DimensionalSystems.state(w)
+                val dimensional = DimensionalSystems.nearest(w, wx, wy, dimensionalState.observerZ, dimensionalState.observerW, max(2f, reach * 1.8f))
                 if (dimensional != null) {
                     selectedDimensionalId = dimensional.id
                     val body = "FOUR-DIMENSIONAL OBJECT\n" + dimensional.name + "\nForm: " + dimensional.form +
@@ -1516,58 +1517,64 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 dimensionalView = !dimensionalView
                 if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false }
             }
-            "z-minus" -> {
-                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureZ(w, selectedDimensionalId, -1f)
-                else DimensionalSystems.moveObserverZ(w, -1f)
-            }
-            "z-plus" -> {
-                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureZ(w, selectedDimensionalId, 1f)
-                else DimensionalSystems.moveObserverZ(w, 1f)
-            }
-            "w-minus" -> {
-                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureW(w, selectedDimensionalId, -1f)
-                else DimensionalSystems.moveObserver(w, -1f)
-            }
-            "w-plus" -> {
-                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureW(w, selectedDimensionalId, 1f)
-                else DimensionalSystems.moveObserver(w, 1f)
-            }
             "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false }
             "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false }
-            "delete" -> {
-                if (selectedDimensionalId >= 0 && DimensionalSystems.delete(w, selectedDimensionalId)) {
-                    toasts.add("Deleted dimensional structure #" + selectedDimensionalId)
-                    toastLife.add(3f)
-                    selectedDimensionalId = -1
+            else -> cmds.add(Runnable {
+                if (world !== w) return@Runnable
+                when (action) {
+                    "z-minus" -> if (dimensionalMove && selectedDimensionalId >= 0)
+                        DimensionalSystems.moveStructureZ(w, selectedDimensionalId, -1f)
+                    else DimensionalSystems.moveObserverZ(w, -1f)
+                    "z-plus" -> if (dimensionalMove && selectedDimensionalId >= 0)
+                        DimensionalSystems.moveStructureZ(w, selectedDimensionalId, 1f)
+                    else DimensionalSystems.moveObserverZ(w, 1f)
+                    "w-minus" -> if (dimensionalMove && selectedDimensionalId >= 0)
+                        DimensionalSystems.moveStructureW(w, selectedDimensionalId, -1f)
+                    else DimensionalSystems.moveObserver(w, -1f)
+                    "w-plus" -> if (dimensionalMove && selectedDimensionalId >= 0)
+                        DimensionalSystems.moveStructureW(w, selectedDimensionalId, 1f)
+                    else DimensionalSystems.moveObserver(w, 1f)
+                    "delete" -> if (selectedDimensionalId >= 0 && DimensionalSystems.delete(w, selectedDimensionalId)) {
+                        toasts.add("Deleted dimensional structure #" + selectedDimensionalId)
+                        toastLife.add(3f)
+                        selectedDimensionalId = -1
+                    }
                 }
-            }
+            })
         }
     }
 
     private fun createDimensionalObjectAt(sx: Float, sy: Float) {
-        val w = world ?: return
+        val target = world ?: return
         val wx = camX + (sx - width / 2f) / zoom
         val wy = camY + (sy - height / 2f) / zoom
-        val item = DimensionalSystems.create(w, wx, wy, DimensionalSystems.state(w).observerZ)
-        if (item == null) {
-            ui.post { host.showInfo("Dimensional construction limit", "This world has reached its current limit of 2,000 authored dimensional structures.") }
-        } else {
-            selectedDimensionalId = item.id
-            toasts.add("Created " + item.name + " at W=" + "%.1f".format(item.w))
-            toastLife.add(4f)
-            if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
-        }
+        cmds.add(Runnable {
+            if (world !== target) return@Runnable
+            val item = DimensionalSystems.create(target, wx, wy, DimensionalSystems.state(target).observerZ)
+            if (item == null) {
+                ui.post { host.showInfo("Dimensional construction limit", "This world has reached its current limit of 2,000 authored dimensional structures.") }
+            } else {
+                selectedDimensionalId = item.id
+                toasts.add("Created " + item.name + " at W=" + "%.1f".format(item.w))
+                toastLife.add(4f)
+                if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+            }
+        })
     }
 
     private fun moveSelectedDimensionalObjectTo(sx: Float, sy: Float) {
-        val w = world ?: return
+        val target = world ?: return
         val wx = camX + (sx - width / 2f) / zoom
         val wy = camY + (sy - height / 2f) / zoom
-        if (DimensionalSystems.moveTo(w, selectedDimensionalId, wx, wy)) {
-            toasts.add("Moved 4D structure #" + selectedDimensionalId)
-            toastLife.add(3f)
-            if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
-        }
+        val id = selectedDimensionalId
+        cmds.add(Runnable {
+            if (world !== target) return@Runnable
+            if (DimensionalSystems.moveTo(target, id, wx, wy)) {
+                toasts.add("Moved 4D structure #" + id)
+                toastLife.add(3f)
+                if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+            }
+        })
     }
 
     private fun drawDimensionalControls(canvas: Canvas, w: World) {
@@ -1612,32 +1619,44 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun drawDimensionalWorld(canvas: Canvas, w: World, ox: Float, oy: Float, s: Float) {
         val state = DimensionalSystems.state(w)
-        if (state.structures.isEmpty()) {
-            val phase = w.time.toFloat() * 0.22f
-            stroke.style = Paint.Style.STROKE
-            stroke.strokeWidth = 0.8f * dp
-            for (layer in -2..2) {
-                val offset = layer * 9f * dp
-                stroke.color = if (layer == 0) 0x557FEAFF else 0x1F8CEBFF
-                canvas.drawRect(ox + offset, oy - offset * 0.55f,
-                    ox + w.w * s + offset, oy + w.h * s - offset * 0.55f, stroke)
-            }
-            for (i in 0..5) {
-                val x = (i + 1) * width / 7f + sin(phase + i) * 3f * dp
-                stroke.color = 0x228CEBFF
-                canvas.drawLine(x, 0f, x + 16f * dp, height.toFloat(), stroke)
-            }
+        val phase = w.time.toFloat() * 0.22f
+        stroke.style = Paint.Style.STROKE
+        stroke.strokeWidth = 0.8f * dp
+        // Parallel W-slice frames make the familiar map read as one section of a larger space.
+        for (layer in -2..2) {
+            val offset = layer * 9f * dp
+            stroke.color = if (layer == 0) 0x557FEAFF else 0x1F8CEBFF
+            canvas.drawRect(ox + offset, oy - offset * 0.55f,
+                ox + w.w * s + offset, oy + w.h * s - offset * 0.55f, stroke)
         }
-        val angle = w.time.toFloat() * 0.34f
-        for (item in state.structures) {
+        for (i in 0..5) {
+            val x = (i + 1) * width / 7f + sin(phase + i) * 3f * dp
+            stroke.color = 0x228CEBFF
+            canvas.drawLine(x, 0f, x + 16f * dp, height.toFloat(), stroke)
+        }
+
+        val angle = w.time.toFloat() * 0.34f + state.observerW * 0.075f + state.observerZ * 0.045f
+        for (item in DimensionalSystems.snapshot(w)) {
             val deltaW = item.w - state.observerW
-            val distance = kotlin.math.abs(deltaW)
-            val opacity = (220f / (1f + distance * 0.16f)).toInt().coerceIn(28, 220)
+            val deltaZ = item.z - state.observerZ
+            val distance = kotlin.math.hypot(deltaW, deltaZ)
+            val opacity = (235f / (1f + distance * 0.17f)).toInt().coerceIn(24, 235)
             val scale = item.scale * (1f + distance.coerceAtMost(12f) * 0.025f)
             val cx = ox + item.x * s + deltaW * 11f * dp
-            val cy = oy + item.y * s - (item.z - state.observerZ) * s - deltaW * 6f * dp
+            val cy = oy + item.y * s - deltaZ * s - deltaW * 6f * dp
             if (cx < -160f * dp || cx > width + 160f * dp || cy < -160f * dp || cy > height + 160f * dp) continue
-            val vertices = Array(16) { DimensionalSystems.projectVertex(it, angle) }
+            val accent = when (item.form) {
+                "W-Gate" -> 0xFFCF8CFF.toInt()
+                "Hyper Habitat" -> 0xFF83E8B1.toInt()
+                "Axiom Observatory" -> 0xFFFFD27A.toInt()
+                "Dimensional Foundry" -> 0xFFFF986B.toInt()
+                "Hyper Garden" -> 0xFFB5EF8C.toInt()
+                "Foldspace Tower" -> 0xFF82B9FF.toInt()
+                "World Seed" -> 0xFFFF9DCB.toInt()
+                else -> 0xFF8CEBFF.toInt()
+            }
+            val rgb = accent and 0x00FFFFFF
+            val vertices = Array(16) { DimensionalSystems.projectVertex(it, angle + deltaW * 0.035f + deltaZ * 0.025f) }
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue
                 val j = i or (1 shl axis)
@@ -1649,21 +1668,44 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val by = cy + b[1] * radius - b[2] * radius * 0.55f
                 stroke.color = when {
                     selectedDimensionalId == item.id -> (opacity shl 24) or 0x00FFD27A
-                    axis == 3 -> (opacity shl 24) or 0x008CEBFF
-                    else -> ((opacity * 0.62f).toInt() shl 24) or 0x0093A9D0
+                    axis == 3 -> (opacity shl 24) or rgb
+                    else -> ((opacity * 0.64f).toInt() shl 24) or rgb
                 }
-                stroke.strokeWidth = (if (axis == 3) 2f else 1.15f) * dp
+                stroke.strokeWidth = (if (axis == 3) 2.2f else 1.15f) * dp
                 canvas.drawLine(ax, ay, bx, by, stroke)
             }
-            addPaint.color = (min(95, opacity / 2) shl 24) or 0x003FBAE8
+            // Form-specific orbital signatures make gates, habitats and foundries readable at a glance.
+            stroke.color = (min(210, opacity) shl 24) or rgb
+            stroke.strokeWidth = 1.35f * dp
+            val orbit = RectF(cx - 28f * dp * scale, cy - 16f * dp * scale,
+                cx + 28f * dp * scale, cy + 16f * dp * scale)
+            when (item.form) {
+                "W-Gate" -> {
+                    canvas.drawOval(orbit, stroke)
+                    canvas.drawArc(RectF(orbit.left - 5f * dp, orbit.top - 5f * dp,
+                        orbit.right + 5f * dp, orbit.bottom + 5f * dp), angle * 57f, 235f, false, stroke)
+                }
+                "Hyper Habitat", "Hyper Garden" -> {
+                    canvas.drawOval(orbit, stroke)
+                    canvas.drawOval(RectF(cx - 18f * dp, cy - 30f * dp, cx + 18f * dp, cy + 30f * dp), stroke)
+                }
+                "Dimensional Foundry", "Foldspace Tower" -> {
+                    canvas.drawLine(cx, cy - 34f * dp, cx, cy + 34f * dp, stroke)
+                    canvas.drawOval(orbit, stroke)
+                }
+                else -> canvas.drawArc(orbit, angle * 57f, 270f, false, stroke)
+            }
+            addPaint.color = (min(105, opacity / 2) shl 24) or rgb
             canvas.drawCircle(cx, cy, 22f * dp * scale, addPaint)
-            fill.color = (opacity shl 24) or 0x00E9F7FF
+            fill.color = (opacity shl 24) or 0x00F5FBFF
             canvas.drawCircle(cx, cy, 2.4f * dp, fill)
             if (s >= 2.2f) {
-                text.textSize = 9f * dp; text.color = (opacity shl 24) or 0x00F4F5FF
-                canvas.drawText(item.name, cx, cy - 27f * dp, text)
+                text.textSize = 9f * dp
+                text.color = (opacity shl 24) or 0x00F4F5FF
+                canvas.drawText(item.name, cx, cy - 31f * dp, text)
             }
         }
+        // Screen-fixed four-axis compass: X/Y map plane, Z height, W the extra spatial direction.
         val cx = width - 35f * dp
         val cy = height - barH - 38f * dp
         stroke.strokeWidth = 1.8f * dp; stroke.color = 0xFFFFD27A.toInt()
@@ -1676,6 +1718,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawLine(cx, cy, cx + 10f * dp, cy - 11f * dp, stroke)
         text.textSize = 9f * dp; text.color = 0xFF8CEBFF.toInt()
         canvas.drawText("W", cx + 15f * dp, cy - 14f * dp, text)
+        text.textAlign = Paint.Align.CENTER
     }
 
     private fun drawLoading(canvas: Canvas) {

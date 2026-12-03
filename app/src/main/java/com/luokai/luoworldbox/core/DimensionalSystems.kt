@@ -16,6 +16,7 @@ data class DimensionalStructure(
 
 /** Stored beside legacy world saves, preserving compatibility with old World serialization. */
 class DimensionalState : Serializable {
+    var version: Int = 1
     var observerW: Float = 0f
     var observerZ: Float = 0f
     var nextId: Int = 1
@@ -31,6 +32,7 @@ object DimensionalSystems {
     )
 
     @Synchronized fun state(world: World): DimensionalState = states.getOrPut(world) { DimensionalState() }
+    @Synchronized fun snapshot(world: World): List<DimensionalStructure> = state(world).structures.map { it.copy() }
     fun forms(): List<String> = forms.toList()
 
     @Synchronized fun moveObserver(world: World, deltaW: Float): Float {
@@ -88,9 +90,10 @@ object DimensionalSystems {
 
     @Synchronized fun delete(world: World, id: Int): Boolean = state(world).structures.removeAll { it.id == id }
 
-    @Synchronized fun nearest(world: World, x: Float, y: Float, observerW: Float, radius: Float): DimensionalStructure? =
+    @Synchronized fun nearest(world: World, x: Float, y: Float, observerZ: Float, observerW: Float, radius: Float): DimensionalStructure? =
         state(world).structures.asSequence()
             .map { item -> item to ((item.x - x) * (item.x - x) + (item.y - y) * (item.y - y) +
+                (item.z - observerZ) * (item.z - observerZ) * 0.18f +
                 (item.w - observerW) * (item.w - observerW) * 0.18f) }
             .filter { it.second <= radius * radius }
             .minByOrNull { it.second }?.first
@@ -139,23 +142,42 @@ object DimensionalSystems {
     @Synchronized fun save(dir: File, slot: String, world: World) {
         if (!dir.exists() && !dir.mkdirs()) return
         val target = File(dir, "$slot.dim4")
+        val backup = File(dir, "$slot.dim4.bak")
         val temp = File(dir, "$slot.dim4.tmp")
         try {
             ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(state(world)) }
-            if (!temp.renameTo(target)) {
-                target.delete()
-                if (!temp.renameTo(target)) throw IllegalStateException("Could not replace dimensional save")
+            if (target.exists()) {
+                backup.delete()
+                if (!target.renameTo(backup)) throw IllegalStateException("Could not preserve previous dimensional save")
             }
-        } catch (_: Exception) { temp.delete() }
+            if (!temp.renameTo(target)) {
+                if (backup.exists()) backup.renameTo(target)
+                throw IllegalStateException("Could not install dimensional save")
+            }
+        } catch (_: Exception) {
+            temp.delete()
+            if (!target.exists() && backup.exists()) backup.renameTo(target)
+        }
     }
 
     @Synchronized fun load(dir: File, slot: String, world: World) {
-        val source = File(dir, "$slot.dim4")
-        if (!source.exists()) { states[world] = DimensionalState(); return }
-        try {
-            val loaded = ObjectInputStream(source.inputStream().buffered()).use { it.readObject() as DimensionalState }
-            if (loaded.structures.size > 2000) loaded.structures.subList(2000, loaded.structures.size).clear()
-            states[world] = loaded
-        } catch (_: Exception) { states[world] = DimensionalState() }
+        val candidates = listOf(File(dir, "$slot.dim4"), File(dir, "$slot.dim4.bak"))
+        for (source in candidates) {
+            if (!source.exists()) continue
+            try {
+                val loaded = ObjectInputStream(source.inputStream().buffered()).use { it.readObject() as DimensionalState }
+                if (loaded.version !in 0..1 || !loaded.observerZ.isFinite() || !loaded.observerW.isFinite()) continue
+                loaded.structures.removeAll { item ->
+                    !item.x.isFinite() || !item.y.isFinite() || !item.z.isFinite() || !item.w.isFinite() ||
+                        !item.scale.isFinite() || item.scale <= 0f || item.name.isBlank() || item.form !in forms
+                }
+                if (loaded.structures.size > 2000) loaded.structures.subList(2000, loaded.structures.size).clear()
+                loaded.nextId = maxOf(loaded.nextId, (loaded.structures.maxOfOrNull { it.id } ?: 0) + 1)
+                loaded.version = 1
+                states[world] = loaded
+                return
+            } catch (_: Exception) { /* Try the last known-good backup. */ }
+        }
+        states[world] = DimensionalState()
     }
 }

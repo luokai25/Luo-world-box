@@ -17,13 +17,13 @@ class DimensionalSystemsTest {
         DimensionalSystems.setObserverW(world, 4f)
         val item = DimensionalSystems.create(world, 12f, 18f)!!
         assertEquals(4f, item.w, 0.0001f)
-        assertSame(item, DimensionalSystems.nearest(world, 12f, 18f, 4f, 3f))
+        assertSame(item, DimensionalSystems.nearest(world, 12f, 18f, 0f, 4f, 3f))
         assertTrue(DimensionalSystems.moveTo(world, item.id, 22f, 26f))
         assertEquals(22f, item.x, 0.0001f)
         assertEquals(7f, DimensionalSystems.moveStructureW(world, item.id, 3f)!!, 0.0001f)
         assertEquals(2f, DimensionalSystems.moveStructureZ(world, item.id, 2f)!!, 0.0001f)
         assertTrue(DimensionalSystems.delete(world, item.id))
-        assertNull(DimensionalSystems.nearest(world, 22f, 26f, 0f, 1f))
+        assertNull(DimensionalSystems.nearest(world, 22f, 26f, 0f, 0f, 1f))
     }
 
     @Test fun tesseractProjectionProducesSixteenFiniteVertices() {
@@ -31,6 +31,21 @@ class DimensionalSystemsTest {
         assertEquals(16, vertices.size)
         assertTrue(vertices.all { it.size == 4 && it.all { value -> value.isFinite() } })
         assertTrue(vertices.distinctBy { it.joinToString(",") }.size > 8)
+    }
+
+    @Test fun corruptPrimaryFallsBackToLastKnownGoodBackup() {
+        val dir = createTempDir(prefix = "luo-dim4-backup-")
+        try {
+            val world = World(64, 64, 104L)
+            DimensionalSystems.setObserverW(world, 1f)
+            DimensionalSystems.save(dir, "slot2", world)
+            DimensionalSystems.setObserverW(world, 9f)
+            DimensionalSystems.save(dir, "slot2", world)
+            java.io.File(dir, "slot2.dim4").writeText("corrupt")
+            val restored = World(64, 64, 104L)
+            DimensionalSystems.load(dir, "slot2", restored)
+            assertEquals(1f, DimensionalSystems.state(restored).observerW, 0.0001f)
+        } finally { dir.deleteRecursively() }
     }
 
     @Test fun dimensionalStateSurvivesIndependentSaveAndLoad() {
