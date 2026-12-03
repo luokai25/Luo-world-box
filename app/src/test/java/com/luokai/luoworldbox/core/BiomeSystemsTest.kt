@@ -50,6 +50,9 @@ class BiomeSystemsTest {
         assertTrue(BiomeSystems.environmentalHazard(Tile.INFERNAL) > BiomeSystems.environmentalHazard(Tile.PERMAFROST))
         assertTrue(BiomeSystems.hazardMultiplier(Tile.SWAMP, "crocodile") < BiomeSystems.hazardMultiplier(Tile.SWAMP, "deer"))
         assertTrue(BiomeSystems.hazardMultiplier(Tile.INFERNAL, "dragon") < BiomeSystems.hazardMultiplier(Tile.INFERNAL, "deer"))
+        assertTrue(BiomeSystems.hazardMultiplier(Tile.TUMOR, "tumor") < BiomeSystems.hazardMultiplier(Tile.TUMOR, "deer"))
+        assertEquals("Emerald Rainforest", SubspeciesSystems.terrainName(Tile.JUNGLE))
+        assertEquals("Spirit Grove", SubspeciesSystems.terrainName(Tile.SPIRIT_GROVE))
         assertTrue(BiomeSystems.treeKind(Tile.JUNGLE) >= 0)
     }
 
