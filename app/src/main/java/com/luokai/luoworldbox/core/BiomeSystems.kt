@@ -32,7 +32,16 @@ object BiomeSystems {
         BiomeDef(Tile.WASTELAND, "Ashen Wastes", "A scarred land with poor soil, dangerous dust and buried relics.", 0.18f, 0.78f, 0.04f, 0.035f),
         BiomeDef(Tile.INFERNAL, "Infernal Marches", "Volcanic ground where fire-born creatures endure extreme heat.", 0.12f, 0.7f, 0.48f, 0.055f),
         BiomeDef(Tile.CORRUPTED, "Blightmoor", "A diseased ecosystem that twists life and slowly consumes fertile ground.", 0.22f, 0.66f, 0.55f, 0.045f),
-        BiomeDef(Tile.CELESTIAL, "Celestial Bloom", "A rare sacred biome touched by the upper heavens.", 1.2f, 1.04f, 1.0f, 0f, 2, true)
+        BiomeDef(Tile.CELESTIAL, "Celestial Bloom", "A rare sacred biome touched by the upper heavens.", 1.2f, 1.04f, 1.0f, 0f, 2, true),
+        BiomeDef(Tile.BIRCH, "Moonbirch Grove", "Pale-barked woodland that shelters quiet spirits and old stories.", 1.02f, 0.88f, 0.22f, 0f, 0),
+        BiomeDef(Tile.FLOWER, "Bloomtide Fields", "Flower-rich meadows that sustain pollinators and restorative herbs.", 1.22f, 0.98f, 0.2f, 0f, 2),
+        BiomeDef(Tile.CLOVER, "Fortune Cloverlands", "Lucky meadows where rare herbs and precious finds emerge.", 1.15f, 1.02f, 0.32f, 0f),
+        BiomeDef(Tile.GARLIC, "Garlicwood Thicket", "A pungent medicinal grove that repels many parasites and curses.", 0.94f, 0.86f, 0.26f, 0f, 1),
+        BiomeDef(Tile.LEMON, "Citrus Sunfields", "Bright warm orchards with acidic fruit and resilient wildlife.", 1.08f, 0.96f, 0.12f, 0f, 1),
+        BiomeDef(Tile.CANDY, "Sugarfall Expanse", "A strange sugary ecosystem whose edible growth attracts unusual creatures.", 0.98f, 0.9f, 0.08f, 0.006f, 2, true),
+        BiomeDef(Tile.ROCKLANDS, "Elderstone Barrens", "Ancient stone shelves with mineral veins and giant-beast nesting grounds.", 0.4f, 0.66f, 0.4f, 0.006f),
+        BiomeDef(Tile.PARADOX, "Paradox March", "A fractured region where time, memory and natural cycles behave strangely.", 0.62f, 0.78f, 0.78f, 0.012f, -1, true),
+        BiomeDef(Tile.SINGULARITY, "Singularity Mire", "A void-touched wetland that bends matter and draws life toward its center.", 0.5f, 0.58f, 1.0f, 0.028f, -1, true)
     )
 
     private val byTile = ALL.associateBy { it.tile }
@@ -47,12 +56,21 @@ object BiomeSystems {
     /** Deterministic climate classification; callers supply seeded noise, never global RNG. */
     fun classify(temp: Float, moisture: Float, rarity: Float, flora: Float): Int {
         if (rarity < 0.012f && temp in 0.32f..0.78f) return Tile.CELESTIAL
+        if (rarity in 0.012f..0.018f) return Tile.PARADOX
+        if (rarity in 0.018f..0.03f && moisture > 0.65f) return Tile.SINGULARITY
         if (rarity < 0.035f && temp > 0.62f && moisture < 0.42f) return Tile.INFERNAL
         if (rarity < 0.055f && moisture < 0.28f) return Tile.CORRUPTED
         if (temp < 0.17f) return Tile.PERMAFROST
+        if (temp in 0.25f..0.36f && moisture in 0.5f..0.75f) return Tile.BIRCH
+        if (temp in 0.18f..0.36f && moisture < 0.5f) return Tile.ROCKLANDS
         if (temp > 0.78f && moisture < 0.28f) return Tile.ARCANE_DESERT
         if (temp > 0.72f && moisture < 0.34f && rarity > 0.9f) return Tile.WASTELAND
         if (temp > 0.7f && moisture < 0.48f) return Tile.SAVANNA
+        if (temp in 0.55f..0.76f && moisture in 0.55f..0.78f && flora > 0.9f) return Tile.FLOWER
+        if (temp in 0.52f..0.75f && moisture in 0.7f..0.82f && rarity in 0.3f..0.7f) return Tile.CANDY
+        if (temp > 0.68f && moisture in 0.5f..0.7f) return Tile.LEMON
+        if (temp in 0.45f..0.7f && moisture in 0.4f..0.65f && rarity > 0.8f) return Tile.CLOVER
+        if (temp in 0.35f..0.6f && moisture in 0.3f..0.5f && flora < 0.12f) return Tile.GARLIC
         if (moisture > 0.82f && temp > 0.48f) return if (flora < 0.42f) Tile.SWAMP else Tile.JUNGLE
         if (moisture > 0.69f && temp in 0.35f..0.72f) return if (flora < 0.48f) Tile.MUSHROOM else Tile.ENCHANTED
         if (temp in 0.34f..0.55f && moisture in 0.48f..0.72f) return Tile.MAPLE
