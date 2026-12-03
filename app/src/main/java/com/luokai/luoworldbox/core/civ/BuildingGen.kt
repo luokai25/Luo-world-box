@@ -173,8 +173,116 @@ object BuildingGen {
             "dome" -> dome(b, v)
             else -> { b.wall(2, H - 10, W - 4, 10); b.gable(1, H - 15, W - 2, 6) }
         }
+        // Culture-specific finishing makes the same civic purpose read differently
+        // across peoples, without replacing the authored archetype or its era palette.
+        culturalFinish(b, bt.arch)
         b.outline()
         return BSprite(W, H, b.a)
+    }
+
+    /**
+     * Small, bounded pixel-art motifs that give each civilization a recognizable
+     * architectural signature. The base archetype remains responsible for function;
+     * this pass adds regional craft traditions and scales naturally with the footprint.
+     */
+    private fun culturalFinish(b: B, arch: String) {
+        val w = b.w
+        val h = b.h
+        if (w < 16 || h < 16) return
+
+        val center = w / 2
+        val upper = (h * 0.22f).toInt().coerceAtLeast(1)
+        val lower = (h * 0.72f).toInt().coerceAtMost(h - 1)
+        val civic = arch.startsWith("hall") || arch.startsWith("castle") ||
+            arch.startsWith("temple") || arch.startsWith("cathedral") ||
+            arch.startsWith("manor") || arch.startsWith("tower")
+        val arcane = arch.startsWith("temple") || arch.startsWith("pagoda") ||
+            arch.startsWith("shrine") || arch.startsWith("portal") ||
+            arch.startsWith("circle") || arch.startsWith("tower")
+
+        when (b.style) {
+            0 -> {
+                // Human builders favor readable timber framing, heraldic roof crests
+                // and balanced civic facades.
+                if (arch.startsWith("house") || arch.startsWith("long") || arch.startsWith("hall")) {
+                    val wood = lt(b.p.trim, 0.88f)
+                    b.line(2, lower, center, upper, wood)
+                    b.line(w - 3, lower, center, upper, wood)
+                    if (w >= 24) b.line(center, upper, center, lower, b.p.trim)
+                }
+                if (civic) {
+                    b.rect(center, 0, 1, (h * 0.12f).toInt().coerceAtLeast(2), b.p.trim)
+                    b.set(center, 0, b.p.accent)
+                    if (w >= 32) {
+                        b.set(center - 2, 2, b.p.accent)
+                        b.set(center + 2, 2, b.p.accent)
+                    }
+                }
+            }
+            1 -> {
+                // Elven structures carry living-wood tracery and leaf-like roof tips.
+                val leaf = if (b.era >= 8) 0x5AD8B8 else 0x4A9A58
+                b.line(1, lower, center, upper, leaf)
+                b.line(w - 2, lower, center, upper, leaf)
+                b.set(1, lower - 1, 0x9AE8A0)
+                b.set(w - 2, lower - 1, 0x9AE8A0)
+                if (civic || arcane) {
+                    b.set(center, 0, 0xB8F0C8)
+                    b.set(center - 1, 1, leaf)
+                    b.set(center + 1, 1, leaf)
+                }
+                if (w >= 32) {
+                    b.line(3, lower - 2, 6, lower - 5, leaf)
+                    b.line(w - 4, lower - 2, w - 7, lower - 5, leaf)
+                }
+            }
+            2 -> {
+                // Orcish construction emphasizes heavy iron straps, angular braces
+                // and visible clan colors rather than delicate ornament.
+                val iron = if (b.era >= 8) 0x65717D else 0x51433B
+                if (h >= 24) {
+                    b.rect(1, lower, w - 2, 2, iron)
+                    b.rect(2, lower - 3, 2, 4, b.p.wallLight)
+                    b.rect(w - 4, lower - 3, 2, 4, b.p.wallLight)
+                }
+                b.line(2, upper, (w * 0.28f).toInt(), upper + 4, iron)
+                b.line(w - 3, upper, (w * 0.72f).toInt(), upper + 4, iron)
+                if (civic || arch.startsWith("wall") || arch.startsWith("range")) {
+                    b.rect(center - 1, 0, 3, 4, b.p.accent)
+                    b.set(center, 1, 0xF0D080)
+                }
+            }
+            3 -> {
+                // Dwarven craft uses stone ribs, copper rivets and rune-lit keystones.
+                val rib = if (b.era >= 8) 0x788895 else lt(b.p.trim, 0.9f)
+                if (h >= 24) {
+                    b.rect(1, upper, 2, lower - upper, rib)
+                    b.rect(w - 3, upper, 2, lower - upper, rib)
+                    for (y in upper + 4 until lower step 6) {
+                        b.set(2, y, 0xD0A85A)
+                        b.set(w - 3, y, 0xD0A85A)
+                    }
+                }
+                if (arcane) {
+                    val rune = if (b.era >= 8) 0x65D8F0 else 0xE0B85A
+                    b.set(center, upper, rune)
+                    b.set(center - 1, upper + 1, rune)
+                    b.set(center + 1, upper + 1, rune)
+                }
+            }
+        }
+
+        // Later eras expose a restrained energy seam on large civic and research
+        // structures; it is deliberately pixel-sparse to preserve the sprite silhouette.
+        if (b.era >= 9 && w >= 24 && (civic || arcane || arch.startsWith("lab") ||
+                arch.startsWith("reactor") || arch.startsWith("factory"))) {
+            val seam = if (b.style == 1) 0x62E8C8 else if (b.style == 2) 0xFF8058 else 0x70D8F0
+            b.set(center, upper + 3, seam)
+            if (h >= 32) {
+                b.set(center, upper + 6, seam)
+                b.set(center, upper + 9, seam)
+            }
+        }
     }
 
     // ------------------------------------------------------------------ housing
