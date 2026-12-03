@@ -168,6 +168,16 @@ class MainActivity : Activity(), GameView.Host {
         runOnUiThread { view.showPanel(title, text) }
     }
 
+    override fun confirmPower(name: String, onResult: (Boolean) -> Unit) {
+        runOnUiThread {
+            present(AlertDialog.Builder(this)
+                .setTitle("Arm destructive power?")
+                .setMessage("${name} can permanently damage terrain, buildings or living creatures. This action cannot be undone. Save a recovery copy first if you want to preserve the current world state.")
+                .setPositiveButton("ARM POWER") { _, _ -> onResult(true) }
+                .setNegativeButton("CANCEL") { _, _ -> onResult(false) })
+        }
+    }
+
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     // ------------------------------------------------------------------ WorldBox-inspired atlas and secondary panels
@@ -352,6 +362,9 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("↷  Redo terrain stroke", "RECOVER AN UNDONE STROKE", "Reapply the last terrain stroke that you undid") { view.redoEdit() },
             AtlasEntry("✋  Clear selected power", "RETURN TO INSPECTION & PAN", "Stop painting without changing the world") {
                 view.clearSelectedPower(); toast("Power cleared · inspection and camera mode")
+            },
+            AtlasEntry("🛡  Destructive power protection", "CONFIRM BEFORE ARMING", "Destructive powers now require an explicit confirmation and remind you to save first") {
+                view.showPanel("CREATOR SAFETY", "Destructive powers such as bombs, black holes, earthquakes and tectonic rifts require a confirmation before they can be selected. They are not covered by terrain undo. Save a manual recovery copy before using them.\n\nTerrain undo is limited to supported terrain brushes and restores the terrain and fire state.")
             },
             AtlasEntry("💾  Save a recovery copy", "WORLD ARCHIVE", "Open a manual save slot before a major or destructive edit") { showSlots(true) }
         )

@@ -63,6 +63,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     interface Host {
         fun showInfo(title: String, text: String)
         fun openMenu()
+        fun confirmPower(name: String, onResult: (Boolean) -> Unit)
     }
 
     // ------------------------------------------------------------------ state
@@ -108,6 +109,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         private set
     @Volatile var redoCount = 0
         private set
+    private val dangerousPowerIds = setOf(
+        "tnt", "bomb", "atomic", "napalm", "blackhole", "earthquake", "volcano",
+        "meteor", "abyssal_rift", "starfall", "storm_crown", "tectonic_rift",
+        "elemental_dominion", "time_weave", "age_of_miracles", "finger",
+        "godhood_ascension", "demigod_ascension"
+    )
     private val undoableTerrainPowers = setOf(
         "sand", "soil", "grass", "forest", "hills", "snow", "savanna", "jungle",
         "swamp", "permafrost", "maple", "mushroom", "enchanted", "arcane_desert",
@@ -807,7 +814,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val px0 = powerX0 + col * (btn + gap) - scrollX
             val py0 = if (row == 0) y0 else y1
             if (x in px0..(px0 + btn) && y in py0..(py0 + btn)) {
-                selected = list[i]
+                val power = list[i]
+                if (power.id in dangerousPowerIds) {
+                    host.confirmPower(power.name) { confirmed ->
+                        if (confirmed) selected = power
+                    }
+                } else {
+                    selected = power
+                }
                 return
             }
         }
