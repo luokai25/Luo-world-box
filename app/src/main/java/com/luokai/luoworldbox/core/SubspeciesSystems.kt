@@ -354,7 +354,6 @@ object SubspeciesSystems {
         val resistance = when (terrainId) {
             Tile.LAVA -> 0.95f
             Tile.DEEP -> 0.90f
-            Tile.SNOW -> 0.20f
             Tile.WASTE, Tile.WASTELAND, Tile.ARCANE_DESERT -> 0.45f
             Tile.SNOW, Tile.PERMAFROST -> 0.55f
             Tile.SWAMP, Tile.JUNGLE -> 0.5f
