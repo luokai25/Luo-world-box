@@ -311,7 +311,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     acc += dt * speeds[speedIdx]
                     var n = 0
                     while (acc >= STEP && n < 10) {
-                        try { w.step(STEP) } catch (e: Exception) { lastError = e.toString() }
+                        try { w.step(STEP); DimensionalSystems.stepLifeForms(w, STEP) } catch (e: Exception) { lastError = e.toString() }
                         acc -= STEP; n++
                     }
                     if (n == 10) acc = 0f
