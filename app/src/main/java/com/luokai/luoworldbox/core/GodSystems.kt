@@ -86,7 +86,7 @@ object GodSystems {
 
     fun ascendNearby(world: World, x: Float, y: Float, radius: Int, tier: DivineTier): Int {
         val candidates = world.creatures.filter { c ->
-            if (!c.alive || c.inside || c.sp.kind != Kind.SAPIENT) false
+            if (!c.alive || c.inside || c.sp.kind != Kind.SAPIENT || (c.realm < 1 && c.talent < 0.2f && c.towerPower < 2f && c.kills < 15)) false
             else { val dx = c.x - x; val dy = c.y - y; dx * dx + dy * dy <= (radius + 2f) * (radius + 2f) }
         }.sortedByDescending { it.realm * 10f + it.talent * 8f + it.towerPower }
         var changed = 0
@@ -94,7 +94,7 @@ object GodSystems {
         for (c in candidates) {
             val old = beings(world).firstOrNull { it.alive && it.linkedCreatureId == c.id }
             if (old != null) {
-                if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD) {
+                if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD &&\n                    (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) {
                     old.tier = DivineTier.DEMIGOD
                     old.hp = max(old.hp, 420f)
                     old.influence += 35f
