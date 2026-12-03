@@ -1443,6 +1443,15 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             "infernal" -> terrain(x, y, r, Tile.INFERNAL, true)
             "corrupted" -> terrain(x, y, r, Tile.CORRUPTED, true)
             "celestial" -> terrain(x, y, r, Tile.CELESTIAL, true)
+            "birch" -> terrain(x, y, r, Tile.BIRCH, true)
+            "flower" -> terrain(x, y, r, Tile.FLOWER, true)
+            "clover" -> terrain(x, y, r, Tile.CLOVER, true)
+            "garlic" -> terrain(x, y, r, Tile.GARLIC, true)
+            "lemon" -> terrain(x, y, r, Tile.LEMON, true)
+            "candy" -> terrain(x, y, r, Tile.CANDY, true)
+            "rocklands" -> terrain(x, y, r, Tile.ROCKLANDS, true)
+            "paradox" -> terrain(x, y, r, Tile.PARADOX, true)
+            "singularity" -> terrain(x, y, r, Tile.SINGULARITY, true)
             "pickaxe" -> paint(x, y, r) { i, t ->
                 val nt = when (t) {
                     Tile.MOUNTAIN, Tile.SNOW -> Tile.HILLS
