@@ -284,7 +284,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private fun stepBiomeSpread() {
         // The Age of Dark acts as a dormant/declining age: biome fronts stop advancing.
         if (ageIdx == 2) return
-        val attempts = (w * h / 1800f * WorldAges.ALL[ageIdx].growth).toInt().coerceIn(1, 3500)
+        val seasonalGrowth = WorldClimateSystems.growthMultiplier(this)
+        val attempts = (w * h / 1800f * WorldAges.ALL[ageIdx].growth * seasonalGrowth).toInt().coerceIn(1, 3500)
         repeat(attempts) {
             val x = rnd.nextInt(w)
             val y = rnd.nextInt(h)
@@ -445,6 +446,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 if (biomeHazard > 0f) {
                     val adaptation = SubspeciesSystems.hazardMultiplier(this, c.id, t) * BiomeSystems.hazardMultiplier(t, sp.key)
                     damage(c, sp.hp * biomeHazard * dt * adaptation, null)
+                    if (!c.alive) continue
+                }
+                val climateHazard = WorldClimateSystems.creatureHazard(this, t, sp.key, ix, iy)
+                if (climateHazard > 0f) {
+                    damage(c, sp.hp * climateHazard * dt, null)
                     if (!c.alive) continue
                 }
             }
@@ -958,7 +964,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             civVillageTick(v, dt)
             // foraging early on, farms later
             val forage = if (v.knows("agriculture")) 0.12f else 0.35f
-            v.food = min(v.food + (forage * v.pop + v.fields.size * 0.6f) * dt * age.growth, 60f + v.capacity * 4f)
+            val harvest = WorldClimateSystems.harvestMultiplier(this, v.cx.toInt(), v.cy.toInt())
+            v.food = min(v.food + (forage * v.pop + v.fields.size * 0.6f) * dt * age.growth * harvest, 60f + v.capacity * 4f)
             v.fieldCd -= dt
             if (v.pop >= 4 && v.knows("agriculture") && v.fieldCd <= 0f && v.fields.size < v.pop / 3 + 2) {
                 v.fieldCd = 5f
