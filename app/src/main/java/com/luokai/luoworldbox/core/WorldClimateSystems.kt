@@ -85,8 +85,9 @@ object WorldClimateSystems {
 
     fun harvestMultiplier(world: World, x: Int, y: Int): Float {
         val sample = sampleAt(world, x, y)
-        val tropical = world.tileAt(x.coerceIn(0, world.w - 1), y.coerceIn(0, world.h - 1)) in
-            setOf(Tile.JUNGLE, Tile.SWAMP, Tile.MUSHROOM, Tile.INFERNAL)
+        val tile = world.tileAt(x.coerceIn(0, world.w - 1), y.coerceIn(0, world.h - 1))
+        val tropical = tile == Tile.JUNGLE || tile == Tile.SWAMP ||
+            tile == Tile.MUSHROOM || tile == Tile.INFERNAL
         val seasonal = if (tropical) 1f + (sample.season.harvest - 1f) * 0.35f else sample.season.harvest
         val weather = when (sample.weather) {
             WorldWeather.RAIN -> 1.12f
@@ -104,14 +105,12 @@ object WorldClimateSystems {
         val coldAdapted = speciesKey in setOf("penguin", "bear", "wolf", "dragon", "wisp")
         val heatAdapted = speciesKey in setOf("scorpion", "snake", "dragon", "buffalo")
         var hazard = 0f
-        if (sample.season == WorldSeason.WINTER && !coldAdapted &&
-            tile in setOf(Tile.SAVANNA, Tile.JUNGLE, Tile.SWAMP, Tile.GRASS, Tile.FOREST, Tile.FLOWER)) {
-            hazard += 0.00045f
-        }
-        if (sample.temperature > 0.78f && !heatAdapted &&
-            tile in setOf(Tile.SAND, Tile.SAVANNA, Tile.ARCANE_DESERT, Tile.WASTELAND)) {
-            hazard += 0.00035f
-        }
+        val coldHabitat = tile == Tile.SAVANNA || tile == Tile.JUNGLE || tile == Tile.SWAMP ||
+            tile == Tile.GRASS || tile == Tile.FOREST || tile == Tile.FLOWER
+        val hotHabitat = tile == Tile.SAND || tile == Tile.SAVANNA ||
+            tile == Tile.ARCANE_DESERT || tile == Tile.WASTELAND
+        if (sample.season == WorldSeason.WINTER && !coldAdapted && coldHabitat) hazard += 0.00045f
+        if (sample.temperature > 0.78f && !heatAdapted && hotHabitat) hazard += 0.00035f
         if (sample.weather == WorldWeather.DROUGHT && !heatAdapted) hazard += 0.0002f
         if (sample.weather == WorldWeather.SNOW && !coldAdapted) hazard += 0.00015f
         return hazard.coerceAtMost(0.001f)
