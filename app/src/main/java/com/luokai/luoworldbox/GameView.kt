@@ -1838,7 +1838,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 else -> 0xFF8CEBFF.toInt()
             }
             val rgb = accent and 0x00FFFFFF
-            DimensionalSystems.projectVertices(angle + camera.xw + deltaW * 0.035f, angle * 0.73f + camera.yw + deltaZ * 0.025f, angle * 0.51f + camera.zw, dimensionalVertexBuffer)
+            DimensionalSystems.projectVertices(angle + camera.xw + deltaW * 0.035f, angle * 0.73f + camera.yw + deltaZ * 0.025f, angle * 0.51f + camera.zw, camera.xy, camera.xz, camera.yz, dimensionalVertexBuffer)
             dimensionalPath.reset()
             dimensionalWPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
