@@ -97,6 +97,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var speedIdx = 0
     @Volatile private var tab = Tab.SHAPING
     @Volatile private var selected: Power? = null
+    @Volatile private var inspectionReachDp = 18f
+    private data class TileSnapshot(val tile: Byte, val fire: Byte)
+    private data class TerrainEdit(val before: Map<Int, TileSnapshot>, val after: Map<Int, TileSnapshot>)
+    private val terrainUndo = java.util.ArrayDeque<TerrainEdit>()
+    private val terrainRedo = java.util.ArrayDeque<TerrainEdit>()
+    private var activeTerrainBefore: LinkedHashMap<Int, TileSnapshot>? = null
+    @Volatile var undoCount = 0
+        private set
+    @Volatile var redoCount = 0
+        private set
+    private val undoableTerrainPowers = setOf(
+        "sand", "soil", "grass", "forest", "hills", "snow", "savanna", "jungle",
+        "swamp", "permafrost", "maple", "mushroom", "enchanted", "arcane_desert",
+        "wasteland", "infernal", "corrupted", "celestial", "birch", "flower",
+        "clover", "garlic", "lemon", "candy", "rocklands", "paradox", "singularity",
+        "pickaxe", "sickle", "sponge"
+    )
     private val brushSizes = intArrayOf(1, 2, 3, 5, 8)
     @Volatile private var brushIdx = 1
     private var scrollX = 0f
@@ -312,6 +329,113 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     fun currentWorldSize(): Int = world?.w ?: 128
 
+    /** Move the camera to a world coordinate. Coordinates are tile centers. */
+    fun focusAt(x: Float, y: Float, zoomTo: Float? = null) {
+        camX = x
+        camY = y
+        if (zoomTo != null) zoom = zoomTo.coerceIn(minZoom(), 64f)
+        clampCamera()
+    }
+
+    fun zoomBy(factor: Float) {
+        if (factor <= 0f) return
+        zoom = (zoom * factor).coerceIn(minZoom(), 64f)
+        clampCamera()
+    }
+
+    fun setInspectionPrecision(radiusDp: Float) {
+        inspectionReachDp = radiusDp.coerceIn(6f, 40f)
+    }
+
+    fun clearSelectedPower() { selected = null }
+
+    fun undoEdit() {
+        cmds.add(Runnable {
+            val edit = if (terrainUndo.isEmpty()) null else terrainUndo.removeLast()
+            val w = world
+            if (edit == null || w == null) {
+                toasts.add("No reversible terrain stroke"); toastLife.add(3f)
+            } else {
+                val current = snapshotFor(w, edit.before.keys)
+                restoreSnapshot(w, edit.before)
+                terrainRedo.addLast(TerrainEdit(edit.before, current))
+                while (terrainRedo.size > 15) terrainRedo.removeFirst()
+                undoCount = terrainUndo.size; redoCount = terrainRedo.size
+                toasts.add("Terrain stroke undone"); toastLife.add(3f)
+            }
+        })
+    }
+
+    fun redoEdit() {
+        cmds.add(Runnable {
+            val edit = if (terrainRedo.isEmpty()) null else terrainRedo.removeLast()
+            val w = world
+            if (edit == null || w == null) {
+                toasts.add("No terrain stroke to redo"); toastLife.add(3f)
+            } else {
+                val current = snapshotFor(w, edit.after.keys)
+                restoreSnapshot(w, edit.after)
+                terrainUndo.addLast(TerrainEdit(current, edit.after))
+                while (terrainUndo.size > 15) terrainUndo.removeFirst()
+                undoCount = terrainUndo.size; redoCount = terrainRedo.size
+                toasts.add("Terrain stroke restored"); toastLife.add(3f)
+            }
+        })
+    }
+
+    private fun beginTerrainEdit(power: Power) {
+        if (power.id !in undoableTerrainPowers) return
+        cmds.add(Runnable { activeTerrainBefore = LinkedHashMap() })
+    }
+
+    private fun finishTerrainEdit() {
+        cmds.add(Runnable {
+            val w = world
+            val before = activeTerrainBefore
+            activeTerrainBefore = null
+            if (w == null || before.isNullOrEmpty()) return@Runnable
+            val after = snapshotFor(w, before.keys)
+            val changedBefore = LinkedHashMap<Int, TileSnapshot>()
+            val changedAfter = LinkedHashMap<Int, TileSnapshot>()
+            for ((index, old) in before) {
+                val now = after[index] ?: continue
+                if (old != now) { changedBefore[index] = old; changedAfter[index] = now }
+            }
+            if (changedBefore.isNotEmpty()) {
+                terrainUndo.addLast(TerrainEdit(changedBefore, changedAfter))
+                while (terrainUndo.size > 15) terrainUndo.removeFirst()
+                terrainRedo.clear()
+                undoCount = terrainUndo.size; redoCount = 0
+            }
+        })
+    }
+
+    private fun captureTerrainArea(w: World, x: Float, y: Float, radius: Int) {
+        val before = activeTerrainBefore ?: return
+        val xi = x.toInt(); val yi = y.toInt()
+        for (dy in -radius..radius) for (dx in -radius..radius) {
+            if (dx * dx + dy * dy > radius * radius + radius) continue
+            val tx = xi + dx; val ty = yi + dy
+            if (!w.inBounds(tx, ty)) continue
+            val index = ty * w.w + tx
+            if (before.size >= 12000 && !before.containsKey(index)) continue
+            before.putIfAbsent(index, TileSnapshot(w.tiles[index], w.fire[index]))
+        }
+    }
+
+    private fun snapshotFor(w: World, indices: Collection<Int>): Map<Int, TileSnapshot> {
+        val snapshot = LinkedHashMap<Int, TileSnapshot>(indices.size)
+        for (index in indices) if (index in w.tiles.indices) snapshot[index] = TileSnapshot(w.tiles[index], w.fire[index])
+        return snapshot
+    }
+
+    private fun restoreSnapshot(w: World, snapshot: Map<Int, TileSnapshot>) {
+        for ((index, state) in snapshot) {
+            w.setTile(index, state.tile.toInt())
+            w.fire[index] = state.fire
+        }
+    }
+
     /** Shared in-world Canvas panel. The simulation is frozen while it is visible. */
     fun showPanel(title: String, body: String) {
         panelTitle = title
@@ -422,6 +546,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun apply(w: World, p: Power, x: Float, y: Float) {
         val r = if (p.brush) brushSizes[brushIdx] else 1
+        if (p.id in undoableTerrainPowers) captureTerrainArea(w, x, y, r)
         if (p.id.startsWith("spawn:")) {
             repeat(max(1, r)) { w.applyPower(p.id, x, y, r) }
         } else {
@@ -507,7 +632,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     dimensionalView && dimensionalRotate -> MODE_DIMENSION_ROTATE
                     dimensionalView && dimensionalHarvest -> MODE_DIMENSION_HARVEST
                     p != null && !p.inspect -> {
-                        paintX = ev.x; paintY = ev.y; firstPaint = true; MODE_PAINT
+                        paintX = ev.x; paintY = ev.y; firstPaint = true
+                        beginTerrainEdit(p)
+                        MODE_PAINT
                     }
                     else -> MODE_PAN
                 }
@@ -617,10 +744,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         if (rect.contains(ev.x, ev.y)) brushIdx = (brushIdx + 1) % brushSizes.size
                     }
                 }
+                if (mode == MODE_PAINT) finishTerrainEdit()
                 mode = MODE_NONE
                 firstPaint = false
             }
-            MotionEvent.ACTION_CANCEL -> { mode = MODE_NONE; firstPaint = false }
+            MotionEvent.ACTION_CANCEL -> {
+                if (mode == MODE_PAINT) finishTerrainEdit()
+                mode = MODE_NONE
+                firstPaint = false
+            }
         }
         return true
     }
@@ -638,8 +770,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         val y0 = barTop + tabH + pad
         val y1 = y0 + btn + gap
-        // undo = deselect
-        if (x in pad..(pad + btn)) { selected = null; return }
+        // The first control is a real terrain undo.
+        if (x in pad..(pad + btn)) { undoEdit(); return }
         val bx = pad + btn + gap
         if (x in bx..(bx + btn)) {
             if (y in y0..(y0 + btn)) paused = !paused
@@ -663,7 +795,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun inspectAt(sx: Float, sy: Float) {
         val wx = camX + (sx - width / 2f) / zoom
         val wy = camY + (sy - height / 2f) / zoom
-        val reach = max(1.5f, 26f * dp / zoom)
+        val reach = max(0.55f, inspectionReachDp * dp / zoom)
         cmds.add(Runnable {
             val w = world ?: return@Runnable
             if (dimensionalView) {
@@ -1865,6 +1997,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val line1 = (if (w.nightLevel() > 0.5f) "🌙 " else "☀ ") + "${w.age.name}  •  Year ${w.year}  •  ${w.monthName}  •  ${climate.season.displayName}  •  ${w.moonsLeft} moons left"
         val sel = selected
         val line2 = "Pop $popCache   Mobs $mobCache   " + (if (sel != null) "${sel.name}" else "Move mode") +
+            "   X ${camX.toInt()} Y ${camY.toInt()}" +
             (if (paused || appPaused || panelOpen) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx]}"
         text.textSize = 12f * dp
         val tw = max(text.measureText(line1), text.measureText(line2)) + 20 * dp
@@ -1911,9 +2044,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         val y0 = barTop + tabH + pad
         val y1 = y0 + btn + gap
-        // deselect (red), pause, speed
-        roundBox(canvas, pad, y0, pad + btn, y1 + btn, 0xFFD0382BL.toInt(), 0xFF8A1E16L.toInt())
-        emoji(canvas, "↩", pad + btn / 2, (y0 + y1 + btn) / 2, 28 * dp)
+        // Undo, pause, speed
+        roundBox(canvas, pad, y0, pad + btn, y1 + btn, 0xFF315B4AL.toInt(), 0xFF8AC9A0L.toInt())
+        emoji(canvas, "↶", pad + btn / 2, (y0 + y1 + btn) / 2, 28 * dp)
         val bx = pad + btn + gap
         roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF22282AL.toInt(), if (paused) 0xFFFFC93CL.toInt() else 0xFF5A6A5AL.toInt())
         emoji(canvas, if (paused) "▶" else "⏸", bx + btn / 2, y0 + btn / 2, 24 * dp)

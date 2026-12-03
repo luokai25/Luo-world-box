@@ -256,6 +256,7 @@ class MainActivity : Activity(), GameView.Host {
         val entries = listOf(
             AtlasEntry("📘  Player handbook", "START HERE · CONTROLS · DISCOVERY", "Learn the essential controls, understand the simulation, and find the major systems without hunting through menus") { showWelcome() },
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
+            AtlasEntry("🎛  Creator controls", "PRECISION · CAMERA · RECOVERY", "Focus the camera, tune inspection precision, and undo or redo safe terrain edits") { showCreatorControls() },
             AtlasEntry("🌎  World Creator Studio", "DIRECT WORLD AUTHORITY", "Set the age, guide civilization priorities, awaken evolution and control global laws") { showWorldCreatorStudio() },
             AtlasEntry("🧊  Fourth-dimensional universe", "X · Y · Z · W  |  LIVE 4D VIEW", "Explore the W-axis, construct tesseracts, gates and dimensional habitats, and move existing structures") { showDimensionalStudio() },
             AtlasEntry("🏯  Tower of 99 Trials", "99 FLOORS · 11 ARCS · 3 PHASES EACH", "Plant a legendary tower where creatures risk their lives for permanent evolution") { showTowerStatus() },
@@ -310,6 +311,46 @@ class MainActivity : Activity(), GameView.Host {
                 it + "\n\nLIVE CONTROLS\n• 4D VIEW toggles the dimensional projection.\n• Z− / Z+ moves through the vertical spatial slice.\n• W− / W+ moves your observer along the fourth spatial axis.\n• Every Z/W slice reveals seeded four-dimensional biomes, resources and dimensional hazards.\n• CREATE, then tap the world to place a 4D structure; each creation cycles through a distinct form.\n• MOVE, then tap a destination to reposition the selected structure.\n• BLOCK paints a 4D hypervoxel at the current Z/W slice; ERASE removes it.\n• ROTATE, then drag to rotate the 4D camera through all six independent 4D planes: XY, XZ, XW, YZ, YW and ZW.\n• HARVEST, then tap a location to extract that exact 4D biome's native resource as a persistent hypervoxel.\n• ENTER GATE transports you to the selected W-Gate's Z/W cross-section.\n• SPAWN LIFE introduces a biome-native organism at the current four-dimensional observer position; watch it move, feed, adapt and reproduce across X/Y/Z/W.\n• DELETE removes the selected structure. Tap a tesseract or hypervoxel to inspect it. Pinch to zoom and drag to travel across X/Y."
             )
         }
+    }
+
+    private fun showCreatorControls() {
+        val entries = listOf(
+            AtlasEntry("🎯  Focus largest settlement", "CAMERA NAVIGATION", "Center the camera on the most populated settlement") {
+                view.queryGame({ w -> w.villages.maxByOrNull { it.pop }?.let { "${it.cx}|${it.cy}" } ?: "" }) { raw ->
+                    val p = raw.split("|")
+                    val x = p.getOrNull(0)?.toFloatOrNull()
+                    val y = p.getOrNull(1)?.toFloatOrNull()
+                    if (x != null && y != null) view.focusAt(x, y, 9f * resources.displayMetrics.density)
+                    else toast("No settlement exists yet")
+                }
+            },
+            AtlasEntry("🌐  Center on world", "CAMERA NAVIGATION", "Return to the geometric center of the current world") {
+                view.queryGame({ w -> "${w.w}|${w.h}" }) { raw ->
+                    val p = raw.split("|")
+                    val worldW = p.getOrNull(0)?.toFloatOrNull() ?: return@queryGame
+                    val worldH = p.getOrNull(1)?.toFloatOrNull() ?: return@queryGame
+                    view.focusAt(worldW / 2f, worldH / 2f)
+                }
+            },
+            AtlasEntry("＋  Zoom in", "CAMERA NAVIGATION", "Increase magnification around the current view center") { view.zoomBy(1.35f) },
+            AtlasEntry("－  Zoom out", "CAMERA NAVIGATION", "Reveal more of the surrounding world") { view.zoomBy(0.74f) },
+            AtlasEntry("🔍  Tight inspection · 8 dp", "PRECISE TARGETING", "Inspect small targets in crowded areas") {
+                view.setInspectionPrecision(8f); toast("Inspection precision: tight")
+            },
+            AtlasEntry("🔎  Balanced inspection · 18 dp", "DEFAULT TARGETING", "Use the normal selection radius") {
+                view.setInspectionPrecision(18f); toast("Inspection precision: balanced")
+            },
+            AtlasEntry("🧭  Comfortable inspection · 30 dp", "EASIER TARGETING", "Widen the hit radius for small or distant targets") {
+                view.setInspectionPrecision(30f); toast("Inspection precision: comfortable")
+            },
+            AtlasEntry("↶  Undo terrain stroke", "UP TO 15 RECENT STROKES", "Restore terrain and fire state from a supported terrain brush stroke") { view.undoEdit() },
+            AtlasEntry("↷  Redo terrain stroke", "RECOVER AN UNDONE STROKE", "Reapply the last terrain stroke that you undid") { view.redoEdit() },
+            AtlasEntry("✋  Clear selected power", "RETURN TO INSPECTION & PAN", "Stop painting without changing the world") {
+                view.clearSelectedPower(); toast("Power cleared · inspection and camera mode")
+            },
+            AtlasEntry("💾  Save a recovery copy", "WORLD ARCHIVE", "Open a manual save slot before a major or destructive edit") { showSlots(true) }
+        )
+        showAtlasPanel("CREATOR CONTROL SUITE", "Precise tools for shaping, navigating and safely recovering your world", entries)
     }
 
     private fun showWorldCreatorStudio() {
