@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -210,41 +211,77 @@ class AppUpdateManager(private val activity: Activity) {
     private fun installWhenReady(id: Long) {
         val query = DownloadManager.Query().setFilterById(id)
         val cursor = downloadManager.query(query) ?: return
-        val status = try {
+        val status: Int
+        val reason: Int
+        try {
             if (!cursor.moveToFirst()) return
-            cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
         } finally {
             cursor.close()
         }
         if (status != DownloadManager.STATUS_SUCCESSFUL) {
-            Toast.makeText(activity, "The update download did not complete. You can try again later.", Toast.LENGTH_LONG).show()
+            prefs.edit().remove(KEY_DOWNLOAD_ID).apply()
+            Toast.makeText(activity, "Update download failed (code $reason). Please try again later.", Toast.LENGTH_LONG).show()
             return
         }
-        val uri = downloadManager.getUriForDownloadedFile(id) ?: return
+
+        val downloadUri = downloadManager.getUriForDownloadedFile(id)
+        if (downloadUri == null) {
+            Toast.makeText(activity, "Android couldn't locate the downloaded update. Please retry.", Toast.LENGTH_LONG).show()
+            return
+        }
         val expected = prefs.getString(KEY_DOWNLOAD_CHECKSUM, null) ?: return
+        val version = prefs.getString(KEY_DOWNLOAD_VERSION, "latest") ?: "latest"
+
         Thread {
+            var verifiedFile: java.io.File? = null
             val valid = try {
+                val updateDirectory = java.io.File(activity.filesDir, "updates")
+                if (!updateDirectory.exists() && !updateDirectory.mkdirs()) {
+                    throw IllegalStateException("Could not create update storage")
+                }
+                val safeVersion = version.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                val outputFile = java.io.File(updateDirectory, "LuoWorldBox-$safeVersion.apk")
                 val digest = MessageDigest.getInstance("SHA-256")
-                activity.contentResolver.openInputStream(uri)?.use { input ->
-                    val buffer = ByteArray(32 * 1024)
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        digest.update(buffer, 0, count)
+                activity.contentResolver.openInputStream(downloadUri)?.use { input ->
+                    java.io.FileOutputStream(outputFile).use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                        }
+                        output.fd.sync()
                     }
-                } ?: throw IllegalStateException("Downloaded file unavailable")
-                digest.digest().joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }.equals(expected, ignoreCase = true)
+                } ?: throw IllegalStateException("Downloaded content is unavailable")
+                val checksumMatches = digest.digest().joinToString("") {
+                    (it.toInt() and 0xff).toString(16).padStart(2, '0')
+                }.equals(expected, ignoreCase = true)
+                if (checksumMatches) verifiedFile = outputFile else outputFile.delete()
+                checksumMatches
             } catch (_: Exception) {
                 false
             }
+
             activity.runOnUiThread {
-                if (!valid) {
+                if (!valid || verifiedFile == null || !verifiedFile!!.isFile || verifiedFile!!.length() == 0L) {
                     downloadManager.remove(id)
-                    Toast.makeText(activity, "Update verification failed. The APK was discarded.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, "Update verification or file preparation failed. The APK was discarded.", Toast.LENGTH_LONG).show()
                     return@runOnUiThread
                 }
-                prefs.edit().putString(KEY_VERIFIED_URI, uri.toString()).apply()
-                launchInstaller(uri)
+                try {
+                    val installUri = FileProvider.getUriForFile(
+                        activity,
+                        "${activity.packageName}.fileprovider",
+                        verifiedFile!!
+                    )
+                    prefs.edit().putString(KEY_VERIFIED_URI, installUri.toString()).apply()
+                    launchInstaller(installUri)
+                } catch (_: Exception) {
+                    Toast.makeText(activity, "The verified update is ready, but Android couldn't open its installer. Please retry.", Toast.LENGTH_LONG).show()
+                }
             }
         }.start()
     }
@@ -264,7 +301,7 @@ class AppUpdateManager(private val activity: Activity) {
             return
         }
         try {
-            val intent = Intent(Intent.ACTION_VIEW).apply {
+            val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
