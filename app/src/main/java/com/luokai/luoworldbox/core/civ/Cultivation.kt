@@ -25,9 +25,6 @@ fun World.ensureQi() {
     qiMax = FloatArray(qiW * qh)
     qi = FloatArray(qiW * qh)
     for (cy in 0 until qh) for (cx in 0 until qiW) {
-        val x = min(w - 1, cx * QCELL + QCELL / 2)
-        val y = min(h - 1, cy * QCELL + QCELL / 2)
-        val i = y * w + x
         val base = qiBaseForCell(cx, cy)
         qiMax[cy * qiW + cx] = base
         qi[cy * qiW + cx] = base * 0.8f
@@ -50,8 +47,8 @@ fun World.ensureQi() {
 
 
 private fun World.qiBaseForCell(cx: Int, cy: Int): Float {
-    val x0 = cx * QCELL
-    val y0 = cy * QCELL
+    val x0 = min(w - 1, cx * QCELL)
+    val y0 = min(h - 1, cy * QCELL)
     val x1 = min(w - 1, x0 + QCELL - 1)
     val y1 = min(h - 1, y0 + QCELL - 1)
     var total = 0f
