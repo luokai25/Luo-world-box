@@ -127,7 +127,7 @@ object BiomeSystems {
         if (temp > 0.72f && moisture < 0.34f && rarity > 0.9f) return Tile.WASTELAND
         if (temp > 0.7f && moisture < 0.48f) return Tile.SAVANNA
         if (temp in 0.55f..0.76f && moisture in 0.55f..0.78f && flora > 0.9f) return Tile.FLOWER
-        if (temp in 0.52f..0.75f && moisture in 0.7f..0.82f && rarity in 0.3f..0.7f) return Tile.CANDY
+        if (temp in 0.52f..0.75f && moisture in 0.7f..0.82f && rarity in 0.3f..0.7f && flora in 0.35f..0.65f) return Tile.CANDY
         if (temp > 0.68f && moisture in 0.5f..0.7f) return Tile.LEMON
         if (temp in 0.45f..0.7f && moisture in 0.4f..0.65f && rarity > 0.8f) return Tile.CLOVER
         if (temp in 0.35f..0.6f && moisture in 0.3f..0.5f && flora < 0.12f) return Tile.GARLIC
