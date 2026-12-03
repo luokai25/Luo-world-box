@@ -918,7 +918,43 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     val bt = b.bt
                     if (b.x + bt.w < vx0 || b.x > vx1 || b.y + bt.h < vy0 || b.y > vy1) continue
                     dst.set(ox + b.x * s, oy + b.y * s, ox + (b.x + bt.w) * s, oy + (b.y + bt.h) * s)
+                    // A soft ground contact shadow gives large structures visual weight.
+                    fill.color = 0x35000000
+                    canvas.drawRoundRect(dst.left + 1f * dp, dst.top + 2f * dp,
+                        dst.right + 2f * dp, dst.bottom + 3f * dp, 2f * dp, 2f * dp, fill)
                     canvas.drawBitmap(sprites.building(b.type, style, roof), null, dst, bmpPaint)
+
+                    val arch = bt.arch
+                    val night = w.nightLevel()
+                    // Warm windows switch on gradually at dusk; deterministic placement avoids flicker.
+                    if (s >= 3.2f && night > 0.22f &&
+                        (arch.startsWith("house") || arch.startsWith("hall") || arch.startsWith("block") ||
+                            arch.startsWith("tower") || arch.startsWith("manor") || arch.startsWith("cathedral") ||
+                            arch.startsWith("glass") || arch.startsWith("row") || arch.startsWith("castle"))) {
+                        val alpha = (night * 205f).toInt().coerceIn(0, 205)
+                        fill.color = (alpha shl 24) or 0x00FFD98A
+                        val windowY = dst.top + dst.height() * 0.59f
+                        val count = min(4, max(1, bt.w + 1))
+                        for (window in 0 until count) {
+                            val wx = dst.left + dst.width() * ((window + 1f) / (count + 1f))
+                            canvas.drawRoundRect(wx - 1.1f * dp, windowY - 1.3f * dp,
+                                wx + 1.1f * dp, windowY + 1.3f * dp, 0.7f * dp, 0.7f * dp, fill)
+                        }
+                    }
+
+                    // Homes, forges and mills breathe into the settlement skyline with slow chimney smoke.
+                    if (s >= 3.5f && (arch.startsWith("house") || arch.startsWith("hut") ||
+                            arch.startsWith("forge") || arch.startsWith("factory") ||
+                            arch.startsWith("mill") || arch.startsWith("barn"))) {
+                        for (puff in 0..2) {
+                            val phase = (w.time.toFloat() * 0.24f + b.x * 0.17f + b.y * 0.11f + puff * 0.34f) % 1f
+                            val px = dst.right - max(4f * dp, dst.width() * 0.22f) + sin(phase * 6.283f + puff) * 2f * dp
+                            val py = dst.top + dst.height() * 0.18f - phase * (7f + puff * 2f) * dp
+                            val alpha = ((1f - phase) * 42f).toInt().coerceIn(0, 42)
+                            fill.color = (alpha shl 24) or 0x00D9E0E2
+                            canvas.drawCircle(px, py, (1.2f + phase * 2.2f) * dp, fill)
+                        }
+                    }
                 }
             }
         }
