@@ -21,7 +21,7 @@ data class DimensionalCell(
     val x: Int, val y: Int, val z: Int, val w: Int, val material: String
 ) : Serializable
 
-data class DimensionalLifeForm(val id: Int, val species: String, var x: Float, var y: Float, var z: Float, var w: Float, var health: Float = 100f, var energy: Float = 1f, var age: Float = 0f, var adaptation: Float = 0f, var thinkTimer: Float = 0f, var alive: Boolean = true) : Serializable
+data class DimensionalLifeForm(val id: Int, val species: String, var x: Float, var y: Float, var z: Float, var w: Float, var health: Float = 100f, var energy: Float = 1f, var age: Float = 0f, var adaptation: Float = 0f, var thinkTimer: Float = 0f, var alive: Boolean = true, var reproductionCooldown: Float = 0f, var generation: Int = 0) : Serializable
 
 /** Kept byte-for-byte schema-compatible with the first released 4D save class. */
 class DimensionalState : Serializable {
@@ -144,10 +144,13 @@ object DimensionalSystems {
     @Synchronized fun stepLifeForms(world: World, deltaSeconds: Float) {
         val dt = deltaSeconds.coerceIn(0f, 2f)
         if (dt <= 0f) return
-        for (life in lifeForms(world)) {
+        val inhabitants = lifeForms(world)
+        val offspring = ArrayList<DimensionalLifeForm>()
+        for (life in inhabitants) {
             if (!life.alive) continue
             life.age += dt / 60f
-            life.energy = (life.energy - dt * 0.0018f).coerceIn(0f, 1f)
+            life.reproductionCooldown = (life.reproductionCooldown - dt).coerceAtLeast(0f)
+            life.energy = (life.energy - dt * 0.00055f).coerceIn(0f, 1f)
             life.thinkTimer -= dt
             val biome = DimensionalTerrain.biomeAt(world.seed, life.x, life.y, life.z, life.w)
             val native = lifeSpecies.getOrNull(biome.ordinal) == life.species
@@ -155,16 +158,72 @@ object DimensionalSystems {
             life.adaptation = (life.adaptation + dt * (if (suitability > 0.7f) 0.002f else 0.00035f)).coerceIn(0f, 1f)
             if (suitability > 0.7f) {
                 life.health = (life.health + dt * 0.025f).coerceAtMost(100f)
-                life.energy = (life.energy + dt * 0.0007f).coerceAtMost(1f)
-            } else life.health = (life.health - dt * (0.008f * (1f - life.adaptation))).coerceAtLeast(0f)
+                life.energy = (life.energy + dt * 0.00085f).coerceAtMost(1f)
+            } else {
+                val hazardExposure = (1f - life.adaptation) * (1f - suitability)
+                life.health = (life.health - dt * (0.006f + hazardExposure * 0.012f)).coerceAtLeast(0f)
+            }
             if (life.energy <= 0.02f) life.health = (life.health - dt * 0.018f).coerceAtLeast(0f)
+
             if (life.thinkTimer <= 0f) {
+                val predator = life.species == "Void Ray" || life.species == "Foldspace Stalker"
+                val preySpecies = setOf("Axiom Grazer", "Chronal Moth", "Lifeweave Sylph", "Memory Wisp")
+                var nearestPrey: DimensionalLifeForm? = null
+                var nearestPreyDistance = 9f
+                var nearestMate: DimensionalLifeForm? = null
+                var nearestMateDistance = 4f
+                for (other in inhabitants) {
+                    if (other === life || !other.alive) continue
+                    val dx = other.x - life.x
+                    val dy = other.y - life.y
+                    val dz = other.z - life.z
+                    val dw = other.w - life.w
+                    val distance4 = dx * dx + dy * dy + dz * dz + dw * dw
+                    if (predator && other.species in preySpecies && distance4 < nearestPreyDistance) {
+                        nearestPrey = other
+                        nearestPreyDistance = distance4
+                    }
+                    if (other.species == life.species && other.id > life.id && distance4 < nearestMateDistance &&
+                        life.age >= 0.5f && other.age >= 0.5f && life.health >= 70f && other.health >= 70f &&
+                        life.energy >= 0.65f && other.energy >= 0.65f && life.reproductionCooldown <= 0f &&
+                        other.reproductionCooldown <= 0f && offspring.size + inhabitants.size < 500) {
+                        nearestMate = other
+                        nearestMateDistance = distance4
+                    }
+                }
+                if (nearestPrey != null) {
+                    val prey = nearestPrey
+                    prey.health = (prey.health - 65f).coerceAtLeast(0f)
+                    if (prey.health <= 0f) {
+                        prey.alive = false
+                        world.log(life.species + " consumed a " + prey.species + " across the 4D habitat")
+                    }
+                    life.energy = (life.energy + 0.32f).coerceAtMost(1f)
+                    life.health = (life.health + 2f).coerceAtMost(100f)
+                }
+                if (nearestMate != null && inhabitants.size + offspring.size < 500) {
+                    val mate = nearestMate
+                    val child = DimensionalLifeForm(
+                        nextLifeIdByWorld[world] ?: 1, life.species,
+                        (life.x + mate.x) * 0.5f, (life.y + mate.y) * 0.5f,
+                        (life.z + mate.z) * 0.5f, (life.w + mate.w) * 0.5f,
+                        health = 85f, energy = 0.8f, generation = maxOf(life.generation, mate.generation) + 1
+                    )
+                    nextLifeIdByWorld[world] = child.id + 1
+                    offspring.add(child)
+                    life.energy = (life.energy - 0.22f).coerceAtLeast(0f)
+                    mate.energy = (mate.energy - 0.22f).coerceAtLeast(0f)
+                    life.reproductionCooldown = 45f
+                    mate.reproductionCooldown = 45f
+                    world.log(life.species + " lineage reproduced in four-dimensional space")
+                }
                 val phase = life.age * 1.73f + life.id * 0.618f
                 val drift = 0.35f + life.adaptation * 0.65f
                 life.x = (life.x + kotlin.math.sin(phase) * drift).coerceIn(0f, (world.w - 1).toFloat())
                 life.y = (life.y + kotlin.math.cos(phase * 0.83f) * drift).coerceIn(0f, (world.h - 1).toFloat())
-                life.z = (life.z + kotlin.math.sin(phase * 0.47f) * drift * 0.45f).coerceIn(-100000f, 100000f)
-                life.w = (life.w + kotlin.math.cos(phase * 0.39f) * drift * 0.45f).coerceIn(-100000f, 100000f)
+                val dimensionalDrift = if (life.species == "Void Ray" || life.species == "Gravity Koi") 0.85f else 0.45f
+                life.z = (life.z + kotlin.math.sin(phase * 0.47f) * drift * dimensionalDrift).coerceIn(-100000f, 100000f)
+                life.w = (life.w + kotlin.math.cos(phase * 0.39f) * drift * dimensionalDrift).coerceIn(-100000f, 100000f)
                 life.thinkTimer = 1.25f + (life.id % 7) * 0.17f
             }
             if (life.health <= 0f) {
@@ -172,6 +231,7 @@ object DimensionalSystems {
                 world.log(life.species + " faded from its four-dimensional habitat")
             }
         }
+        if (offspring.isNotEmpty()) inhabitants.addAll(offspring)
     }
     fun forms(): List<String> = forms.toList()
     fun materials(): List<String> = materials.toList()
@@ -460,7 +520,7 @@ object DimensionalSystems {
                         nextMaterial = raw.nextMaterial
                         loadedCamera = DimensionalCameraState().apply { xw = raw.cameraXW; yw = raw.cameraYW; zw = raw.cameraZW; xy = raw.cameraXY; xz = raw.cameraXZ; yz = raw.cameraYZ }
                         val savedLife = raw.lifeForms ?: ArrayList()
-                        savedLife.removeAll { !it.x.isFinite() || !it.y.isFinite() || !it.z.isFinite() || !it.w.isFinite() || !it.health.isFinite() || !it.energy.isFinite() || it.species !in lifeSpecies }
+                        savedLife.removeAll { !it.x.isFinite() || !it.y.isFinite() || !it.z.isFinite() || !it.w.isFinite() || !it.health.isFinite() || !it.energy.isFinite() || !it.age.isFinite() || !it.adaptation.isFinite() || !it.reproductionCooldown.isFinite() || it.species !in lifeSpecies }
                         if (savedLife.size > 500) savedLife.subList(500, savedLife.size).clear()
                         lifeFormsByWorld[world] = savedLife
                         nextLifeIdByWorld[world] = maxOf(1, raw.nextLifeId, (savedLife.maxOfOrNull { it.id } ?: 0) + 1)

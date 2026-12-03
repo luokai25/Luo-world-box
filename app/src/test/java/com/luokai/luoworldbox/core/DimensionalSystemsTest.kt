@@ -219,4 +219,37 @@ class DimensionalSystemsTest {
         assertEquals(500, DimensionalSystems.snapshotLifeForms(world).size)
     }
 
+
+    @Test fun fourDimensionalSpeciesReproduceAndPassTheirLineageForward() {
+        val world = World(64, 64, 120L)
+        val first = DimensionalSystems.spawnLifeForm(world, 24f, 24f, 0f, 0f, "Axiom Grazer")!!
+        val second = DimensionalSystems.spawnLifeForm(world, 24f, 24f, 0f, 0f, "Axiom Grazer")!!
+        first.age = 1f
+        second.age = 1f
+        first.thinkTimer = 0f
+        second.thinkTimer = 100f
+        DimensionalSystems.stepLifeForms(world, 0.25f)
+        val population = DimensionalSystems.snapshotLifeForms(world)
+        assertEquals(3, population.size)
+        val child = population.first { it.id != first.id && it.id != second.id }
+        assertEquals("Axiom Grazer", child.species)
+        assertEquals(1, child.generation)
+        assertEquals(85f, child.health, 0.001f)
+        assertTrue(first.reproductionCooldown > 0f)
+        assertTrue(second.reproductionCooldown > 0f)
+    }
+
+    @Test fun fourDimensionalPredatorsFeedAcrossAllFourCoordinates() {
+        val world = World(64, 64, 121L)
+        val predator = DimensionalSystems.spawnLifeForm(world, 30f, 30f, 2f, 3f, "Void Ray")!!
+        val prey = DimensionalSystems.spawnLifeForm(world, 30f, 30f, 2f, 3f, "Axiom Grazer")!!
+        predator.energy = 0.2f
+        predator.thinkTimer = 0f
+        prey.health = 50f
+        prey.thinkTimer = 100f
+        DimensionalSystems.stepLifeForms(world, 0.25f)
+        assertTrue(predator.energy > 0.2f)
+        assertFalse(prey.alive)
+    }
+
 }
