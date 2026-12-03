@@ -22,6 +22,8 @@ class TowerSystemsTest {
             assertEquals(9, section.map { it.kind }.toSet().size)
         }
         assertEquals(99, floors.map { it.title }.toSet().size)
+        assertEquals(99, floors.map { it.guardianName }.toSet().size)
+        assertEquals(99, floors.map { it.description }.toSet().size)
     }
 
     @Test
@@ -140,6 +142,21 @@ class TowerSystemsTest {
         assertTrue(TowerSystems.phaseDescription(0).contains("approach"))
         assertTrue(TowerSystems.phaseDescription(1).contains("inner core"))
         assertTrue(TowerSystems.phaseDescription(2).contains("guardian"))
+    }
+
+    @Test
+    fun activeChallengerQueriesReturnStableSnapshots() {
+        val w = world()
+        val creature = Creature(90, 0, 24.5f, 24.5f, true)
+        w.creatures.add(creature)
+        assertTrue(TowerSystems.plant(w, 24f, 24f))
+        TowerSystems.tick(w, 1f)
+        val snapshot = TowerSystems.activeCreatureIds(w)
+        assertTrue(snapshot.contains(creature.id))
+        creature.alive = false
+        TowerSystems.tick(w, 0.1f)
+        assertTrue(snapshot.contains(creature.id))
+        assertFalse(TowerSystems.isChallenging(w, creature.id))
     }
 
     @Test

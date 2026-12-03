@@ -25,6 +25,7 @@ data class TowerFloor(
     val arcName: String,
     val title: String,
     val description: String,
+    val guardianName: String,
     val kind: TowerTrialKind,
     val element: Int,
     val threat: Float
@@ -44,7 +45,7 @@ class TrialTower(
     val seed: Long,
     val createdAt: Double
 ) : Serializable {
-    var riseProgress: Float = 0f
+    @Volatile var riseProgress: Float = 0f
     var floorsCleared: Int = 0
     var deaths: Int = 0
     var ascensions: Int = 0
@@ -127,6 +128,24 @@ object TowerSystems {
         "Overcome the arc's final law and claim a step toward the summit."
     )
     private val kinds = TowerTrialKind.values().toList()
+    private val arcLore = listOf(
+        "The first gate strips away borrowed strength; only discipline and sound foundations survive.",
+        "Predators rule these wilds, and every path is contested by creatures that evolved to kill.",
+        "Nine primal forces twist the arena; careless cultivators are consumed by unstable elements.",
+        "The labyrinth rewrites distance, memory and identity, turning certainty into a weapon.",
+        "A sea of condensed qi presses against the soul and tests the purity of every breath.",
+        "Echoes of fallen armies reenact ancient wars, and the ground remembers every betrayal.",
+        "The mountain measures insight rather than brute force; each step reveals a harsher law of the Dao.",
+        "Heavenly fire tempers body, spirit and intent beneath a sky split by tribulation.",
+        "The abyss corrupts familiar rules and rewards only those who keep their will intact.",
+        "Space folds into impossible routes where gravity, direction and time lose their promises.",
+        "The summit rejects all incomplete paths; only a truly integrated cultivator may approach the final law."
+    )
+    private val guardianTitles = listOf(
+        "Iron Bastion", "Soul Lantern", "Prism Warden", "Apex Predator",
+        "Mirror Sovereign", "Dao Arbiter", "Abyss Stalker", "Gate Sentinel",
+        "Ascension Herald"
+    )
     private val phaseNames = listOf("Trial of Arrival", "Core Trial", "Guardian Trial")
 
     fun phaseName(index: Int): String = phaseNames.getOrElse(index) { "Unknown Trial Phase" }
@@ -166,7 +185,8 @@ object TowerSystems {
             arc = arc,
             arcName = arcNames[arc],
             title = arcNames[arc] + " — " + trialNames[local],
-            description = trialDescriptions[local],
+            description = arcLore[arc] + " " + trialDescriptions[local],
+            guardianName = guardianTitles[local] + " of " + arcNames[arc],
             kind = kinds[local],
             element = (arc + local) % 9,
             threat = 12f + number.toFloat().pow(1.30f) * 0.78f
@@ -187,7 +207,7 @@ object TowerSystems {
         state(world).runs.count { it.towerId == towerId }
 
     fun activeCreatureIds(world: World): Set<Int> = synchronized(states) {
-        states[world]?.activeCreatureIds ?: emptySet()
+        states[world]?.activeCreatureIds?.toSet() ?: emptySet()
     }
 
     fun isChallenging(world: World, creatureId: Int): Boolean =
@@ -454,7 +474,7 @@ object TowerSystems {
         val active = s.runs.filter { it.towerId == tower.id }
         return buildString {
             appendLine("The Tower of 99 Trials")
-            appendLine("Eleven arcs • nine trials each • 99 floors")
+            appendLine("Eleven arcs • nine trials each • 99 floors • 99 named guardians")
             appendLine("Emergence: " + (tower.riseProgress * 100f).toInt() + "%")
             appendLine("Floors conquered by all challengers: " + tower.floorsCleared)
             appendLine("Active challengers: " + active.size + " / " + MAX_ACTIVE_PER_TOWER)
@@ -462,7 +482,10 @@ object TowerSystems {
                 val creature = world.creatures.firstOrNull { it.id == run.creatureId }
                 val floor = floor(run.floor)
                 appendLine((creature?.name?.ifBlank { creature.sp.name } ?: "Unknown") + " — floor " + run.floor + ", " + phaseName(run.phase) + " (attempt " + run.attempt + "): " + (floor?.title ?: "Unknown trial"))
-                if (floor != null) appendLine("    " + phaseDescription(run.phase) + ". " + floor.description)
+                if (floor != null) {
+                    appendLine("    Guardian: " + floor.guardianName)
+                    appendLine("    " + phaseDescription(run.phase) + ". " + floor.description)
+                }
             }
             appendLine("Deaths: " + tower.deaths + " • Ascensions: " + tower.ascensions)
             appendLine()
