@@ -1009,11 +1009,30 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
      * cluster, retain their identities and kingdom, and establish housing in a new footprint.
      */
     private fun stepSettlementExpansion(dt: Float) {
+        // Cache kingdom ceilings once per expansion pass; this method runs frequently.
+        val kingdomCaps = HashMap<Int, Int>()
+        val kingdomPopulationRemaining = HashMap<Int, Int>()
+        for (kingdom in kingdoms) {
+            val ownVillages = villages.filter { it.kingdomId == kingdom.id }
+            val cities = ownVillages.count {
+                SettlementSystems.isCity(SettlementSystems.tier(it.era, it.buildings.size))
+            }
+            val highestEra = ownVillages.maxOfOrNull { it.era } ?: 0
+            kingdomCaps[kingdom.id] = SettlementSystems.kingdomPopulationLimit(ownVillages.size, cities, highestEra)
+            kingdomPopulationRemaining[kingdom.id] = kingdom.pop
+        }
+
         for (v in villages.toList()) {
             if (v.expansionCd > 0f) { v.expansionCd = (v.expansionCd - dt).coerceAtLeast(0f); continue }
-            if (v.pop < 8 || v.buildings.isEmpty()) continue
+            if (v.pop < 6 || v.buildings.isEmpty()) continue
             val tier = SettlementSystems.tier(v.era, v.buildings.size)
-            if (!SettlementSystems.shouldFoundColony(v.pop, v.capacity, tier.populationLimit)) continue
+            val localLimitReached = SettlementSystems.shouldFoundColony(v.pop, v.capacity, tier.populationLimit)
+            val kingdomLimit = kingdomCaps[v.kingdomId] ?: Int.MAX_VALUE
+            val kingdomAtCapacity = v.kingdomId >= 0 &&
+                !SettlementSystems.canGrowKingdom(kingdomPopulationRemaining[v.kingdomId] ?: 0, kingdomLimit)
+            // A kingdom-wide cap can trigger a breakaway colony even when one village
+            // has not yet filled its own housing. The migrants become a new kingdom below.
+            if (!localLimitReached && !kingdomAtCapacity) continue
             val residents = creatures.filter { it.alive && it.villageId == v.id && it.spId == v.speciesId }
             val adults = residents.count { it.isAdult }
             if (adults < 6) { v.expansionCd = 12f; continue }
@@ -1080,6 +1099,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             }
             foundedKingdom?.let {
                 kingdoms.add(it)
+                if (v.kingdomId >= 0) {
+                    val remaining = kingdomPopulationRemaining[v.kingdomId] ?: 0
+                    kingdomPopulationRemaining[v.kingdomId] = (remaining - migrants.size).coerceAtLeast(0)
+                }
                 log("${it.name} declared independence as a new kingdom")
             }
             villages.add(colony)
