@@ -35,6 +35,15 @@ object TribulationSystems {
     /** Unknown affinities safely receive the established lightning-style heavenly trial. */
     fun forElement(element: Int): TribulationTrial = ALL.getOrElse(element) { ALL[4] }
 
+    /** Abyssal trials drain mana cumulatively; other trials restore the caster as before. */
+    fun manaAfterImpact(currentMana: Float, maxMana: Float, trial: TribulationTrial): Float {
+        val maximum = maxMana.coerceAtLeast(0f)
+        val current = currentMana.coerceIn(0f, maximum)
+        return if (trial.manaDrainFraction > 0f) {
+            (current - maximum * trial.manaDrainFraction).coerceAtLeast(0f)
+        } else maximum
+    }
+
     /** Observatory protection is applied once, at impact, and never stacks. */
     fun damageMultiplier(trial: TribulationTrial, hasObservatory: Boolean): Float {
         val preparation = if (hasObservatory) 1f - OBSERVATORY_DAMAGE_REDUCTION else 1f

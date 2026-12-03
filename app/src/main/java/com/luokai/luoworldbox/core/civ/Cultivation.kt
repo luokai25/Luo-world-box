@@ -216,11 +216,10 @@ fun World.tribulationTick(z: Zone, dt: Float) {
         var take = dmg
         if (c.shield > 0f) { val a = min(c.shield, take); c.shield -= a; take -= a }
         c.hp -= take
-        c.mana = c.maxMana
+        c.mana = TribulationSystems.manaAfterImpact(c.mana, c.maxMana, trial)
         c.burning = max(c.burning, trial.burnSeconds)
         c.frozen = max(c.frozen, trial.freezeSeconds)
         c.qi = max(0f, c.qi - c.maxHp * trial.qiDrainFraction)
-        c.mana = max(0f, c.mana - c.maxMana * trial.manaDrainFraction)
         if (c.hp <= 0f) {
             log("${if (c.name.isEmpty()) "A ${c.sp.name.lowercase()}" else c.name} was destroyed by the tribulation")
             kill(c)

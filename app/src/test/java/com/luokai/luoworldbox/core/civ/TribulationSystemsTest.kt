@@ -29,6 +29,15 @@ class TribulationSystemsTest {
     }
 
     @Test
+    fun abyssalManaDrainPersistsAcrossImpactsWhileOtherTrialsRestoreMana() {
+        val abyssal = TribulationSystems.forElement(7)
+        assertEquals(92f, TribulationSystems.manaAfterImpact(100f, 100f, abyssal), 0.0001f)
+        assertEquals(84f, TribulationSystems.manaAfterImpact(92f, 100f, abyssal), 0.0001f)
+        assertEquals(0f, TribulationSystems.manaAfterImpact(4f, 100f, abyssal), 0.0001f)
+        assertEquals(100f, TribulationSystems.manaAfterImpact(40f, 100f, TribulationSystems.forElement(0)), 0.0001f)
+    }
+
+    @Test
     fun trialSideEffectsStayInsideSimulationBounds() {
         assertTrue(TribulationSystems.ALL.all {
             it.damageMultiplier in 0.5f..1.5f &&

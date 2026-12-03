@@ -9,6 +9,7 @@ import com.luokai.luoworldbox.core.civ.DistrictSystems
 import com.luokai.luoworldbox.core.civ.TechniqueSystems
 import com.luokai.luoworldbox.core.civ.ElementalReactions
 import com.luokai.luoworldbox.core.civ.KnowledgeSystems
+import com.luokai.luoworldbox.core.civ.TribulationSystems
 import com.luokai.luoworldbox.core.civ.ResearchField
 import com.luokai.luoworldbox.core.civ.FX_SCI
 import com.luokai.luoworldbox.core.civ.FX_QI
