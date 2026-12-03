@@ -71,6 +71,9 @@ class Creature(
     var towerPower: Float = 0f
     var towerWins: Int = 0
     var towerBestFloor: Int = 0
+    // Permanent pantheon boons earned by conquering divine Tower trials.
+    var divineBlessings: Long = 0L
+    var divineFavor: Float = 0f
 
     val isAdult: Boolean get() = age >= sp.adultAge
     val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat() * (1f + towerPower.coerceIn(0f, 40f) * 0.025f)

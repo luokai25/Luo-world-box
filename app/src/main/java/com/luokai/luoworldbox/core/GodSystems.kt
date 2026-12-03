@@ -3,6 +3,7 @@ package com.luokai.luoworldbox.core
 import java.io.Serializable
 import kotlin.math.max
 import kotlin.math.min
+import com.luokai.luoworldbox.core.civ.SkillTracks
 
 enum class DivineTier { GOD, DEMIGOD, NEAR_DEMIGOD }
 
@@ -49,6 +50,7 @@ object GodSystems {
     private val archetypes = PANTHEON.associateBy { it.id }
     private val rivalries = setOf("loki|odin", "loki|thor", "hades|poseidon")
     private val alliances = setOf("odin|thor", "freyja|tyr", "amaterasu|ra", "athena|anansi")
+    private val towerArcPatrons = listOf("odin", "thor", "freya", "loki", "poseidon", "tyr", "athena", "ra", "hades", "amaterasu", "aetherion")
 
     fun beings(world: World): ArrayList<DivineBeing> {
         if (world.divineEntities == null) world.divineEntities = ArrayList()
@@ -163,6 +165,71 @@ object GodSystems {
         }
         if (changed == 0) world.log("No eligible mortal was found within the divine circle")
         return changed
+    }
+
+    fun trialPatron(world: World, floorNumber: Int): DivineBeing? {
+        if (floorNumber !in 9..99 || floorNumber % 9 != 0) return null
+        val living = beings(world).filter { it.alive && it.tier == DivineTier.GOD }
+        if (living.isEmpty()) return null
+        val arc = (floorNumber / 9 - 1).coerceIn(0, towerArcPatrons.lastIndex)
+        return living.firstOrNull { it.archetypeId == towerArcPatrons[arc] } ?: living.sortedBy { it.id }[arc % living.size]
+    }
+
+    fun trialAptitude(creature: Creature, patron: DivineBeing): Float {
+        val soldier = creature.skill.getOrElse(Job.SOLDIER) { 0f }
+        val scholar = creature.skill.getOrElse(Job.SCHOLAR) { 0f }
+        val mage = creature.skill.getOrElse(Job.MAGE) { 0f }
+        val dao = creature.skill.getOrElse(SkillTracks.DAO_INSIGHT) { 0f }
+        val arcane = creature.skill.getOrElse(SkillTracks.ARCANE_CONTROL) { 0f }
+        val will = creature.skill.getOrElse(SkillTracks.TRIBULATION_WILL) { 0f }
+        return when (patron.archetypeId) {
+            "odin" -> dao * 0.20f + scholar * 0.12f + creature.realm * 2f
+            "thor" -> soldier * 0.18f + will * 0.12f + creature.sp.dmg
+            "freya" -> creature.talent * 14f + will * 0.12f + creature.mana * 0.04f
+            "tyr" -> soldier * 0.12f + will * 0.20f + creature.realm * 1.5f
+            "loki" -> arcane * 0.18f + dao * 0.10f + creature.talent * 8f
+            "athena" -> scholar * 0.18f + arcane * 0.10f + creature.stage * 1.5f
+            "ra" -> mage * 0.16f + creature.talent * 12f + creature.mana * 0.035f
+            "amaterasu" -> creature.realm * 2f + dao * 0.12f + creature.talent * 10f
+            "poseidon" -> creature.mana * 0.045f + mage * 0.12f + if (creature.element == 3) 12f else 0f
+            "hades" -> creature.kills * 0.35f + dao * 0.14f + creature.realm * 1.5f
+            "anansi" -> scholar * 0.14f + arcane * 0.12f + creature.talent * 8f
+            else -> dao * 0.16f + arcane * 0.16f + creature.realm * 2.5f + creature.talent * 8f
+        }
+    }
+
+    fun grantTowerBlessing(world: World, creature: Creature, patron: DivineBeing, floor: TowerFloor): Boolean {
+        val index = PANTHEON.indexOfFirst { it.id == patron.archetypeId }
+        if (index !in 0..62) return false
+        val bit = 1L shl index
+        if ((creature.divineBlessings and bit) != 0L) return false
+        creature.divineBlessings = creature.divineBlessings or bit
+        creature.divineFavor = (creature.divineFavor + 1f).coerceAtMost(99f)
+        creature.hp = min(creature.maxHp, creature.hp + creature.maxHp * 0.45f)
+        val element = when (patron.archetypeId) {
+            "odin" -> 8; "thor" -> 4; "freya" -> 7; "tyr" -> 0; "loki" -> 6; "athena" -> 1
+            "ra" -> 2; "amaterasu" -> 7; "poseidon" -> 3; "hades" -> 6; "anansi" -> 1; else -> 8
+        }
+        when (patron.archetypeId) {
+            "odin" -> { creature.skill[SkillTracks.DAO_INSIGHT] = min(300f, creature.skill[SkillTracks.DAO_INSIGHT] + 14f); creature.skill[Job.SCHOLAR] = min(300f, creature.skill[Job.SCHOLAR] + 8f) }
+            "thor" -> { creature.skill[Job.SOLDIER] = min(300f, creature.skill[Job.SOLDIER] + 16f); creature.skill[SkillTracks.TRIBULATION_WILL] = min(300f, creature.skill[SkillTracks.TRIBULATION_WILL] + 8f) }
+            "freya" -> { creature.talent = (creature.talent + 0.025f).coerceAtMost(1f); creature.skill[SkillTracks.TRIBULATION_WILL] = min(300f, creature.skill[SkillTracks.TRIBULATION_WILL] + 10f); creature.mana = min(creature.maxMana, creature.mana + creature.maxMana * 0.35f) }
+            "tyr" -> { creature.skill[Job.SOLDIER] = min(300f, creature.skill[Job.SOLDIER] + 8f); creature.skill[SkillTracks.TRIBULATION_WILL] = min(300f, creature.skill[SkillTracks.TRIBULATION_WILL] + 16f) }
+            "loki" -> { creature.skill[SkillTracks.ARCANE_CONTROL] = min(300f, creature.skill[SkillTracks.ARCANE_CONTROL] + 16f); creature.skill[SkillTracks.DAO_INSIGHT] = min(300f, creature.skill[SkillTracks.DAO_INSIGHT] + 8f) }
+            "athena" -> { creature.skill[Job.SCHOLAR] = min(300f, creature.skill[Job.SCHOLAR] + 16f); creature.skill[SkillTracks.ARCANE_CONTROL] = min(300f, creature.skill[SkillTracks.ARCANE_CONTROL] + 8f) }
+            "ra" -> { creature.skill[Job.MAGE] = min(300f, creature.skill[Job.MAGE] + 16f); creature.talent = (creature.talent + 0.02f).coerceAtMost(1f) }
+            "amaterasu" -> { creature.skill[Job.CULTIVATOR] = min(300f, creature.skill[Job.CULTIVATOR] + 12f); creature.skill[SkillTracks.DAO_INSIGHT] = min(300f, creature.skill[SkillTracks.DAO_INSIGHT] + 10f); creature.talent = (creature.talent + 0.02f).coerceAtMost(1f) }
+            "poseidon" -> { creature.skill[Job.MAGE] = min(300f, creature.skill[Job.MAGE] + 10f); creature.skill[SkillTracks.TRIBULATION_WILL] = min(300f, creature.skill[SkillTracks.TRIBULATION_WILL] + 8f) }
+            "hades" -> { creature.skill[SkillTracks.DAO_INSIGHT] = min(300f, creature.skill[SkillTracks.DAO_INSIGHT] + 12f); creature.skill[Job.SOLDIER] = min(300f, creature.skill[Job.SOLDIER] + 6f) }
+            "anansi" -> { creature.skill[Job.SCHOLAR] = min(300f, creature.skill[Job.SCHOLAR] + 12f); creature.skill[SkillTracks.ARCANE_CONTROL] = min(300f, creature.skill[SkillTracks.ARCANE_CONTROL] + 10f) }
+            else -> { creature.skill[SkillTracks.DAO_INSIGHT] = min(300f, creature.skill[SkillTracks.DAO_INSIGHT] + 12f); creature.skill[SkillTracks.ARCANE_CONTROL] = min(300f, creature.skill[SkillTracks.ARCANE_CONTROL] + 12f) }
+        }
+        if (creature.element < 0) creature.element = element
+        val spell = com.luokai.luoworldbox.core.civ.Content.SPELLS.firstOrNull { it.element == element }
+        if (spell != null) creature.spells = creature.spells or (1L shl spell.index)
+        world.fxs().add(Fx(Fx.RING, creature.x, creature.y, 1.2f, 4f, patron.color))
+        world.log(creature.name + " earned " + patron.name + " divine blessing on floor " + floor.number)
+        return true
     }
 
     fun council(world: World, x: Float, y: Float): Int {
