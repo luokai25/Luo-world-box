@@ -25,7 +25,8 @@ class DivineBeing(
     var cooldown = 0f
     var alive = true
     var color = 0xFFFFD27A.toInt()
-    var temperament = "watchful"\n    var divineRank = 1
+    var temperament = "watchful"
+    var divineRank = 1
     var parentGodId = -1
 }
 
@@ -61,7 +62,9 @@ object GodSystems {
         if (beings(world).count { it.alive && it.tier == DivineTier.GOD } >= 48) return null
         val god = DivineBeing(nextId(world), a.id, a.name, a.domain, DivineTier.GOD,
             x.coerceIn(1f, world.w - 2f), y.coerceIn(1f, world.h - 2f))
-        god.divineRank = a.rank\n        god.hp = 900f + a.rank * 450f\n        god.influence = 10f + a.rank * 12f
+        god.divineRank = a.rank
+        god.hp = 900f + a.rank * 450f
+        god.influence = 10f + a.rank * 12f
         god.color = a.color
         god.temperament = a.temperament
         beings(world).add(god)
@@ -96,7 +99,8 @@ object GodSystems {
             if (old != null) {
                 if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD &&\n                    (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) {
                     old.tier = DivineTier.DEMIGOD
-                    old.hp = max(old.hp, 420f)\n                    old.divineRank = max(old.divineRank, 2)
+                    old.hp = max(old.hp, 420f)
+                    old.divineRank = max(old.divineRank, 2)
                     old.influence += 35f
                     c.realm = max(c.realm, 3)
                     changed++
@@ -108,7 +112,8 @@ object GodSystems {
                 (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) DivineTier.DEMIGOD else tier
             val being = DivineBeing(nextId(world), "mortal_ascendant",
                 c.name.ifBlank { "The Awakened" }, "Mortal-born divinity", actualTier, c.x, c.y, c.id)
-            being.divineRank = if (actualTier == DivineTier.DEMIGOD) 2 else 1\n            being.hp = if (actualTier == DivineTier.DEMIGOD) 500f else 180f
+            being.divineRank = if (actualTier == DivineTier.DEMIGOD) 2 else 1
+            being.hp = if (actualTier == DivineTier.DEMIGOD) 500f else 180f
             being.color = if (actualTier == DivineTier.DEMIGOD) 0xFFFFD27A.toInt() else 0xFF9AD7FF.toInt()
             being.parentGodId = beings(world).firstOrNull { it.alive && it.tier == DivineTier.GOD }?.id ?: -1
             beings(world).add(being)
