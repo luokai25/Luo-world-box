@@ -97,7 +97,8 @@ object GodSystems {
         for (c in candidates) {
             val old = beings(world).firstOrNull { it.alive && it.linkedCreatureId == c.id }
             if (old != null) {
-                if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD &&\n                    (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) {
+                if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD &&
+                    (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) {
                     old.tier = DivineTier.DEMIGOD
                     old.hp = max(old.hp, 420f)
                     old.divineRank = max(old.divineRank, 2)
