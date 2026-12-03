@@ -89,7 +89,7 @@ class Creature(
     val maxMana: Float get() = if (talent < 0.25f && realm == 0) 0f else 10f + talent * 70f + realm * 25f
     val powerMul: Float get() = Content.REALMS[realm.coerceIn(0, 10)].powerMul
     companion object {
-        // Original Creature UID; old saves default cultivationTechniques to zero.
+        // Pinned legacy Creature UID; fields added later default safely when loading older saves.
         private const val serialVersionUID: Long = -7614730535761488645L
     }
 }
