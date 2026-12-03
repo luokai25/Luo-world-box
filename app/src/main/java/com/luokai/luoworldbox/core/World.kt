@@ -1039,6 +1039,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 site % w + 0.5f, site / w + 0.5f)
 
             var kingdom = kingdomById(v.kingdomId)
+            var foundedKingdom: Kingdom? = null
             val kingdomPopulation = if (kingdom == null) 0 else creatures.count { it.alive && it.kingdomId == kingdom!!.id }
             val kingdomVillages = if (kingdom == null) 0 else villages.count { it.kingdomId == kingdom!!.id }
             val kingdomEra = if (kingdom == null) v.era else villages.filter { it.kingdomId == kingdom!!.id }.maxOfOrNull { it.era } ?: v.era
@@ -1054,9 +1055,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 newKingdom.kingId = leader.id
                 newKingdom.kingName = leader.name
                 newKingdom.capitalId = colony.id
-                kingdoms.add(newKingdom)
+                foundedKingdom = newKingdom
                 colony.kingdomId = newKingdom.id
-                log("${newKingdom.name} declared independence as a new kingdom")
                 kingdom = newKingdom
             } else colony.kingdomId = kingdom.id
 
@@ -1077,6 +1077,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 for (building in ArrayList(colony.buildings)) civDemolish(colony, building)
                 v.expansionCd = 18f
                 continue
+            }
+            foundedKingdom?.let {
+                kingdoms.add(it)
+                log("${it.name} declared independence as a new kingdom")
             }
             villages.add(colony)
             for (migrant in migrants) {
