@@ -72,7 +72,7 @@ object GodSystems {
 
     fun awakenPantheon(world: World, x: Float, y: Float): Int {
         var count = 0
-        val chosen = PANTHEON.shuffled(world.rnd).take(8)
+        val chosen = PANTHEON.take(8)
         chosen.forEachIndexed { i, a ->
             val angle = i * (Math.PI.toFloat() * 2f / chosen.size)
             val radius = 4f + i % 3
