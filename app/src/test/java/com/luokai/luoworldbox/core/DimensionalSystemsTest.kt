@@ -12,13 +12,16 @@ class DimensionalSystemsTest {
         val dir = createTempDir(prefix = "luo-dim4-camera-")
         try {
             val world = World(64, 64, 109L)
-            DimensionalSystems.rotateCamera(world, 0.8f, -0.45f, 0.2f)
+            DimensionalSystems.rotateCamera(world, 0.8f, -0.45f, 0.2f, 0.3f, -0.25f, 0.15f)
             DimensionalSystems.save(dir, "camera", world)
             val restored = World(64, 64, 109L)
             DimensionalSystems.load(dir, "camera", restored)
             assertEquals(0.8f, DimensionalSystems.camera(restored).xw, 0.0001f)
             assertEquals(-0.45f, DimensionalSystems.camera(restored).yw, 0.0001f)
             assertEquals(0.2f, DimensionalSystems.camera(restored).zw, 0.0001f)
+            assertEquals(0.3f, DimensionalSystems.camera(restored).xy, 0.0001f)
+            assertEquals(-0.25f, DimensionalSystems.camera(restored).xz, 0.0001f)
+            assertEquals(0.15f, DimensionalSystems.camera(restored).yz, 0.0001f)
         } finally { dir.deleteRecursively() }
     }
 
@@ -56,6 +59,15 @@ class DimensionalSystemsTest {
         assertEquals(2f, DimensionalSystems.moveStructureZ(world, item.id, 2f)!!, 0.0001f)
         assertTrue(DimensionalSystems.delete(world, item.id))
         assertNull(DimensionalSystems.nearest(world, 22f, 26f, 0f, 0f, 1f))
+    }
+
+    @Test fun allSixIndependentRotationPlanesChangeTheProjectedTesseract() {
+        val plain = FloatArray(64)
+        val rotated = FloatArray(64)
+        DimensionalSystems.projectVertices(0f, 0f, 0f, 0f, 0f, 0f, plain)
+        DimensionalSystems.projectVertices(0f, 0f, 0f, 0.7f, -0.4f, 0.3f, rotated)
+        assertTrue(plain.indices.any { kotlin.math.abs(plain[it] - rotated[it]) > 0.001f })
+        assertTrue(rotated.all { it.isFinite() })
     }
 
     @Test fun tesseractProjectionProducesSixteenFiniteVertices() {

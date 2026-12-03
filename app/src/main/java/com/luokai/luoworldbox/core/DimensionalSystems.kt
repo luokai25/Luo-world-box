@@ -36,6 +36,9 @@ class DimensionalCameraState {
     var xw: Float = 0f
     var yw: Float = 0f
     var zw: Float = 0f
+    var xy: Float = 0f
+    var xz: Float = 0f
+    var yz: Float = 0f
 }
 
 /** Compatibility reader for the short-lived intermediate 4D save schema. */
@@ -75,7 +78,10 @@ class DimensionalSaveEnvelope(
     var nextMaterial: Int = 0,
     var cameraXW: Float = 0f,
     var cameraYW: Float = 0f,
-    var cameraZW: Float = 0f
+    var cameraZW: Float = 0f,
+    var cameraXY: Float = 0f,
+    var cameraXZ: Float = 0f,
+    var cameraYZ: Float = 0f
 ) : Serializable {
     companion object { private const val serialVersionUID: Long = 1L }
 }
@@ -182,7 +188,10 @@ object DimensionalSystems {
         return s.observerZ
     }
 
-    @Synchronized fun rotateCamera(world: World, deltaXW: Float, deltaYW: Float, deltaZW: Float) {
+    @Synchronized fun rotateCamera(
+        world: World, deltaXW: Float, deltaYW: Float, deltaZW: Float,
+        deltaXY: Float = 0f, deltaXZ: Float = 0f, deltaYZ: Float = 0f
+    ) {
         val c = camera(world)
         val fullTurn = (Math.PI * 2.0).toFloat()
         val halfTurn = (Math.PI).toFloat()
@@ -195,6 +204,9 @@ object DimensionalSystems {
         c.xw = wrap(c.xw + deltaXW.coerceIn(-1f, 1f))
         c.yw = wrap(c.yw + deltaYW.coerceIn(-1f, 1f))
         c.zw = wrap(c.zw + deltaZW.coerceIn(-1f, 1f))
+        c.xy = wrap(c.xy + deltaXY.coerceIn(-1f, 1f))
+        c.xz = wrap(c.xz + deltaXZ.coerceIn(-1f, 1f))
+        c.yz = wrap(c.yz + deltaYZ.coerceIn(-1f, 1f))
     }
 
     @Synchronized fun create(world: World, x: Float, y: Float, z: Float = 0f): DimensionalStructure? {
@@ -289,17 +301,35 @@ object DimensionalSystems {
     fun projectVertices(angle: Float, output: FloatArray) =
         projectVertices(angle, angle * 0.73f, angle * 0.51f, output)
 
-    fun projectVertices(angleXW: Float, angleYW: Float, angleZW: Float, output: FloatArray) {
+    fun projectVertices(angleXW: Float, angleYW: Float, angleZW: Float, output: FloatArray) =
+        projectVertices(angleXW, angleYW, angleZW, 0f, 0f, 0f, output)
+
+    fun projectVertices(
+        angleXW: Float, angleYW: Float, angleZW: Float,
+        angleXY: Float, angleXZ: Float, angleYZ: Float, output: FloatArray
+    ) {
         require(output.size >= 64)
-        for (index in 0..15) projectVertexInto(index, angleXW, angleYW, angleZW, output, index * 4)
+        for (index in 0..15) projectVertexInto(index, angleXW, angleYW, angleZW, angleXY, angleXZ, angleYZ, output, index * 4)
     }
 
-    private fun projectVertexInto(index: Int, angleXW: Float, angleYW: Float, angleZW: Float, output: FloatArray, offset: Int) {
+    private fun projectVertexInto(
+        index: Int, angleXW: Float, angleYW: Float, angleZW: Float,
+        angleXY: Float, angleXZ: Float, angleYZ: Float, output: FloatArray, offset: Int
+    ) {
         var x = if (index and 1 == 0) -1f else 1f
         var y = if (index and 2 == 0) -1f else 1f
         var z = if (index and 4 == 0) -1f else 1f
         var w = if (index and 8 == 0) -1f else 1f
-        var nx = x * cos(angleXW) - w * sin(angleXW)
+        var nx = x * cos(angleXY) - y * sin(angleXY)
+        var ny = x * sin(angleXY) + y * cos(angleXY)
+        x = nx; y = ny
+        nx = x * cos(angleXZ) - z * sin(angleXZ)
+        val nz0 = x * sin(angleXZ) + z * cos(angleXZ)
+        x = nx; z = nz0
+        ny = y * cos(angleYZ) - z * sin(angleYZ)
+        val nz1 = y * sin(angleYZ) + z * cos(angleYZ)
+        y = ny; z = nz1
+        nx = x * cos(angleXW) - w * sin(angleXW)
         var nw = x * sin(angleXW) + w * cos(angleXW)
         x = nx; w = nw
         nx = y * cos(angleYW) - w * sin(angleYW)
@@ -324,9 +354,9 @@ object DimensionalSystems {
             val current = state(world)
             val camera = camera(world)
             val envelope = DimensionalSaveEnvelope(
-                2, current.observerW, current.observerZ, current.nextId, current.nextForm,
+                3, current.observerW, current.observerZ, current.nextId, current.nextForm,
                 ArrayList(current.structures), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0,
-                camera.xw, camera.yw, camera.zw
+                camera.xw, camera.yw, camera.zw, camera.xy, camera.xz, camera.yz
             )
             ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(envelope) }
             if (target.exists()) {
@@ -355,7 +385,7 @@ object DimensionalSystems {
                 val nextMaterial: Int
                 when (raw) {
                     is DimensionalSaveEnvelope -> {
-                        if (raw.version !in 1..2) continue
+                        if (raw.version !in 1..3) continue
                         loaded = DimensionalState().apply {
                             observerW = raw.observerW
                             observerZ = raw.observerZ
@@ -365,7 +395,7 @@ object DimensionalSystems {
                         }
                         loadedCells = raw.cells
                         nextMaterial = raw.nextMaterial
-                        loadedCamera = DimensionalCameraState().apply { xw = raw.cameraXW; yw = raw.cameraYW; zw = raw.cameraZW }
+                        loadedCamera = DimensionalCameraState().apply { xw = raw.cameraXW; yw = raw.cameraYW; zw = raw.cameraZW; xy = raw.cameraXY; xz = raw.cameraXZ; yz = raw.cameraYZ }
                     }
                     is DimensionalStateLegacyCompat -> {
                         loaded = DimensionalState().apply {

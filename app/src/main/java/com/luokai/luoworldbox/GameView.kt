@@ -114,6 +114,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private var pendingRotationXW = 0f
     private var pendingRotationYW = 0f
     private var pendingRotationZW = 0f
+    private var pendingRotationXY = 0f
+    private var pendingRotationXZ = 0f
+    private var pendingRotationYZ = 0f
     @Volatile private var selectedDimensionalId = -1
     private var dimensionalUiAction = ""
     @Volatile private var mode = MODE_NONE
@@ -457,6 +460,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             pendingRotationXW += dx * 0.012f
                             pendingRotationYW += dy * 0.012f
                             pendingRotationZW += (dx - dy) * 0.006f
+                            pendingRotationXY += (dx + dy) * 0.003f
+                            pendingRotationXZ += dx * 0.003f
+                            pendingRotationYZ += dy * 0.003f
                         }
                     }
                     MODE_ZOOM -> if (ev.pointerCount >= 2) {
@@ -1685,11 +1691,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun applyPendingDimensionalRotation(w: World) {
         var dx = 0f; var dy = 0f; var dz = 0f
+        var dxy = 0f; var dxz = 0f; var dyz = 0f
         synchronized(dimensionalRotationLock) {
             dx = pendingRotationXW; dy = pendingRotationYW; dz = pendingRotationZW
+            dxy = pendingRotationXY; dxz = pendingRotationXZ; dyz = pendingRotationYZ
             pendingRotationXW = 0f; pendingRotationYW = 0f; pendingRotationZW = 0f
+            pendingRotationXY = 0f; pendingRotationXZ = 0f; pendingRotationYZ = 0f
         }
-        if (dx != 0f || dy != 0f || dz != 0f) DimensionalSystems.rotateCamera(w, dx, dy, dz)
+        if (dx != 0f || dy != 0f || dz != 0f || dxy != 0f || dxz != 0f || dyz != 0f)
+            DimensionalSystems.rotateCamera(w, dx, dy, dz, dxy, dxz, dyz)
     }
 
     private fun drawDimensionalControls(canvas: Canvas, w: World) {
@@ -1908,7 +1918,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val cy = oy + (cell.y + 0.5f) * s - dz * s - dw * 6f * dp
             if (cx < -60f * dp || cx > width + 60f * dp || cy < -60f * dp || cy > height + 60f * dp) continue
             renderedCells++
-            DimensionalSystems.projectVertices(angle + camera.xw + dw * 0.035f, angle * 0.73f + camera.yw + dz * 0.025f, angle * 0.51f + camera.zw, dimensionalVertexBuffer)
+            DimensionalSystems.projectVertices(angle + camera.xw + dw * 0.035f, angle * 0.73f + camera.yw + dz * 0.025f, angle * 0.51f + camera.zw, camera.xy, camera.xz, camera.yz, dimensionalVertexBuffer)
             dimensionalPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue
