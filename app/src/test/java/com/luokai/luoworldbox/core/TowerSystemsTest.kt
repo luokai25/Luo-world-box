@@ -1,0 +1,81 @@
+package com.luokai.luoworldbox.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TowerSystemsTest {
+    private fun world(seed: Long = 8181L) =
+        World(64, 64, seed).also { it.tiles.fill(Tile.GRASS.toByte()) }
+
+    @Test
+    fun towerContainsNinetyNineUniqueFloorsAcrossElevenNineFloorArcs() {
+        val floors = TowerSystems.allFloors()
+        assertEquals(99, floors.size)
+        assertEquals((1..99).toList(), floors.map { it.number })
+        assertEquals(11, floors.map { it.arc }.toSet().size)
+        for (arc in 0 until 11) {
+            val section = floors.filter { it.arc == arc }
+            assertEquals(9, section.size)
+            assertEquals(9, section.map { it.kind }.toSet().size)
+        }
+        assertEquals(99, floors.map { it.title }.toSet().size)
+    }
+
+    @Test
+    fun floorThreatRisesMonotonicallyAndFinalFloorIsARealAscensionTrial() {
+        val floors = TowerSystems.allFloors()
+        assertTrue(floors.zipWithNext().all { (a, b) -> b.threat > a.threat })
+        assertTrue(floors.last().title.isNotBlank())
+        assertEquals(99, floors.last().number)
+        assertTrue(floors.last().kind == TowerTrialKind.ASCENSION)
+    }
+
+    @Test
+    fun trialResolutionIsReproducibleAndSeedSensitive() {
+        val c = Creature(7, 0, 12f, 12f, true)
+        val floor = TowerSystems.floor(37)!!
+        val first = TowerSystems.resolveTrial(c, floor, 912345L, 1)
+        val repeat = TowerSystems.resolveTrial(c, floor, 912345L, 1)
+        assertEquals(first, repeat)
+        val other = TowerSystems.resolveTrial(c, floor, 912346L, 1)
+        assertNotEquals(first, other)
+    }
+
+    @Test
+    fun victoriesGrantBoundedPermanentMastery() {
+        val c = Creature(8, 0, 10f, 10f, true)
+        repeat(200) { TowerSystems.grantVictory(c, TowerSystems.floor(99)!!) }
+        assertTrue(c.towerPower > 0f)
+        assertTrue(c.towerPower <= TowerSystems.MAX_TOWER_POWER)
+        assertEquals(200, c.towerWins)
+        assertEquals(99, c.towerBestFloor)
+    }
+
+    @Test
+    fun plantingRejectsWaterEdgesAndOverlappingTowers() {
+        val w = world()
+        w.setTile(10 * w.w + 10, Tile.DEEP)
+        assertFalse(TowerSystems.plant(w, 10.5f, 10.5f))
+        assertFalse(TowerSystems.plant(w, -0.5f, 4f))
+        assertFalse(TowerSystems.plant(w, 63.5f, 4f))
+        assertTrue(TowerSystems.plant(w, 24.5f, 24.5f))
+        assertFalse(TowerSystems.plant(w, 26f, 24.5f))
+        assertEquals(1, TowerSystems.towers(w).size)
+    }
+
+    @Test
+    fun towerEmergenceProgressIsBoundedAndSimulationDriven() {
+        val w = world()
+        assertTrue(TowerSystems.plant(w, 30f, 30f))
+        val tower = TowerSystems.towers(w).single()
+        assertEquals(0f, tower.riseProgress, 0.0001f)
+        TowerSystems.tick(w, 7f)
+        assertTrue(tower.riseProgress in 0f..1f)
+        assertTrue(tower.riseProgress > 0f)
+        TowerSystems.tick(w, 1000f)
+        assertEquals(1f, tower.riseProgress, 0.0001f)
+    }
+}
