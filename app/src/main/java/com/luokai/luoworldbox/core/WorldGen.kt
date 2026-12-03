@@ -239,16 +239,18 @@ object WorldGen {
             }
             return null
         }
-        val herb = listOf("sheep", "cow", "chicken", "rabbit", "pig", "deer", "goat")
         repeat(min(area / 4500, 700)) {
             val p = spot { BiomeSystems.isFertile(it) } ?: return@repeat
-            val key = herb[rnd.nextInt(herb.size)]
+            val habitat = world.tileAt(p.first.toInt(), p.second.toInt())
+            val fauna = BiomeSystems.herbivores(habitat)
+            val key = fauna[rnd.nextInt(fauna.size)]
             repeat(3 + rnd.nextInt(4)) { world.spawnAt(key, p.first, p.second, 3) }
         }
-        val carn = listOf("wolf", "fox", "bear", "cat")
         repeat(min(area / 25000, 140)) {
-            val p = spot { it == Tile.GRASS || it == Tile.FOREST } ?: return@repeat
-            val key = carn[rnd.nextInt(carn.size)]
+            val p = spot { BiomeSystems.isFertile(it) } ?: return@repeat
+            val habitat = world.tileAt(p.first.toInt(), p.second.toInt())
+            val fauna = BiomeSystems.predators(habitat)
+            val key = fauna[rnd.nextInt(fauna.size)]
             repeat(1 + rnd.nextInt(3)) { world.spawnAt(key, p.first, p.second, 3) }
         }
         repeat(min(area / 40000, 80)) {
