@@ -48,6 +48,7 @@ kingdoms that trade, fight and burn. Free for everyone:
   growth-strength contests, with world-age rules that can halt expansion. Cultivation qi fields recalculate
   after terrain edits, making sacred and arcane biomes genuine spiritual-resource hotspots.
 - **Godly worldcraft:** 17 divine skills across nine schools, each with an original vector emblem and a systemic world effect. Creation and nature restore life; celestial and abyssal powers bless or corrupt; elemental and tectonic powers reshape terrain; protection and soul powers shield and awaken creatures; arcane and cosmic powers seed magic, summon starfall and advance world ages.
+- **Living climate:** deterministic, latitude-aware spring, summer, autumn and winter cycles run in opposite hemispheres. Seed-stable regional rain, storms, snowfall, spirit mist and drought winds affect harvest yields, biome spread and creature survival; weather particles and the current local season are visible in the live world.
 - **Cosmic worlds:** new worlds default to 2224×2224 tiles (about 5 million), ten times the area of the
   Titan size and about 300 times the standard size. Sizes go from Tiny 64 through Titan 704 and
   Gargantuan 1280 to Cosmic 2224. World generation uses every CPU core, and if a phone cannot hold a world
