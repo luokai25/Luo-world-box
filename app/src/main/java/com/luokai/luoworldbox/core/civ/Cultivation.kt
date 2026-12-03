@@ -28,7 +28,7 @@ fun World.ensureQi() {
         val x = min(w - 1, cx * QCELL + QCELL / 2)
         val y = min(h - 1, cy * QCELL + QCELL / 2)
         val i = y * w + x
-        val base = qiBaseAt(tiles[i].toInt(), cx, cy, i)
+        val base = qiBaseForCell(cx, cy)
         qiMax[cy * qiW + cx] = base
         qi[cy * qiW + cx] = base * 0.8f
     }
@@ -48,6 +48,21 @@ fun World.ensureQi() {
     }
 }
 
+
+private fun World.qiBaseForCell(cx: Int, cy: Int): Float {
+    val x0 = cx * QCELL
+    val y0 = cy * QCELL
+    val x1 = min(w - 1, x0 + QCELL - 1)
+    val y1 = min(h - 1, y0 + QCELL - 1)
+    var total = 0f
+    var count = 0
+    for (y in y0..y1) for (x in x0..x1) {
+        val index = y * w + x
+        total += qiBaseAt(tiles[index].toInt(), cx, cy, index)
+        count++
+    }
+    return if (count == 0) 0.3f else total / count
+}
 
 private fun World.qiBaseAt(tile: Int, cx: Int, cy: Int, index: Int): Float {
     var base = when (tile) {
@@ -77,8 +92,7 @@ fun World.refreshQiAt(x: Int, y: Int) {
     val index = cy * qiW + cx
     val oldMax = qiMax[index].coerceAtLeast(0.001f)
     val charge = (qi[index] / oldMax).coerceIn(0f, 1f)
-    val tile = tileAt(x.coerceIn(0, w - 1), y.coerceIn(0, h - 1))
-    val nextMax = qiBaseAt(tile, cx, cy, (min(h - 1, cy * QCELL + QCELL / 2)) * w + min(w - 1, cx * QCELL + QCELL / 2))
+    val nextMax = qiBaseForCell(cx, cy)
     qiMax[index] = nextMax
     qi[index] = nextMax * charge
 }
