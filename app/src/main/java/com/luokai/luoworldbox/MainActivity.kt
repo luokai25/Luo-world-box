@@ -1023,7 +1023,7 @@ class MainActivity : Activity(), GameView.Host {
         val body = MicroVerseTechnology.profiles.joinToString("\n\n") { profile ->
             val technology = Content.techById[profile.technologyId]
             val field = KnowledgeSystems.fieldOf(profile.technologyId).name.replace('_', ' ')
-            "${technology?.name ?: profile.technologyId}  •  ${field}\n${profile.purpose}\nUsers: ${profile.users}\nApplications: ${profile.applications}\nRequirements: ${profile.requirements}\nLimitations: ${profile.limitations}\nRisks: ${profile.risks}\nScale: ${profile.scale}"
+            "${technology?.name ?: profile.technologyId}  •  LEVEL ${profile.level}  •  ${field}\n${profile.purpose}\nUsers: ${profile.users}\nApplications: ${profile.applications}\nRequirements: ${profile.requirements}\nLimitations: ${profile.limitations}\nRisks: ${profile.risks}\nScale: ${profile.scale}"
         }
         showAtlasText("MICRO VERSE INVENTION ATLAS", "21 authored frontier inventions • users • applications • engineering limits", body)
     }

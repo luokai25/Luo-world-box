@@ -249,7 +249,8 @@ object Report {
             val fieldTechs = Content.TECHS.filter { KnowledgeSystems.fieldOf(it.id) == field }
             val known = w.villages.sumOf { village -> fieldTechs.count { village.knows(it.id) } }
             appendLine()
-            appendLine("${field.name.replace('_', ' ')} — ${fieldTechs.size} technologies; $known village discoveries")
+            val levelRange = if (fieldTechs.isEmpty()) "no level entries" else "levels ${fieldTechs.minOf { it.level }}–${fieldTechs.maxOf { it.level }}"
+            appendLine("${field.name.replace('_', ' ')} — ${fieldTechs.size} technologies; $levelRange; $known village discoveries")
             appendLine("  " + fieldTechs.joinToString { it.name })
         }
         appendLine()

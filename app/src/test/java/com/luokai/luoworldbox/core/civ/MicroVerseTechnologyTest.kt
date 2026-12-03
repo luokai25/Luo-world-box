@@ -18,6 +18,14 @@ class MicroVerseTechnologyTest {
             assertTrue(profile.risks.isNotBlank())
         }
     }
+    @Test fun frontierLevelsAreAuthoredAndHaveIncreasingResearchCosts() {
+        assertEquals(120, Content.techById.getValue("powered_exoskeletons").level)
+        assertEquals(1000, Content.techById.getValue("law_sculpting").level)
+        assertTrue(Content.techById.getValue("law_sculpting").cost >
+            Content.techById.getValue("powered_exoskeletons").cost)
+        assertTrue(Content.TECHS.maxOf { it.level } >= 1000)
+    }
+
     @Test fun frontierDisciplinesUseTheExistingResearchEngine() {
         assertEquals(ResearchField.COMPUTATION, KnowledgeSystems.fieldOf("quantum_computing"))
         assertEquals(ResearchField.LIFE_SCIENCE, KnowledgeSystems.fieldOf("stellar_biology"))

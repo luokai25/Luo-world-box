@@ -9,7 +9,13 @@ class Era(val name: String, val color: Int, val blurb: String)
 
 class Tech(val id: String, val name: String, val era: Int, val prereq: List<String>) {
     var index = 0
-    val cost: Float get() = 36f * Math.pow(1.42, era.toDouble()).toFloat() * (1f + prereq.size * 0.12f)
+    /** Fine-grained authored progression level; historical era remains a separate grouping. */
+    var level: Int = era + 1
+    val cost: Float get() {
+        val frontierSteps = (level - era - 1).coerceAtLeast(0)
+        return 36f * Math.pow(1.42, era.toDouble()).toFloat() *
+            (1f + prereq.size * 0.12f) * (1f + frontierSteps * 0.02f)
+    }
 }
 
 class Mat(val id: String, val name: String, val tech: String, val tier: Float, val main: Int, val light: Int, val res: Char) {
@@ -652,6 +658,9 @@ astral_convergence|Astral Convergence|6|aoe|68|150|universal_synthesis
             t.index = techs.size; techs.add(t); techById[t.id] = t
         }
         TECHS = techs
+        for (technology in TECHS) {
+            technology.level = MicroVerseTechnology.profile(technology.id)?.level ?: technology.era + 1
+        }
         val mats = ArrayList<Mat>()
         for (r in rows(MAT_TABLE)) {
             val m = Mat(r[0], r[1], r[2], r[3].toFloat(), 0xFF000000.toInt() or r[4].toInt(16), 0xFF000000.toInt() or r[5].toInt(16), r[6][0])
@@ -686,6 +695,7 @@ astral_convergence|Astral Convergence|6|aoe|68|150|universal_synthesis
         if (buildingById.size != BUILDINGS.size) bad.add("building catalogue contains duplicate ids")
         for (t in TECHS) {
             if (t.era !in ERAS.indices) bad.add("tech ${t.id} has invalid era ${t.era}")
+            if (t.level < 1) bad.add("tech ${t.id} has invalid progression level ${t.level}")
             for (p in t.prereq) if (!techById.containsKey(p)) bad.add("tech ${t.id} needs $p")
         }
         for (m in MATS) if (!techById.containsKey(m.tech)) bad.add("material ${m.id} tech ${m.tech}")
