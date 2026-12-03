@@ -334,6 +334,11 @@ class MainActivity : Activity(), GameView.Host {
             },
             AtlasEntry("＋  Zoom in", "CAMERA NAVIGATION", "Increase magnification around the current view center") { view.zoomBy(1.35f) },
             AtlasEntry("－  Zoom out", "CAMERA NAVIGATION", "Reveal more of the surrounding world") { view.zoomBy(0.74f) },
+            AtlasEntry("🖌  Brush · 1 tile", "FINE WORLD EDITING", "Set the smallest terrain brush for single-tile adjustments") { view.setBrushSize(1); toast("Brush size: 1") },
+            AtlasEntry("🖌  Brush · 2 tiles", "FINE WORLD EDITING", "Set a compact brush for small terrain edits") { view.setBrushSize(2); toast("Brush size: 2") },
+            AtlasEntry("🖌  Brush · 3 tiles", "STANDARD WORLD EDITING", "Set a balanced brush for normal terrain shaping") { view.setBrushSize(3); toast("Brush size: 3") },
+            AtlasEntry("🖌  Brush · 5 tiles", "BROAD WORLD EDITING", "Set a wider brush for regional terrain shaping") { view.setBrushSize(5); toast("Brush size: 5") },
+            AtlasEntry("🖌  Brush · 8 tiles", "LARGE WORLD EDITING", "Set the largest brush for broad terrain changes") { view.setBrushSize(8); toast("Brush size: 8") },
             AtlasEntry("🔍  Tight inspection · 8 dp", "PRECISE TARGETING", "Inspect small targets in crowded areas") {
                 view.setInspectionPrecision(8f); toast("Inspection precision: tight")
             },

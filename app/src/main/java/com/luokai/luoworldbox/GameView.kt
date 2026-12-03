@@ -103,6 +103,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val terrainUndo = java.util.ArrayDeque<TerrainEdit>()
     private val terrainRedo = java.util.ArrayDeque<TerrainEdit>()
     private var activeTerrainBefore: LinkedHashMap<Int, TileSnapshot>? = null
+    private var activeTerrainOverflow = false
     @Volatile var undoCount = 0
         private set
     @Volatile var redoCount = 0
@@ -349,6 +350,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     fun clearSelectedPower() { selected = null }
 
+    fun setBrushSize(size: Int) {
+        brushIdx = brushSizes.indices.minByOrNull { abs(brushSizes[it] - size) } ?: 0
+    }
+
+    fun currentBrushSize(): Int = brushSizes[brushIdx]
+
     fun undoEdit() {
         cmds.add(Runnable {
             val edit = if (terrainUndo.isEmpty()) null else terrainUndo.removeLast()
@@ -385,7 +392,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun beginTerrainEdit(power: Power) {
         if (power.id !in undoableTerrainPowers) return
-        cmds.add(Runnable { activeTerrainBefore = LinkedHashMap() })
+        cmds.add(Runnable {
+            activeTerrainBefore = LinkedHashMap()
+            activeTerrainOverflow = false
+        })
     }
 
     private fun finishTerrainEdit() {
@@ -393,6 +403,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val w = world
             val before = activeTerrainBefore
             activeTerrainBefore = null
+            val overflow = activeTerrainOverflow
+            activeTerrainOverflow = false
+            if (overflow) {
+                toasts.add("Stroke too large for safe undo; use shorter strokes")
+                toastLife.add(4f)
+                return@Runnable
+            }
             if (w == null || before.isNullOrEmpty()) return@Runnable
             val after = snapshotFor(w, before.keys)
             val changedBefore = LinkedHashMap<Int, TileSnapshot>()
@@ -418,7 +435,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val tx = xi + dx; val ty = yi + dy
             if (!w.inBounds(tx, ty)) continue
             val index = ty * w.w + tx
-            if (before.size >= 12000 && !before.containsKey(index)) continue
+            if (before.size >= 12000 && !before.containsKey(index)) {
+                activeTerrainOverflow = true
+                continue
+            }
             before.putIfAbsent(index, TileSnapshot(w.tiles[index], w.fire[index]))
         }
     }
@@ -641,6 +661,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (ev.pointerCount >= 2) {
+                    if (mode == MODE_PAINT) finishTerrainEdit()
                     mode = MODE_ZOOM
                     firstPaint = false
                     zMidX = (ev.getX(0) + ev.getX(1)) / 2f
