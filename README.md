@@ -47,9 +47,7 @@ kingdoms that trade, fight and burn. Free for everyone:
   All 31 can also be painted directly, and special spawners periodically awaken their own creatures. Biome borders compete and spread over time through seeded
   growth-strength contests, with world-age rules that can halt expansion. Cultivation qi fields recalculate
   after terrain edits, making sacred and arcane biomes genuine spiritual-resource hotspots.
-- **Godly worldcraft:** nine high-impact divine powers across creation, restoration, judgment and cosmic
-  control: Genesis, Worldheart, Verdant Bloom, Celestial Blessing, Abyssal Rift, Divine Tide,
-  Mountain Ascension, Time Weave and Elemental Dominion.
+- **Godly worldcraft:** 17 divine skills across nine schools, each with an original vector emblem and a systemic world effect. Creation and nature restore life; celestial and abyssal powers bless or corrupt; elemental and tectonic powers reshape terrain; protection and soul powers shield and awaken creatures; arcane and cosmic powers seed magic, summon starfall and advance world ages.
 - **Cosmic worlds:** new worlds default to 2224×2224 tiles (about 5 million), ten times the area of the
   Titan size and about 300 times the standard size. Sizes go from Tiny 64 through Titan 704 and
   Gargantuan 1280 to Cosmic 2224. World generation uses every CPU core, and if a phone cannot hold a world
@@ -62,7 +60,7 @@ kingdoms that trade, fight and burn. Free for everyone:
   Mined ore improves a village's tools, so work gets faster.
 - **Living world:** villages build houses and farm fields, kingdoms form, wage war and **capture villages**,
   fires spread, volcanoes erupt, zombies infect, dragons burn.
-- **55+ powers** in six tabs, three brush-size steps, speed control, 7 world ages with events.
+- **70+ powers** in eight tabs, three brush-size steps, speed control, 7 world ages with events.
 - **Minimap**, event toasts, world history, population graph, three save slots plus autosave.
 - **Synthesised sound effects** (no audio files shipped) and saved settings.
 
