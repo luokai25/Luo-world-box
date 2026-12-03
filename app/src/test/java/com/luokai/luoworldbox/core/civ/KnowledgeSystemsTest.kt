@@ -50,7 +50,7 @@ class KnowledgeSystemsTest {
         assertEquals(ResearchField.ECOLOGY, KnowledgeSystems.fieldOf("natural_history"))
         assertEquals(ResearchField.COSMIC, KnowledgeSystems.fieldOf("star_magic"))
         assertEquals(ResearchField.MILITARY, KnowledgeSystems.fieldOf("siegecraft"))
-        assertEquals(ResearchField.GENERAL, KnowledgeSystems.fieldOf("language"))
+        assertEquals(ResearchField.SOCIETY, KnowledgeSystems.fieldOf("language"))
     }
 
     @Test
