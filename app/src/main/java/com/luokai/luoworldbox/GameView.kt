@@ -560,7 +560,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     selectedDimensionalId = dimensional.id
                     val body = "FOUR-DIMENSIONAL OBJECT\n" + dimensional.name + "\nForm: " + dimensional.form +
                         "\nX=" + dimensional.x + " Y=" + dimensional.y + " Z=" + dimensional.z + " W=" + dimensional.w +
-                        "\n\nTap MOVE, then choose a destination. W− / W+ moves this structure along the fourth axis."
+                        (if (dimensional.form == "W-Gate") "\n\nSelect ENTER GATE to travel directly to this structure's Z/W cross-section." else "\n\nTap MOVE, then choose a destination. Z− / Z+ and W− / W+ move this structure through the extra spatial axes.")
                     ui.post { host.showInfo(dimensional.name, body) }
                     return@Runnable
                 }
@@ -1551,6 +1551,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             y in (284f * dp)..(316f * dp) -> "erase"
             y in (320f * dp)..(352f * dp) -> "rotate"
             y in (356f * dp)..(388f * dp) -> "harvest"
+            y in (392f * dp)..(424f * dp) -> "enter"
             else -> ""
         }
     }
@@ -1586,6 +1587,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         toasts.add("Deleted dimensional structure #" + selectedDimensionalId)
                         toastLife.add(3f)
                         selectedDimensionalId = -1
+                    }
+                    "enter" -> {
+                        if (selectedDimensionalId >= 0 && DimensionalSystems.enterGate(w, selectedDimensionalId)) {
+                            val state = DimensionalSystems.state(w)
+                            toasts.add("Gate transit • Z=" + "%.1f".format(state.observerZ) + " W=" + "%.1f".format(state.observerW))
+                        } else toasts.add("Select a W-Gate first")
+                        toastLife.add(4f)
                     }
                 }
             })
@@ -1729,13 +1737,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (dimensionalHarvest) 0xFF71502A.toInt() else 0xD927382E.toInt(),
             if (dimensionalHarvest) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
         canvas.drawText(if (dimensionalHarvest) "TAP TO HARVEST" else "✦ HARVEST", 94f * dp, 376f * dp, text)
+        roundBox(canvas, 62f * dp, 392f * dp, 126f * dp, 424f * dp, 0xD92A3040.toInt(), 0xFF8A78C9.toInt())
+        canvas.drawText("⇢ ENTER GATE", 94f * dp, 412f * dp, text)
         text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
         text.textAlign = Paint.Align.LEFT
-        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 402f * dp, text)
+        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 438f * dp, text)
         val biome = DimensionalTerrain.biomeAt(w.seed, camX, camY, state.observerZ, state.observerW)
         text.textSize = 9f * dp
         text.color = 0xFFD8E7FF.toInt()
-        canvas.drawText(if (kotlin.math.abs(state.observerZ) + kotlin.math.abs(state.observerW) < 0.01f) "ORIGIN WORLD SLICE" else biome.title.uppercase(), 64f * dp, 418f * dp, text)
+        canvas.drawText(if (kotlin.math.abs(state.observerZ) + kotlin.math.abs(state.observerW) < 0.01f) "ORIGIN WORLD SLICE" else biome.title.uppercase(), 64f * dp, 454f * dp, text)
         text.textAlign = Paint.Align.CENTER
     }
 

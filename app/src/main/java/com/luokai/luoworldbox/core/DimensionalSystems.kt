@@ -227,6 +227,14 @@ object DimensionalSystems {
         return item.w
     }
 
+    @Synchronized fun enterGate(world: World, id: Int): Boolean {
+        val gate = state(world).structures.firstOrNull { it.id == id && it.form == "W-Gate" } ?: return false
+        state(world).observerZ = gate.z.coerceIn(-100000f, 100000f)
+        state(world).observerW = gate.w.coerceIn(-100000f, 100000f)
+        world.log("Entered ${gate.name}; observer shifted to Z=" + gate.z + " W=" + gate.w)
+        return true
+    }
+
     @Synchronized fun moveStructureZ(world: World, id: Int, deltaZ: Float): Float? {
         val item = state(world).structures.firstOrNull { it.id == id } ?: return null
         item.z = (item.z + deltaZ.coerceIn(-8f, 8f)).coerceIn(-100000f, 100000f)

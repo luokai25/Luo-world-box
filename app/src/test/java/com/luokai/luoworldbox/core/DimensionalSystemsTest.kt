@@ -30,6 +30,20 @@ class DimensionalSystemsTest {
         assertEquals(2f, DimensionalSystems.moveObserverZ(world, 2f), 0.0001f)
     }
 
+    @Test fun onlyWGateStructuresCanTransportObserverToTheirFourDimensionalSlice() {
+        val world = World(64, 64, 112L)
+        val first = DimensionalSystems.create(world, 10f, 10f)!!
+        assertEquals("Tesseract Anchor", first.form)
+        assertFalse(DimensionalSystems.enterGate(world, first.id))
+        val gate = DimensionalSystems.create(world, 14f, 12f)!!
+        assertEquals("W-Gate", gate.form)
+        DimensionalSystems.moveStructureZ(world, gate.id, 6f)
+        DimensionalSystems.moveStructureW(world, gate.id, 9f)
+        assertTrue(DimensionalSystems.enterGate(world, gate.id))
+        assertEquals(gate.z, DimensionalSystems.state(world).observerZ, 0.0001f)
+        assertEquals(gate.w, DimensionalSystems.state(world).observerW, 0.0001f)
+    }
+
     @Test fun playerCanCreateInspectAndMovePersistentFourDimensionalStructures() {
         val world = World(64, 64, 102L)
         DimensionalSystems.setObserverW(world, 4f)
