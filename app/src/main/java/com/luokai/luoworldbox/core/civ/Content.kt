@@ -538,6 +538,11 @@ world_seed_vault|World Seed Vault|food|world_seed_engineering|2|2|0|f6,q8,i4|dom
 stellar_biogenesis_lab|Stellar Biogenesis Lab|knowledge|stellar_biology|3|2|0|s16,f5,m6,i4|lab:campus|78
 causality_observatory|Causality Observatory|knowledge|causality_engineering|2|2|0|s18,i6|dome:obs|72
 possibility_engine_plant|Possibility Engine Plant|industry|possibility_engines|3|2|0|s10,o10,c10|factory:nano|90
+world_tree_sanctuary|World Tree Sanctuary|religion|living_architecture|3|3|0|p10,q8,h3|worldtree:living|74
+imperial_citadel|Imperial Citadel|military|castles|3|3|0|d12,h5,p2|citadel:stone|68
+astral_observatory|Astral Observatory|knowledge|star_magic|3|2|0|s12,m6,i4|observatory:astral|72
+sky_forge|Sky Forge|industry|dimensional_architecture|3|2|0|o10,c8,m6|skyforge:star|86
+levitating_sanctum|Levitating Sanctum|magic|dimensional_architecture|2|3|0|m10,q8,p5|sanctum:levitating|88
 """
 
     // ------------------------------------------------------------------ spells (element: 0 fire 1 water 2 earth 3 wind 4 lightning 5 ice 6 light 7 dark 8 nature)
