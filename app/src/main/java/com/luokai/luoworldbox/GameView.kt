@@ -1704,6 +1704,64 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         emoji(canvas, p.icon, cx, cy, 26 * dp)
     }
 
+    private fun drawMinimapSettlementBoundary(canvas: Canvas, w: World, v: Village) {
+        val kingdom = w.kingdomById(v.kingdomId) ?: return
+        val count = settlementBoundaryRadii.size
+        val radii = settlementBoundaryRadii
+        for (i in 0 until count) {
+            val angle = i * (6.2831853f / count)
+            val dx = cos(angle); val dy = sin(angle)
+            var extent = 3.5f
+            for (building in v.buildings) {
+                val bt = building.bt
+                val bx = building.x + bt.w * 0.5f - v.cx
+                val by = building.y + bt.h * 0.5f - v.cy
+                val half = kotlin.math.sqrt((bt.w * bt.w + bt.h * bt.h).toFloat()) * 0.5f + 1.8f
+                val projection = bx * dx + by * dy
+                val lateral = kotlin.math.abs(bx * dy - by * dx)
+                if (projection > -half && lateral <= half + 2f) extent = max(extent, projection + half)
+            }
+            for (field in v.fields) {
+                val fx = field % w.w + 0.5f - v.cx
+                val fy = field / w.w + 0.5f - v.cy
+                val projection = fx * dx + fy * dy
+                val lateral = kotlin.math.abs(fx * dy - fy * dx)
+                if (projection > 0f && lateral < 1.5f) extent = max(extent, projection + 1.2f)
+            }
+            if (v.site >= 0 && v.siteType >= 0) {
+                val bt = Content.BUILDINGS[v.siteType]
+                val sx = v.site % w.w + bt.w * 0.5f - v.cx
+                val sy = v.site / w.w + bt.h * 0.5f - v.cy
+                val projection = sx * dx + sy * dy
+                if (projection > 0f && kotlin.math.abs(sx * dy - sy * dx) < 4f) {
+                    extent = max(extent, projection + 3f)
+                }
+            }
+            radii[i] = extent.coerceAtMost(52f)
+        }
+
+        val boundary = settlementBoundaryPath
+        boundary.reset()
+        for (i in 0 until count) {
+            val angle = i * (6.2831853f / count)
+            val mapX = (v.cx + cos(angle) * radii[i]) / w.w
+            val mapY = (v.cy + sin(angle) * radii[i]) / w.h
+            val px = rect.left + mapX * rect.width()
+            val py = rect.top + mapY * rect.height()
+            if (i == 0) boundary.moveTo(px, py) else boundary.lineTo(px, py)
+        }
+        boundary.close()
+        fill.color = (kingdom.color and 0x00FFFFFF) or 0x30000000
+        canvas.drawPath(boundary, fill)
+        stroke.color = (kingdom.color and 0x00FFFFFF) or 0xE0000000.toInt()
+        stroke.strokeWidth = 1.15f * dp
+        canvas.drawPath(boundary, stroke)
+        val x = rect.left + v.cx / w.w * rect.width()
+        val y = rect.top + v.cy / w.h * rect.height()
+        fill.color = kingdom.color
+        canvas.drawCircle(x, y, 1.5f * dp, fill)
+    }
+
     private fun drawMinimap(canvas: Canvas, w: World) {
         miniRect(rect)
         val bmp = bitmap ?: return
@@ -1717,16 +1775,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.clipRect(rect)
             when (minimapLayer) {
                 1 -> {
-                    for (v in w.villages) {
-                        val k = w.kingdomById(v.kingdomId) ?: continue
-                        val x = rect.left + v.cx / w.w * rect.width()
-                        val y = rect.top + v.cy / w.h * rect.height()
-                        fill.color = (k.color and 0x00FFFFFF) or 0xD0000000.toInt()
-                        canvas.drawCircle(x, y, 3.2f * dp, fill)
-                        stroke.color = k.color
-                        stroke.strokeWidth = 1.2f * dp
-                        canvas.drawCircle(x, y, 4.5f * dp, stroke)
-                    }
+                    // Show the actual irregular settlement footprint instead of circular map pins.
+                    for (v in w.villages) drawMinimapSettlementBoundary(canvas, w, v)
                 }
                 2 -> {
                     for (v in w.villages) {
