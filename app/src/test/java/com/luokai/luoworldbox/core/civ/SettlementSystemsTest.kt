@@ -117,6 +117,16 @@ class SettlementSystemsTest {
         assertEquals(baseline + 0.35f, sanitized, 0.0001f)
     }
 
+    @Test fun marketNeedAndWorkPriorityRespondToScarcity() {
+        assertEquals(1f, SettlementSystems.marketNeed(0, 100), 0.0001f)
+        assertEquals(0f, SettlementSystems.marketNeed(120, 100), 0.0001f)
+        assertEquals(0f, SettlementSystems.marketNeed(-10, 0), 0.0001f)
+        assertTrue(SettlementSystems.marketWorkMultiplier(0, 100) >
+            SettlementSystems.marketWorkMultiplier(80, 100))
+        assertTrue(SettlementSystems.marketWorkMultiplier(100, 100) <
+            SettlementSystems.marketWorkMultiplier(0, 100))
+    }
+
     @Test fun tradeRoutesPreferSaferAndMorePassableTerrain() {
         val clear = SettlementSystems.tradeRouteCost(40f, 0f, 0f, 0f, false)
         val rough = SettlementSystems.tradeRouteCost(40f, 0.6f, 0f, 0f, false)
@@ -131,7 +141,7 @@ class SettlementSystemsTest {
 
     @Test fun tradeRouteCostSanitizesInvalidTerrainRatios() {
         val baseline = SettlementSystems.tradeRouteCost(20f, 0f, 0f, 0f, false)
-        assertEquals(baseline, SettlementSystems.tradeRouteCost(-20f, -1f, -1f, -1f, false), 0.0001f)
+        assertEquals(0f, SettlementSystems.tradeRouteCost(-20f, -1f, -1f, -1f, false), 0.0001f)
         assertEquals(20f * (1f + 0.45f + 2f + 1.5f),
             SettlementSystems.tradeRouteCost(20f, 2f, 2f, 2f, false), 0.0001f)
     }

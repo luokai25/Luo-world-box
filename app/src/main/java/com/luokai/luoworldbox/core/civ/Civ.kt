@@ -318,10 +318,20 @@ fun World.civPickJob(c: Creature, v: Village): Int {
     }
     if (c.job != 0 && c.job != Job.BUILD && rnd.nextFloat() < 0.65f && jobAvailable(v, c, c.job)) return c.job
     val wts = FloatArray(13)
-    wts[Job.WOOD] = if (v.wood > 200) 0.25f else 1.0f + (if (v.wood < 10) 1.2f else 0f)
-    wts[Job.FARM] = if (v.fields.isNotEmpty()) (if (v.food < 25f + v.pop) 1.5f else 0.3f) else 0f
-    wts[Job.MINE] = if (v.stone > 200) 0.25f else 0.6f + (if (v.stone < 10) 0.8f else 0f)
-    wts[Job.HUNT] = 0.5f + (if (v.food < 10f) 1f else 0f)
+    // Workers respond to population-scaled reserves, so shortages redirect labor automatically.
+    val foodReserve = (25 + v.pop).coerceAtMost(1200)
+    val woodReserve = (10 + v.pop / 4).coerceAtMost(320)
+    val stoneReserve = (10 + v.pop / 6).coerceAtMost(220)
+    wts[Job.WOOD] = (if (v.wood > 200) 0.25f else 1.0f) *
+        SettlementSystems.marketWorkMultiplier(v.wood, woodReserve)
+    wts[Job.FARM] = if (v.fields.isNotEmpty()) {
+        (if (v.food < foodReserve) 1.5f else 0.3f) *
+            SettlementSystems.marketWorkMultiplier(v.food.toInt(), foodReserve)
+    } else 0f
+    wts[Job.MINE] = (if (v.stone > 200) 0.25f else 0.6f + (if (v.stone < 10) 0.8f else 0f)) *
+        SettlementSystems.marketWorkMultiplier(v.stone, stoneReserve)
+    wts[Job.HUNT] = (0.5f + (if (v.food < 10f) 1f else 0f)) *
+        SettlementSystems.marketWorkMultiplier(v.food.toInt(), foodReserve)
     if (v.effects[FX_CRAFT] > 0f) wts[Job.SMITH] = 0.7f + v.warlike * 0.4f + (if (v.stock.size < 6) 0.8f else 0f)
     if (v.knows("writing")) wts[Job.SCHOLAR] = 0.4f + v.scholarly + min(2f, v.effects[FX_SCI] * 0.1f)
     if (v.knows("spears")) wts[Job.SOLDIER] = 0.2f + v.warlike * 1.5f + (if (v.atWar) 2.0f else 0f) + v.effects[FX_DEF] * 0.05f

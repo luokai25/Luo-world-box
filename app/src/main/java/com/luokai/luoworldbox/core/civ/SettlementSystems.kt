@@ -79,6 +79,17 @@ object SettlementSystems {
         return length * (1f + rough * 0.45f + hazards * 2f + water * waterPenalty)
     }
 
+    /** Market pressure rises as a settlement's stock falls below its population-scaled reserve. */
+    fun marketNeed(stock: Int, targetReserve: Int): Float {
+        val target = targetReserve.coerceAtLeast(1)
+        val available = stock.coerceAtLeast(0)
+        return ((target - available).toFloat() / target).coerceIn(0f, 1f)
+    }
+
+    /** Converts scarcity into a bounded worker-allocation multiplier. */
+    fun marketWorkMultiplier(stock: Int, targetReserve: Int): Float =
+        0.65f + marketNeed(stock, targetReserve) * 1.35f
+
     /** Each household is capped by the design capacity of its home, with a safe global ceiling. */
     fun householdCapacity(buildingCapacity: Int): Int = buildingCapacity.coerceIn(1, 24)
 
