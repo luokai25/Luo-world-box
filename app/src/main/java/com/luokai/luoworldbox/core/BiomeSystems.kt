@@ -51,12 +51,12 @@ object BiomeSystems {
         if (rarity < 0.055f && moisture < 0.28f) return Tile.CORRUPTED
         if (temp < 0.17f) return Tile.PERMAFROST
         if (temp > 0.78f && moisture < 0.28f) return Tile.ARCANE_DESERT
+        if (temp > 0.72f && moisture < 0.34f && rarity > 0.9f) return Tile.WASTELAND
         if (temp > 0.7f && moisture < 0.48f) return Tile.SAVANNA
         if (moisture > 0.82f && temp > 0.48f) return if (flora < 0.42f) Tile.SWAMP else Tile.JUNGLE
         if (moisture > 0.69f && temp in 0.35f..0.72f) return if (flora < 0.48f) Tile.MUSHROOM else Tile.ENCHANTED
         if (temp in 0.34f..0.55f && moisture in 0.48f..0.72f) return Tile.MAPLE
         if (rarity < 0.085f && temp > 0.38f) return Tile.CRYSTAL
-        if (temp > 0.72f && moisture < 0.34f && rarity > 0.9f) return Tile.WASTELAND
         return -1
     }
 
