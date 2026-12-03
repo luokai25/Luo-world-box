@@ -1591,7 +1591,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val line1 = (if (w.nightLevel() > 0.5f) "🌙 " else "☀ ") + "${w.age.name}  •  Year ${w.year}  •  ${w.monthName}  •  ${climate.season.displayName}  •  ${w.moonsLeft} moons left"
         val sel = selected
         val line2 = "Pop $popCache   Mobs $mobCache   " + (if (sel != null) "${sel.name}" else "Move mode") +
-            (if (paused) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx]}"
+            (if (paused || appPaused || panelOpen) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx]}"
         text.textSize = 12f * dp
         val tw = max(text.measureText(line1), text.measureText(line2)) + 20 * dp
         roundBox(canvas, width / 2f - tw / 2, barTop - 46 * dp, width / 2f + tw / 2, barTop - 6 * dp, 0xAA101418.toInt(), 0x55FFFFFF)
@@ -1963,7 +1963,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             text.textSize = 9f * dp
             text.color = 0xFF9BAF9F.toInt()
             canvas.drawText("SELECT A SYSTEM  •  DRAG TO BROWSE", p.centerX(), p.bottom - 5f * dp, text)
-            canvas.restoreToCount(canvas.saveCount)
             text.textAlign = Paint.Align.CENTER
             fill.style = Paint.Style.FILL
             stroke.style = Paint.Style.STROKE
