@@ -1666,6 +1666,105 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 fxs().add(Fx(Fx.BURST, x, y, 1.1f, r + 3f, 0xFFE9A7FF.toInt()).also { it.element = 6 })
                 log("The elements answered their sovereign")
             }
+
+            "starfall" -> {
+                repeat(5) {
+                    val sx = (x + rnd.nextFloat() * (r * 2 + 1) - r).coerceIn(1f, w - 2f)
+                    val sy = (y + rnd.nextFloat() * (r * 2 + 1) - r).coerceIn(1f, h - 2f)
+                    zones.add(Zone(Zone.METEOR, sx, sy, 1.1f + rnd.nextFloat(), 1.15f))
+                }
+                fxs().add(Fx(Fx.RING, x, y, 1.2f, r + 5f, 0xFFFFC878.toInt()))
+                log("A constellation answered the call of Starfall")
+                sound("boom")
+            }
+            "storm_crown" -> {
+                zones.add(Zone(Zone.RAIN, x, y, r + 5f, 28f))
+                repeat(3) {
+                    val sx = (x + rnd.nextFloat() * (r * 2 + 1) - r).coerceIn(1f, w - 2f)
+                    val sy = (y + rnd.nextFloat() * (r * 2 + 1) - r).coerceIn(1f, h - 2f)
+                    lightning(sx, sy)
+                }
+                fxs().add(Fx(Fx.RING, x, y, 1f, r + 4f, 0xFF9AD7FF.toInt()))
+                log("The Storm Crown gathered clouds and chained lightning")
+            }
+            "divine_aegis" -> {
+                forEachNear(x, y, r + 4f) {
+                    it.shield = max(it.shield, it.maxHp * 0.75f)
+                    it.burning = 0f; it.infected = -1f; it.frozen = 0f; it.mad = 0f
+                    it.hp = min(it.maxHp, it.hp + it.maxHp * 0.2f)
+                }
+                fxs().add(Fx(Fx.RING, x, y, 1.3f, r + 5f, 0xFFBDEBFF.toInt()))
+                log("A divine aegis guarded the living")
+                sound("bless")
+            }
+            "arcane_convergence" -> {
+                paint(x, y, r + 2) { i, t ->
+                    if (!Tile.isWater(t) && t != Tile.MOUNTAIN && t != Tile.LAVA) {
+                        setTile(i, if (rnd.nextFloat() < 0.48f) Tile.CRYSTAL else Tile.ENCHANTED)
+                        fire[i] = 0
+                    }
+                }
+                forEachNear(x, y, r + 4f) {
+                    if (it.talent > 0f || it.sp.kind == Kind.SAPIENT) {
+                        it.talent = (it.talent + 0.12f).coerceAtMost(1f)
+                        it.mana = min(it.maxMana, it.mana + it.maxMana * 0.65f)
+                        if (it.element < 0) it.element = rnd.nextInt(9)
+                    }
+                }
+                fxs().add(Fx(Fx.BURST, x, y, 1.2f, r + 4f, 0xFFB99BFF.toInt()).also { it.element = 7 })
+                log("Arcane currents converged into a crystal sanctum")
+            }
+            "soul_awakening" -> {
+                var awakened = 0
+                forEachNear(x, y, r + 4f) {
+                    if (it.sp.kind == Kind.SAPIENT) {
+                        val before = it.talent
+                        it.talent = (it.talent + 0.18f).coerceAtMost(1f)
+                        it.mana = min(it.maxMana, it.mana + 35f)
+                        if (it.element < 0) it.element = rnd.nextInt(9)
+                        if (before < 0.25f && it.talent >= 0.25f) awakened++
+                    }
+                }
+                fxs().add(Fx(Fx.RING, x, y, 1.25f, r + 5f, 0xFFFFA8D8.toInt()))
+                log("$awakened souls awakened to latent magic")
+            }
+            "great_migration" -> {
+                val herds = arrayOf("deer", "rabbit", "sheep", "goat", "buffalo", "monkey", "penguin")
+                val hunters = arrayOf("wolf", "fox", "hyena")
+                repeat(12) { spawnAt(herds[it % herds.size], x, y, r + 3) }
+                repeat(3) { spawnAt(hunters[it % hunters.size], x, y, r + 3) }
+                fxs().add(Fx(Fx.RING, x, y, 1.2f, r + 5f, 0xFFB7E58A.toInt()))
+                log("A great migration brought new life to the region")
+            }
+            "tectonic_rift" -> {
+                val span = (r + 5).coerceAtMost(28)
+                for (offset in -span..span) {
+                    val px = (x.toInt() + offset).coerceIn(1, w - 2)
+                    val py = (y.toInt() + offset / 3).coerceIn(1, h - 2)
+                    val index = py * w + px
+                    val old = tileAt(px, py)
+                    if (!Tile.isWater(old)) {
+                        setTile(index, if (abs(offset) % 5 == 0) Tile.LAVA else Tile.HILLS)
+                        fire[index] = 0
+                        removeBuildingChance(index, 0.9f)
+                    }
+                }
+                forEachNear(x, y, span.toFloat()) { damage(it, it.maxHp * 0.35f, null) }
+                fxs().add(Fx(Fx.QUAKE, x, y, 1.7f, span.toFloat()))
+                log("A tectonic rift split the earth")
+                sound("boom")
+            }
+            "age_of_miracles" -> {
+                skipToNextAge()
+                forEachNear(x, y, r + 5f) {
+                    it.hp = it.maxHp; it.hunger = 1f; it.burning = 0f
+                    it.infected = -1f; it.frozen = 0f; it.mad = 0f
+                    it.breedCd = 0f
+                }
+                fxs().add(Fx(Fx.RING, x, y, 1.5f, r + 6f, 0xFFFFE7A0.toInt()))
+                log("The world crossed into a new age of miracles")
+                sound("bless")
+            }
             "magnet" -> forEachNear(x, y, r + 5f) {
                 val dx = x - it.x; val dy = y - it.y
                 val d = sqrt(dx * dx + dy * dy)
