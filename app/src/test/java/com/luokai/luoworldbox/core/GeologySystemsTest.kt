@@ -88,4 +88,31 @@ class GeologySystemsTest {
         assertTrue(GeologySystems.volcanicPotential(convergent) in 0f..1f)
     }
 
+    @Test
+    fun convergentUpliftGraduallyBuildsHillsAndMountains() {
+        val strongUplift = TectonicSample(0, 1, PlateBoundary.CONVERGENT, 0.96f, 0.96f)
+        assertEquals(Tile.HILLS, GeologySystems.evolveTerrain(Tile.GRASS, strongUplift, 0f, 0f))
+        assertEquals(Tile.MOUNTAIN, GeologySystems.evolveTerrain(Tile.HILLS, strongUplift, 0f, 0f))
+        assertEquals(Tile.GRASS, GeologySystems.evolveTerrain(Tile.GRASS, strongUplift, 0f, 0.9f))
+    }
+
+    @Test
+    fun erosionWearsMountainsIntoHillsAndHillsIntoSoil() {
+        val quiet = TectonicSample(0, 1, PlateBoundary.NONE, 0f, 0f)
+        assertEquals(Tile.HILLS, GeologySystems.evolveTerrain(Tile.MOUNTAIN, quiet, 1f, 0f))
+        assertEquals(Tile.SOIL, GeologySystems.evolveTerrain(Tile.HILLS, quiet, 1f, 0f))
+        assertEquals(Tile.SAND, GeologySystems.evolveTerrain(Tile.SOIL, quiet, 1f, 0f))
+        assertEquals(Tile.MOUNTAIN, GeologySystems.evolveTerrain(Tile.MOUNTAIN, quiet, 0f, 0f))
+    }
+
+    @Test
+    fun nearbyWaterIncreasesSlopeErosionPressure() {
+        val dryMountain = GeologySystems.erosionPressure(Tile.MOUNTAIN, 0)
+        val coastalMountain = GeologySystems.erosionPressure(Tile.MOUNTAIN, 6)
+        val flatGrass = GeologySystems.erosionPressure(Tile.GRASS, 6)
+        assertTrue(coastalMountain > dryMountain)
+        assertTrue(dryMountain > flatGrass)
+        assertTrue(coastalMountain in 0f..1f)
+    }
+
 }
