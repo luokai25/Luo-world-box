@@ -9,6 +9,16 @@ enum class WorldSeason(val displayName: String, val growth: Float, val harvest: 
     WINTER("Winter", 0.68f, 0.72f)
 }
 
+enum class ClimatePhenomenon(val displayName: String) {
+    QUIET("Quiet skies"),
+    AURORA("Aurora"),
+    METEOR_SHOWER("Meteor shower"),
+    MONSOON("Monsoon front"),
+    HEATWAVE("Heatwave"),
+    FROST_BLOOM("Frost bloom"),
+    SPIRIT_TIDE("Spirit tide")
+}
+
 enum class WorldWeather(val displayName: String) {
     CLEAR("Clear skies"), RAIN("Rain"), STORM("Thunderstorm"),
     SNOW("Snowfall"), MIST("Spirit mist"), DROUGHT("Drought winds")
@@ -82,6 +92,33 @@ object WorldClimateSystems {
         }
     }
 
+    /**
+     * Regional phenomena are derived from the world seed, local climate and climate epoch.
+     * They therefore remain stable across save/load and do not need extra serialized state.
+     */
+    fun phenomenonAt(world: World, x: Int, y: Int): ClimatePhenomenon {
+        val cx = x.coerceIn(0, world.w - 1)
+        val cy = y.coerceIn(0, world.h - 1)
+        val sample = sampleAt(world, cx, cy)
+        val tile = world.tileAt(cx, cy)
+        val epoch = floor(world.time / WEATHER_PERIOD).toInt()
+        val roll = random01(world.seed xor -3335678366873096957L, cx / CHUNK, cy / CHUNK, epoch)
+        return when {
+            sample.season == WorldSeason.WINTER && sample.temperature < 0.4f && roll < 0.16f ->
+                ClimatePhenomenon.AURORA
+            roll < 0.012f -> ClimatePhenomenon.METEOR_SHOWER
+            (sample.weather == WorldWeather.RAIN || sample.weather == WorldWeather.STORM) &&
+                sample.moisture > 0.65f && roll < 0.42f -> ClimatePhenomenon.MONSOON
+            sample.weather == WorldWeather.DROUGHT && sample.temperature > 0.7f ->
+                ClimatePhenomenon.HEATWAVE
+            sample.season == WorldSeason.WINTER && sample.temperature < 0.28f &&
+                sample.moisture > 0.3f && roll < 0.45f -> ClimatePhenomenon.FROST_BLOOM
+            BiomeSystems.qiAffinity(tile) >= 0.55f && roll < 0.18f ->
+                ClimatePhenomenon.SPIRIT_TIDE
+            else -> ClimatePhenomenon.QUIET
+        }
+    }
+
     fun sampleAt(world: World, x: Int, y: Int): ClimateSample {
         val cx = x.coerceIn(0, world.w - 1)
         val cy = y.coerceIn(0, world.h - 1)
@@ -114,7 +151,14 @@ object WorldClimateSystems {
             WorldWeather.MIST -> 1.03f
             WorldWeather.CLEAR -> 1f
         }
-        return (seasonal * weather).coerceIn(0.5f, 1.35f)
+        val phenomenon = when (phenomenonAt(world, x, y)) {
+            ClimatePhenomenon.MONSOON -> 1.05f
+            ClimatePhenomenon.HEATWAVE -> 0.9f
+            ClimatePhenomenon.FROST_BLOOM -> 0.95f
+            ClimatePhenomenon.SPIRIT_TIDE -> 1.03f
+            else -> 1f
+        }
+        return (seasonal * weather * phenomenon).coerceIn(0.5f, 1.35f)
     }
 
     fun creatureHazard(world: World, tile: Int, speciesKey: String, x: Int, y: Int): Float {
@@ -148,6 +192,7 @@ object WorldClimateSystems {
         return buildString {
             appendLine("Local season: ${sample.season.displayName}")
             appendLine("Current weather: ${sample.weather.displayName}")
+            appendLine("Regional phenomenon: ${phenomenonAt(world, x, y).displayName}")
             appendLine("Temperature index: ${(sample.temperature * 100).toInt()}/100")
             appendLine("Moisture index: ${(sample.moisture * 100).toInt()}/100")
             appendLine()
