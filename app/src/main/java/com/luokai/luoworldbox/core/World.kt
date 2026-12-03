@@ -818,7 +818,17 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (sp.kind == Kind.SAPIENT) {
             val v = villageById(c.villageId) ?: return
             val settlementLimit = SettlementSystems.populationLimit(v.era, v.buildings.size)
-            if (v.pop >= min(v.capacity + 2, settlementLimit)) return
+            if (!SettlementSystems.canGrowVillage(v.pop, v.capacity, settlementLimit)) return
+            val kingdom = kingdomById(c.kingdomId)
+            if (kingdom != null) {
+                val ownVillages = villages.filter { it.kingdomId == kingdom.id }
+                val cityCount = ownVillages.count {
+                    SettlementSystems.isCity(SettlementSystems.tier(it.era, it.buildings.size))
+                }
+                val highestEra = ownVillages.maxOfOrNull { it.era } ?: v.era
+                val kingdomLimit = SettlementSystems.kingdomPopulationLimit(ownVillages.size, cityCount, highestEra)
+                if (!SettlementSystems.canGrowKingdom(kingdom.pop, kingdomLimit)) return
+            }
             if (c.homeIdx < 0 || bld.getOrNull(c.homeIdx) != v.id + 1) c.homeIdx = pickHome(v, c)
             if (!hasHouseholdRoom(v, c.homeIdx)) {
                 c.homeIdx = pickHome(v, c)
@@ -1003,30 +1013,25 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (v.expansionCd > 0f) { v.expansionCd = (v.expansionCd - dt).coerceAtLeast(0f); continue }
             if (v.pop < 8 || v.buildings.isEmpty()) continue
             val tier = SettlementSystems.tier(v.era, v.buildings.size)
-            val threshold = SettlementSystems.colonyThreshold(v.pop, v.capacity, tier.populationLimit)
-            if (v.pop < threshold) continue
+            if (!SettlementSystems.shouldFoundColony(v.pop, v.capacity, tier.populationLimit)) continue
             val residents = creatures.filter { it.alive && it.villageId == v.id && it.spId == v.speciesId }
-            val adults = residents.filter { it.isAdult }
-            if (adults.size < 6) { v.expansionCd = 12f; continue }
+            val adults = residents.count { it.isAdult }
+            if (adults < 6) { v.expansionCd = 12f; continue }
 
-            val grouped = adults.groupBy { MetaSystems.person(this, it.id)?.familyId ?: -it.id }
-            val chosenFamilies = LinkedHashSet<Int>()
-            var chosenAdults = 0
-            for ((familyId, members) in grouped.entries.sortedByDescending { it.value.size }) {
-                if (members.size > 12 || chosenAdults + members.size > 14) continue
-                chosenFamilies.add(familyId)
-                chosenAdults += members.size
-                if (chosenAdults >= 7) break
+            // Select complete family groups, including their children and elders.
+            // A colony is never populated by truncating a family list at an arbitrary index.
+            val familyGroups = residents.groupBy { MetaSystems.person(this, it.id)?.familyId ?: -it.id }
+            val familyAdultCounts = familyGroups.mapValues { (_, members) -> members.count { it.isAdult } }
+            val familyResidentCounts = familyGroups.mapValues { (_, members) -> members.size }
+            val chosenFamilies = SettlementSystems.selectMigrationFamilies(
+                familyAdultCounts, familyResidentCounts
+            )
+            if (chosenFamilies.isEmpty()) { v.expansionCd = 12f; continue }
+            val migrants = chosenFamilies.flatMap { familyGroups[it].orEmpty() }
+            if (migrants.count { it.isAdult } < 6 || migrants.size > 24) {
+                v.expansionCd = 12f
+                continue
             }
-            if (chosenAdults < 6) {
-                chosenFamilies.clear()
-                for (adult in adults.take(8)) chosenFamilies.add(MetaSystems.person(this, adult.id)?.familyId ?: -adult.id)
-            }
-            val migrants = residents.filter { resident ->
-                val familyId = MetaSystems.person(this, resident.id)?.familyId ?: -resident.id
-                familyId in chosenFamilies
-            }.take(18)
-            if (migrants.count { it.isAdult } < 6) { v.expansionCd = 12f; continue }
 
             val site = findColonySite(v)
             if (site < 0) { v.expansionCd = 18f; continue }
@@ -1038,7 +1043,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val kingdomVillages = if (kingdom == null) 0 else villages.count { it.kingdomId == kingdom!!.id }
             val kingdomEra = if (kingdom == null) v.era else villages.filter { it.kingdomId == kingdom!!.id }.maxOfOrNull { it.era } ?: v.era
             val cities = if (kingdom == null) 0 else villages.count {
-                it.kingdomId == kingdom!!.id && SettlementSystems.tier(it.era, it.buildings.size).populationLimit >= 600
+                it.kingdomId == kingdom!!.id && SettlementSystems.isCity(SettlementSystems.tier(it.era, it.buildings.size))
             }
             val kingdomLimit = SettlementSystems.kingdomPopulationLimit(kingdomVillages, cities, kingdomEra)
             if (kingdom == null || kingdomPopulation >= kingdomLimit) {
@@ -1058,6 +1063,21 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             civInit(colony)
             for (tech in Content.TECHS) if (v.knows(tech.id)) colony.setTech(tech.index)
             civRecompute(colony)
+            // Founding parties receive enough starter homes for the complete migrating families.
+            val starter = Content.buildingById["lean_to"]
+            if (starter != null) {
+                val homesNeeded = ceil(migrants.size.toFloat() / starter.cap.coerceAtLeast(1)).toInt()
+                    .coerceAtLeast(3).coerceAtMost(8)
+                repeat(homesNeeded) {
+                    val anchor = civFindSpot(colony, starter)
+                    if (anchor >= 0) civPlaceNow(colony, starter, anchor)
+                }
+            }
+            if (colony.capacity < migrants.size) {
+                for (building in ArrayList(colony.buildings)) civDemolish(colony, building)
+                v.expansionCd = 18f
+                continue
+            }
             villages.add(colony)
             for (migrant in migrants) {
                 migrant.villageId = colony.id
@@ -1071,12 +1091,6 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 migrant.inside = false
                 migrant.sleeping = false
             }
-            Content.buildingById["lean_to"]?.let { starter ->
-                repeat(3) {
-                    val anchor = civFindSpot(colony, starter)
-                    if (anchor >= 0) civPlaceNow(colony, starter, anchor)
-                }
-            }
             colony.pop = migrants.size
             colony.expansionCd = 50f
             v.pop = (v.pop - migrants.size).coerceAtLeast(0)
@@ -1089,22 +1103,55 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private fun findColonySite(origin: Village): Int {
         var best = -1
         var bestScore = -Float.MAX_VALUE
-        repeat(180) {
+        repeat(240) {
             val angle = rnd.nextFloat() * 6.2831855f
-            val distance = 22f + rnd.nextFloat() * 24f
+            val distance = 22f + rnd.nextFloat() * 30f
             val x = (origin.cx + cos(angle) * distance).toInt()
             val y = (origin.cy + sin(angle) * distance).toInt()
             if (!inBounds(x, y)) return@repeat
             val index = y * w + x
             val terrain = tiles[index].toInt()
             if (terrain != Tile.GRASS && terrain != Tile.SOIL && terrain != Tile.SAND && terrain != Tile.FOREST) return@repeat
-            if (bld[index] != 0 || fire[index].toInt() != 0) return@repeat
+
+            // Keep the founding center clear and leave room for a cluster of starter homes.
+            for (oy in -2..2) for (ox in -2..2) {
+                val sx = x + ox; val sy = y + oy
+                if (!inBounds(sx, sy)) return@repeat
+                val si = sy * w + sx
+                if (bld[si] != 0 || fire[si].toInt() != 0 || Tile.isWater(tiles[si].toInt()) ||
+                    tiles[si].toInt() == Tile.LAVA) return@repeat
+            }
+
             for (other in villages) {
                 val dx = other.cx - (x + 0.5f)
                 val dy = other.cy - (y + 0.5f)
-                if (dx * dx + dy * dy < 20f * 20f) return@repeat
+                val minimumSpacing = max(22f, other.radius + 10f)
+                if (dx * dx + dy * dy < minimumSpacing * minimumSpacing) return@repeat
             }
-            val score = (if (terrain == Tile.GRASS || terrain == Tile.SOIL) 3f else 1f) + rnd.nextFloat()
+
+            // Score the surrounding catchment: fertile ground, woodland, water access,
+            // and nearby stone make a stronger starting location than a random empty tile.
+            var fertile = 0
+            var woodland = 0
+            var water = 0
+            var stone = 0
+            var hazards = 0
+            for (oy in -5..5 step 2) for (ox in -5..5 step 2) {
+                val sx = x + ox; val sy = y + oy
+                if (!inBounds(sx, sy)) { hazards++; continue }
+                val t = tiles[sy * w + sx].toInt()
+                when {
+                    t == Tile.GRASS || t == Tile.SOIL -> fertile++
+                    t == Tile.FOREST -> woodland++
+                    Tile.isWater(t) -> water++
+                    t == Tile.HILLS || t == Tile.MOUNTAIN -> stone++
+                    t == Tile.LAVA || t == Tile.DEEP || t == Tile.CRYSTAL -> hazards++
+                }
+                if (fire[sy * w + sx].toInt() != 0) hazards++
+            }
+            val terrainBonus = if (terrain == Tile.GRASS || terrain == Tile.SOIL) 2f else 0.8f
+            val score = terrainBonus + fertile * 0.42f + woodland * 0.24f +
+                water * 0.30f + stone * 0.16f - hazards * 1.4f + rnd.nextFloat() * 0.35f
             if (score > bestScore) { bestScore = score; best = index }
         }
         return best
