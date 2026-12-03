@@ -367,7 +367,7 @@ class MainActivity : Activity(), GameView.Host {
             showAtlasText(
                 "FOUR-DIMENSIONAL UNIVERSE",
                 "Live spatial axis W • projected tesseracts • player construction",
-                it + "\n\nLIVE CONTROLS\n• 4D VIEW toggles the dimensional projection.\n• W− / W+ moves your observer along the fourth spatial axis.\n• CREATE, then tap the world to place a new 4D structure. Each creation cycles through a handcrafted form.\n• MOVE, then tap a destination to reposition the selected structure.\n• Tap a tesseract to inspect it. Pinch to zoom and drag to travel across X/Y."
+                it + "\n\nLIVE CONTROLS\n• 4D VIEW toggles the dimensional projection.\n• Z− / Z+ moves through the vertical spatial slice.\n• W− / W+ moves your observer along the fourth spatial axis.\n• CREATE, then tap the world to place a 4D structure; each creation cycles through a distinct form.\n• MOVE, then tap a destination to reposition the selected structure.\n• DELETE removes the selected structure. Tap a tesseract to inspect it. Pinch to zoom and drag to travel across X/Y."
             )
         }
     }

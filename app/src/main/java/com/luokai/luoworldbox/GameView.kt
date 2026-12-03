@@ -454,7 +454,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 when (mode) {
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
-                    MODE_DIMENSION_UI -> if (tap) handleDimensionalAction(w, dimensionalUiAction)
+                    MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
                     MODE_DIMENSION_MOVE -> if (tap) moveSelectedDimensionalObjectTo(ev.x, ev.y)
                     MODE_NONE -> if (tap) {
