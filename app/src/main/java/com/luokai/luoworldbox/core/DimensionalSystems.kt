@@ -326,9 +326,6 @@ object DimensionalSystems {
                             observerZ = raw.observerZ
                             nextId = raw.nextId
                             nextForm = raw.nextForm
-                            cameraXW = raw.cameraXW
-                            cameraYW = raw.cameraYW
-                            cameraZW = raw.cameraZW
                             structures.addAll(raw.structures)
                         }
                         loadedCells = raw.cells
