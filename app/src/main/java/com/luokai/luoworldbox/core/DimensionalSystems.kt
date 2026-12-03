@@ -7,6 +7,7 @@ import java.io.Serializable
 import java.util.WeakHashMap
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.roundToInt
 
 /** A persistent four-spatial-dimensional construction anchored to the existing world. */
 data class DimensionalStructure(

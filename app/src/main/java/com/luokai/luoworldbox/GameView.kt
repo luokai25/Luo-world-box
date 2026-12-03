@@ -1532,7 +1532,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         when (action) {
             "toggle" -> {
                 dimensionalView = !dimensionalView
-                if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false }
+                if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false }
             }
             "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false }
             "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false; dimensionalBlock = false; dimensionalErase = false }
