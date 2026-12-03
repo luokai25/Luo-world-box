@@ -28,24 +28,7 @@ fun World.ensureQi() {
         val x = min(w - 1, cx * QCELL + QCELL / 2)
         val y = min(h - 1, cy * QCELL + QCELL / 2)
         val i = y * w + x
-        val t = tiles[i].toInt()
-        var base = when (t) {
-            Tile.MOUNTAIN -> 3.2f; Tile.HILLS -> 2.2f; Tile.FOREST -> 1.6f; Tile.SNOW -> 1.3f; Tile.SPIRIT -> 6f
-            Tile.CRYSTAL -> 9f; Tile.LAVA -> 2f; Tile.GRASS -> 0.9f; Tile.SOIL -> 0.7f; Tile.SAND -> 0.5f
-            Tile.FIELD -> 0.8f; Tile.WASTE -> 0.3f; Tile.SHALLOW -> 0.4f
-            Tile.SAVANNA -> 0.8f; Tile.JUNGLE -> 1.2f; Tile.SWAMP -> 0.8f; Tile.PERMAFROST -> 1.3f
-            Tile.MAPLE -> 1.4f; Tile.MUSHROOM -> 1.8f; Tile.ENCHANTED -> 3.2f
-            Tile.ARCANE_DESERT -> 2.4f; Tile.WASTELAND -> 0.3f; Tile.INFERNAL -> 2.6f; Tile.CORRUPTED -> 2.2f
-            Tile.CELESTIAL -> 4.8f; Tile.BIRCH -> 1.5f; Tile.FLOWER -> 1.2f; Tile.CLOVER -> 1.1f
-            Tile.GARLIC -> 1.0f; Tile.LEMON -> 0.9f; Tile.CANDY -> 1.0f; Tile.ROCKLANDS -> 2.5f
-            Tile.PARADOX -> 3.6f; Tile.SINGULARITY -> 5.5f
-            else -> 0.3f
-        }
-        // A biome's qi affinity is a real resource modifier, not only an Atlas statistic.
-        base += BiomeSystems.qiAffinity(t) * 1.5f
-        base *= 0.6f + TileRender.hash(cx * 7, cy * 13) / 255f * 0.8f
-        val sid = skyId
-        if (sid != null && sid[i].toInt() != 0) base *= 4f
+        val base = qiBaseAt(tiles[i].toInt(), cx, cy, i)
         qiMax[cy * qiW + cx] = base
         qi[cy * qiW + cx] = base * 0.8f
     }
@@ -63,6 +46,41 @@ fun World.ensureQi() {
             qiMax[y * qiW + x] += add; qi[y * qiW + x] += add
         }
     }
+}
+
+
+private fun World.qiBaseAt(tile: Int, cx: Int, cy: Int, index: Int): Float {
+    var base = when (tile) {
+        Tile.MOUNTAIN -> 3.2f; Tile.HILLS -> 2.2f; Tile.FOREST -> 1.6f; Tile.SNOW -> 1.3f; Tile.SPIRIT -> 6f
+        Tile.CRYSTAL -> 9f; Tile.LAVA -> 2f; Tile.GRASS -> 0.9f; Tile.SOIL -> 0.7f; Tile.SAND -> 0.5f
+        Tile.FIELD -> 0.8f; Tile.WASTE -> 0.3f; Tile.SHALLOW -> 0.4f
+        Tile.SAVANNA -> 0.8f; Tile.JUNGLE -> 1.2f; Tile.SWAMP -> 0.8f; Tile.PERMAFROST -> 1.3f
+        Tile.MAPLE -> 1.4f; Tile.MUSHROOM -> 1.8f; Tile.ENCHANTED -> 3.2f
+        Tile.ARCANE_DESERT -> 2.4f; Tile.WASTELAND -> 0.3f; Tile.INFERNAL -> 2.6f; Tile.CORRUPTED -> 2.2f
+        Tile.CELESTIAL -> 4.8f; Tile.BIRCH -> 1.5f; Tile.FLOWER -> 1.2f; Tile.CLOVER -> 1.1f
+        Tile.GARLIC -> 1.0f; Tile.LEMON -> 0.9f; Tile.CANDY -> 1.0f; Tile.ROCKLANDS -> 2.5f
+        Tile.PARADOX -> 3.6f; Tile.SINGULARITY -> 5.5f
+        else -> 0.3f
+    }
+    base += BiomeSystems.qiAffinity(tile) * 1.5f
+    base *= 0.6f + TileRender.hash(cx * 7, cy * 13) / 255f * 0.8f
+    val sky = skyId
+    if (sky != null && sky[index].toInt() != 0) base *= 4f
+    return base
+}
+
+/** Recompute a qi cell after a god or player changes its biome; preserve its current charge ratio. */
+fun World.refreshQiAt(x: Int, y: Int) {
+    if (qi.isEmpty()) return
+    val cx = (x / QCELL).coerceIn(0, qiW - 1)
+    val cy = (y / QCELL).coerceIn(0, qi.size / qiW - 1)
+    val index = cy * qiW + cx
+    val oldMax = qiMax[index].coerceAtLeast(0.001f)
+    val charge = (qi[index] / oldMax).coerceIn(0f, 1f)
+    val tile = tileAt(x.coerceIn(0, w - 1), y.coerceIn(0, h - 1))
+    val nextMax = qiBaseAt(tile, cx, cy, (min(h - 1, cy * QCELL + QCELL / 2)) * w + min(w - 1, cx * QCELL + QCELL / 2))
+    qiMax[index] = nextMax
+    qi[index] = nextMax * charge
 }
 
 fun World.qiAt(x: Float, y: Float): Float {
