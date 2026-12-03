@@ -76,6 +76,16 @@ object GeologySystems {
         return ((sample.stress - 0.68f) / 0.32f).coerceIn(0f, 1f)
     }
 
+    /** Magma pathways favor convergent subduction belts, with weaker rifting volcanism. */
+    fun volcanicPotential(sample: TectonicSample): Float {
+        val boundaryFactor = when (sample.boundary) {
+            PlateBoundary.CONVERGENT -> 1f
+            PlateBoundary.DIVERGENT -> 0.42f
+            PlateBoundary.TRANSFORM, PlateBoundary.NONE -> 0f
+        }
+        return (sample.stress * boundaryFactor).coerceIn(0f, 1f)
+    }
+
     /** Tectonic faults concentrate ore; convergent belts are strongest mineral provinces. */
     fun mineralRichnessMultiplier(sample: TectonicSample): Float {
         val boundaryBonus = when (sample.boundary) {
