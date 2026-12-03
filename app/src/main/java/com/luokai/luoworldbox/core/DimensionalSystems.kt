@@ -1,6 +1,8 @@
 package com.luokai.luoworldbox.core
 
 import java.io.File
+import java.io.InputStream
+import java.io.ObjectStreamClass
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.io.Serializable
@@ -19,22 +21,67 @@ data class DimensionalCell(
     val x: Int, val y: Int, val z: Int, val w: Int, val material: String
 ) : Serializable
 
-/** Stored beside legacy world saves, preserving compatibility with old World serialization. */
+/** Kept byte-for-byte schema-compatible with the first released 4D save class. */
 class DimensionalState : Serializable {
     var observerW: Float = 0f
     var observerZ: Float = 0f
     var nextId: Int = 1
     var nextForm: Int = 0
     val structures = ArrayList<DimensionalStructure>()
+
+    companion object { private const val serialVersionUID: Long = 1612876068032573844L }
 }
 
-/** New envelope keeps the original DimensionalState binary schema intact for existing saves. */
+/** Compatibility reader for the short-lived intermediate 4D save schema. */
+class DimensionalStateIntermediateCompat : Serializable {
+    var version: Int = 1
+    var observerW: Float = 0f
+    var observerZ: Float = 0f
+    var nextId: Int = 1
+    var nextForm: Int = 0
+    var nextMaterial: Int = 0
+    val structures = ArrayList<DimensionalStructure>()
+    val cells = ArrayList<DimensionalCell>()
+
+    companion object { private const val serialVersionUID: Long = 4232281567495990791L }
+}
+
+/** Compatibility reader for the first released 4D save schema. */
+class DimensionalStateLegacyCompat : Serializable {
+    var observerW: Float = 0f
+    var observerZ: Float = 0f
+    var nextId: Int = 1
+    var nextForm: Int = 0
+    val structures = ArrayList<DimensionalStructure>()
+
+    companion object { private const val serialVersionUID: Long = 1612876068032573844L }
+}
+
+/** New saves are versioned data envelopes and never serialize DimensionalState as a nested object. */
 class DimensionalSaveEnvelope(
     var version: Int = 1,
-    val state: DimensionalState = DimensionalState(),
+    var observerW: Float = 0f,
+    var observerZ: Float = 0f,
+    var nextId: Int = 1,
+    var nextForm: Int = 0,
+    val structures: ArrayList<DimensionalStructure> = ArrayList(),
     val cells: ArrayList<DimensionalCell> = ArrayList(),
     var nextMaterial: Int = 0
-) : Serializable
+) : Serializable {
+    companion object { private const val serialVersionUID: Long = 1L }
+}
+
+private class DimensionalObjectInputStream(input: InputStream) : ObjectInputStream(input) {
+    override fun readClassDescriptor(): ObjectStreamClass {
+        val descriptor = super.readClassDescriptor()
+        if (descriptor.name != "com.luokai.luoworldbox.core.DimensionalState") return descriptor
+        return when (descriptor.serialVersionUID) {
+            1612876068032573844L -> ObjectStreamClass.lookup(DimensionalStateLegacyCompat::class.java)
+            4232281567495990791L -> ObjectStreamClass.lookup(DimensionalStateIntermediateCompat::class.java)
+            else -> descriptor
+        }
+    }
+}
 
 object DimensionalSystems {
     private val states = WeakHashMap<World, DimensionalState>()
@@ -52,7 +99,6 @@ object DimensionalSystems {
     @Synchronized fun snapshotCells(world: World): List<DimensionalCell> = cells(world).toList()
     fun forms(): List<String> = forms.toList()
     fun materials(): List<String> = materials.toList()
-    @Synchronized fun snapshotCells(world: World): List<DimensionalCell> = state(world).cells.toList()
 
     @Synchronized fun placeCell(world: World, x: Float, y: Float, z: Float, w: Float): DimensionalCell? {
         val s = state(world)
@@ -209,8 +255,10 @@ object DimensionalSystems {
         val backup = File(dir, "$slot.dim4.bak")
         val temp = File(dir, "$slot.dim4.tmp")
         try {
+            val current = state(world)
             val envelope = DimensionalSaveEnvelope(
-                1, state(world), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0
+                1, current.observerW, current.observerZ, current.nextId, current.nextForm,
+                ArrayList(current.structures), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0
             )
             ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(envelope) }
             if (target.exists()) {
@@ -232,26 +280,60 @@ object DimensionalSystems {
         for (source in candidates) {
             if (!source.exists()) continue
             try {
-                val raw = ObjectInputStream(source.inputStream().buffered()).use { it.readObject() }
-                val envelope = when (raw) {
-                    is DimensionalSaveEnvelope -> if (raw.version == 1) raw else continue
-                    // First 4D release wrote DimensionalState directly; keep loading that exact schema.
-                    is DimensionalState -> DimensionalSaveEnvelope(1, raw, ArrayList(), 0)
+                val raw = DimensionalObjectInputStream(source.inputStream().buffered()).use { it.readObject() }
+                val loaded: DimensionalState
+                val loadedCells: ArrayList<DimensionalCell>
+                val nextMaterial: Int
+                when (raw) {
+                    is DimensionalSaveEnvelope -> {
+                        if (raw.version != 1) continue
+                        loaded = DimensionalState().apply {
+                            observerW = raw.observerW
+                            observerZ = raw.observerZ
+                            nextId = raw.nextId
+                            nextForm = raw.nextForm
+                            structures.addAll(raw.structures)
+                        }
+                        loadedCells = raw.cells
+                        nextMaterial = raw.nextMaterial
+                    }
+                    is DimensionalStateLegacyCompat -> {
+                        loaded = DimensionalState().apply {
+                            observerW = raw.observerW
+                            observerZ = raw.observerZ
+                            nextId = raw.nextId
+                            nextForm = raw.nextForm
+                            structures.addAll(raw.structures)
+                        }
+                        loadedCells = ArrayList()
+                        nextMaterial = 0
+                    }
+                    is DimensionalStateIntermediateCompat -> {
+                        if (raw.version !in 0..1) continue
+                        loaded = DimensionalState().apply {
+                            observerW = raw.observerW
+                            observerZ = raw.observerZ
+                            nextId = raw.nextId
+                            nextForm = raw.nextForm
+                            structures.addAll(raw.structures)
+                        }
+                        loadedCells = raw.cells
+                        nextMaterial = raw.nextMaterial
+                    }
                     else -> continue
                 }
-                val loaded = envelope.state
                 if (!loaded.observerZ.isFinite() || !loaded.observerW.isFinite()) continue
                 loaded.structures.removeAll { item ->
                     !item.x.isFinite() || !item.y.isFinite() || !item.z.isFinite() || !item.w.isFinite() ||
                         !item.scale.isFinite() || item.scale <= 0f || item.name.isBlank() || item.form !in forms
                 }
                 if (loaded.structures.size > 2000) loaded.structures.subList(2000, loaded.structures.size).clear()
-                envelope.cells.removeAll { it.x !in 0 until world.w || it.y !in 0 until world.h || it.material !in materials }
-                if (envelope.cells.size > 10000) envelope.cells.subList(10000, envelope.cells.size).clear()
+                loadedCells.removeAll { it.x !in 0 until world.w || it.y !in 0 until world.h || it.material !in materials }
+                if (loadedCells.size > 10000) loadedCells.subList(10000, loadedCells.size).clear()
                 loaded.nextId = maxOf(1, loaded.nextId, (loaded.structures.maxOfOrNull { it.id } ?: 0) + 1)
                 states[world] = loaded
-                cellsByWorld[world] = envelope.cells
-                nextMaterialByWorld[world] = Math.floorMod(envelope.nextMaterial, materials.size)
+                cellsByWorld[world] = loadedCells
+                nextMaterialByWorld[world] = Math.floorMod(nextMaterial, materials.size)
                 return
             } catch (_: Exception) { /* Try the last known-good backup. */ }
         }
