@@ -477,6 +477,63 @@ object CreatureGen {
         for (i in 0..4) p.set(5 + i * 3, 10, 0xA5B76A)
     }
 
+
+    private fun tumor(p: Px, f: Int, v: Int) {
+        val pulse = if (f == 1 || f == 3) 1f else 0f
+        p.ellipse(12f, 15f, 8f + pulse, 7f, 0xA52B55)
+        p.ellipse(7f, 9f, 3.2f, 3.5f, 0xC84B72); p.ellipse(17f, 8f, 3.5f, 3f, 0x8D2049)
+        p.ellipse(12f, 14f, 4f, 4f, 0xD96A8A)
+        p.line(5f, 16f, 1f, 12f, 0x7A234A, 2); p.line(18f, 16f, 23f, 12f, 0x7A234A, 2)
+        p.set(10, 12, 0xF8D6E0); p.set(14, 12, 0xF8D6E0)
+        p.set(10, 13, 0x28101A); p.set(14, 13, 0x28101A)
+        p.set(12, 17, 0xF0A0B8); p.set(12, 18, 0xF0A0B8)
+    }
+
+    private fun biomass(p: Px, f: Int, v: Int) {
+        val sway = swing(f, 0f)
+        p.line(8f, 15f, 6f + sway, 22f, 0x3B5B30, 3); p.line(16f, 15f, 17f - sway, 22f, 0x3B5B30, 3)
+        p.ellipse(12f, 14f, 7f, 5.5f, 0x557A3A)
+        p.ellipse(12f, 7f, 5f, 5f, 0x6F984A)
+        p.ellipse(9f, 6f, 1.6f, 1.6f, 0x9DC66A); p.ellipse(16f, 8f, 1.8f, 1.8f, 0x9DC66A)
+        p.set(10, 7, 0xF4E8A0); p.set(15, 7, 0xF4E8A0)
+        p.set(10, 8, OUT); p.set(15, 8, OUT)
+        p.line(8f, 11f, 4f, 15f, 0x557A3A, 3); p.line(16f, 11f, 20f, 15f, 0x557A3A, 3)
+        for (i in 0..3) p.set(7 + i * 3, 12 + (i % 2), 0xB1C96A)
+    }
+
+    private fun pumpkin(p: Px, f: Int, v: Int) {
+        val bob = if (f == 1 || f == 3) 1 else 0
+        p.ellipse(12f, 14f - bob, 8f, 7f, 0xE87828)
+        p.ellipse(8f, 14f - bob, 3.4f, 6.3f, 0xF28E35)
+        p.ellipse(16f, 14f - bob, 3.4f, 6.3f, 0xC95C20)
+        p.line(12f, 7f - bob, 12f, 2f - bob, 0x527A35, 2); p.ellipse(14f, 3f - bob, 2.2f, 1.2f, 0x78A848)
+        p.set(8, 12 - bob, 0x20140E); p.set(16, 12 - bob, 0x20140E)
+        p.line(8f, 17f - bob, 12f, 19f - bob, 0x20140E, 2); p.line(12f, 19f - bob, 16f, 17f - bob, 0x20140E, 2)
+        p.set(12, 15 - bob, 0xFFF0B0)
+    }
+
+    private fun cyborg(p: Px, f: Int, v: Int) {
+        val sw = swing(f, 0f)
+        p.line(8f, 15f, 7f + sw, 22f, 0x46586A, 3); p.line(16f, 15f, 17f - sw, 22f, 0x46586A, 3)
+        p.rect(6, 10, 12, 8, 0x667A91); p.rect(8, 12, 8, 4, 0x9AAFC0)
+        p.rect(8, 3, 8, 7, 0x8296A8); p.rect(7, 5, 10, 3, 0x3A4C5D)
+        p.rect(8, 6, 8, 2, 0x4BE6F2); p.set(10, 6, 0xFFFFFF); p.set(14, 6, 0xFFFFFF)
+        p.line(6f, 12f, 2f, 17f, 0x667A91, 3); p.line(18f, 12f, 22f, 17f, 0x667A91, 3)
+        p.rect(9, 18, 6, 2, 0xD6E0E8); p.set(12, 14, 0xF0C75A)
+    }
+
+    private fun wisp(p: Px, f: Int, v: Int) {
+        val drift = swing(f, 0f)
+        p.ellipse(12f, 10f, 6f, 6f, 0x9BE8D5)
+        p.ellipse(12f, 11f, 3.8f, 4f, 0xE8FFF8)
+        p.line(8f, 15f, 5f, 22f + drift, 0x66CFC0, 2)
+        p.line(12f, 16f, 12f, 23f - drift, 0xB8FFF0, 2)
+        p.line(16f, 15f, 19f, 22f + drift, 0x66CFC0, 2)
+        p.set(10, 9, 0x315C66); p.set(14, 9, 0x315C66)
+        p.set(12, 12, 0xFFFFFF); p.set(6, 6, 0xDFFFF8); p.set(18, 5, 0xDFFFF8)
+    }
+
+
     private fun dragon(p: Px, f: Int, v: Int) {
         val flap = swing(f, 0f)
         val skin = 0xC0392B
@@ -539,6 +596,11 @@ object CreatureGen {
             "fairy" -> fairy(p, f, variant)
             "scorpion" -> scorpion(p, f, variant)
             "crocodile" -> crocodile(p, f, variant)
+            "tumor" -> tumor(p, f, variant)
+            "biomass" -> biomass(p, f, variant)
+            "pumpkin" -> pumpkin(p, f, variant)
+            "cyborg" -> cyborg(p, f, variant)
+            "wisp" -> wisp(p, f, variant)
             "dragon" -> dragon(p, f, variant)
             else -> p.ellipse(12f, 13f, 6f, 6f, sp.color and 0xFFFFFF)
         }
