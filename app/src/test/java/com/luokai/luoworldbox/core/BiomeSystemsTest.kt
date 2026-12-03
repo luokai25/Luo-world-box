@@ -1,0 +1,55 @@
+package com.luokai.luoworldbox.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BiomeSystemsTest {
+    @Test
+    fun allFantasyBiomesHaveSafeTileColorsAndBoundedEcology() {
+        assertEquals(Tile.COLORS.size, Tile.CELESTIAL + 1)
+        for (biome in BiomeSystems.ALL) {
+            assertTrue("invalid tile for ${biome.name}", biome.tile in Tile.COLORS.indices)
+            assertTrue(biome.fertility in 0f..1.5f)
+            assertTrue(biome.movement in 0f..1.2f)
+            assertTrue(biome.qi in 0f..1f)
+            assertTrue(biome.hazard in 0f..0.1f)
+        }
+        assertEquals(Tile.JUNGLE, BiomeSystems.classify(0.6f, 0.9f, 0.5f, 0.8f))
+        assertEquals(Tile.SWAMP, BiomeSystems.classify(0.6f, 0.9f, 0.5f, 0.2f))
+        assertEquals(Tile.PERMAFROST, BiomeSystems.classify(0.05f, 0.5f, 0.5f, 0.5f))
+        assertEquals(Tile.ARCANE_DESERT, BiomeSystems.classify(0.9f, 0.1f, 0.5f, 0.5f))
+        assertEquals(Tile.SAVANNA, BiomeSystems.classify(0.75f, 0.3f, 0.5f, 0.5f))
+        assertEquals(Tile.MUSHROOM, BiomeSystems.classify(0.6f, 0.7f, 0.5f, 0.2f))
+        assertEquals(Tile.ENCHANTED, BiomeSystems.classify(0.6f, 0.7f, 0.5f, 0.8f))
+        assertEquals(Tile.MAPLE, BiomeSystems.classify(0.45f, 0.6f, 0.5f, 0.5f))
+        assertEquals(Tile.CELESTIAL, BiomeSystems.classify(0.5f, 0.5f, 0.005f, 0.5f))
+        assertEquals(Tile.INFERNAL, BiomeSystems.classify(0.7f, 0.2f, 0.02f, 0.5f))
+        assertEquals(Tile.CORRUPTED, BiomeSystems.classify(0.5f, 0.2f, 0.04f, 0.5f))
+        assertEquals(Tile.CRYSTAL, BiomeSystems.classify(0.6f, 0.5f, 0.07f, 0.5f))
+        assertEquals(Tile.WASTELAND, BiomeSystems.classify(0.74f, 0.3f, 0.95f, 0.5f))
+    }
+
+    @Test
+    fun biomeEcologyChangesMovementFertilityAndQiAffinity() {
+        assertTrue(BiomeSystems.isFertile(Tile.JUNGLE))
+        assertTrue(BiomeSystems.isFertile(Tile.MAPLE))
+        assertTrue(!BiomeSystems.isFertile(Tile.WASTELAND))
+        assertTrue(BiomeSystems.movementMultiplier(Tile.SWAMP) < BiomeSystems.movementMultiplier(Tile.GRASS))
+        assertTrue(BiomeSystems.qiAffinity(Tile.CELESTIAL) > BiomeSystems.qiAffinity(Tile.GRASS))
+        assertTrue(BiomeSystems.environmentalHazard(Tile.INFERNAL) > BiomeSystems.environmentalHazard(Tile.PERMAFROST))
+        assertNotEquals(-1, BiomeSystems.treeKind(Tile.JUNGLE))
+    }
+
+    @Test
+    fun worldGenerationIsSeededAndProducesMoreThanBaseTerrain() {
+        val cfg = WorldConfig(sizeIndex = 0, populate = false)
+        val a = WorldGen.generate(cfg.copyConfig(), 9137L)
+        val b = WorldGen.generate(cfg.copyConfig(), 9137L)
+        val c = WorldGen.generate(cfg.copyConfig(), 9138L)
+        assertTrue(a.tiles.contentEquals(b.tiles))
+        assertTrue(!a.tiles.contentEquals(c.tiles))
+        assertTrue(a.tiles.any { it.toInt() >= Tile.SAVANNA })
+    }
+}
