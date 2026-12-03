@@ -37,6 +37,11 @@ object Tile {
     const val ROCKLANDS = 32
     const val PARADOX = 33
     const val SINGULARITY = 34
+    const val TUMOR = 35
+    const val BIOMASS = 36
+    const val PUMPKIN = 37
+    const val CYBER = 38
+    const val SPIRIT_GROVE = 39
 
     private fun c(rgb: Int): Int = rgb or (0xFF shl 24)
 
@@ -75,7 +80,12 @@ object Tile {
         c(0xF28CA8), // candy biome
         c(0x77736D), // ancient rocklands
         c(0x8D78C7), // paradox biome
-        c(0x3B274F)  // singularity swamp
+        c(0x3B274F), // singularity swamp
+        c(0xA52B55), // tumor spawner
+        c(0x557A3A), // biomass spawner
+        c(0xE87828), // pumpkin spawner
+        c(0x667A91), // cyber spawner
+        c(0x9BE8D5)  // spirit grove
     )
 
     fun isWater(t: Int) = t == DEEP || t == SHALLOW
