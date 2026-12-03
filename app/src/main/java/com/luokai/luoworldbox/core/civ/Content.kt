@@ -30,14 +30,14 @@ class BType(
 ) {
     var index = 0
     val housing: Boolean get() = cap > 0
-    /** effect vector, order: s f w o d p t q m h c (science food wood ore defense faith trade qi mana happiness crafting) */
-    val fxv: FloatArray = FloatArray(11).also { v ->
+    /** effect vector, order: s f w o d p t q m h c i (science food wood ore defense faith trade qi mana happiness crafting insight) */
+    val fxv: FloatArray = FloatArray(12).also { v ->
         for (part in fx.split(',')) if (part.isNotEmpty()) {
-            val i = "sfwodptqmhc".indexOf(part[0])
+            val i = "sfwodptqmhci".indexOf(part[0])
             if (i >= 0) v[i] = part.substring(1).toFloatOrNull() ?: 0f
         }
     }
-    fun effect(key: Char): Float { val i = "sfwodptqmhc".indexOf(key); return if (i >= 0) fxv[i] else 0f }
+    fun effect(key: Char): Float { val i = "sfwodptqmhci".indexOf(key); return if (i >= 0) fxv[i] else 0f }
 }
 
 class Spell(val id: String, val name: String, val element: Int, val kind: String, val mana: Float, val power: Float, val tech: String) {
@@ -231,6 +231,14 @@ elemental_resonance|Elemental Resonance|8|elemental_mastery,formation_geometry
 living_architecture|Living Architecture|10|biotechnology,architecture
 dimensional_weaving|Dimensional Weaving|10|portal_theory,star_magic
 cosmic_dao|Cosmic Dao|11|immortal_ascension,interstellar_travel
+natural_history|Natural History|5|ecology,animal_breeding
+field_botany|Field Botany|6|natural_history,conservation
+arcane_scholarship|Arcane Scholarship|6|elemental_mastery,universities
+spirit_linguistics|Spirit Linguistics|7|spirit_ecology,writing
+ley_line_cartography|Ley-Line Cartography|7|ley_line_mapping,exploration
+dimensional_cartography|Dimensional Cartography|9|portal_theory,ley_line_cartography
+cosmic_archives|Cosmic Archives|10|star_magic,dimensional_cartography
+universal_synthesis|Universal Synthesis|11|cosmic_archives,artificial_intelligence
 """
 
     // ------------------------------------------------------------------ materials (res: W wood S stone M metal R rare)
@@ -345,7 +353,7 @@ dao_pill|Dao Pill|P|12|immortal_ascension|pill|wood|60.0
 
     // ------------------------------------------------------------------ buildings
     // id|name|category|tech|w|h|capacity|effects|archetype|cost
-    // effects: s science, f food, w wood, o ore/metal, d defense, p faith, t trade, q qi, m mana, h happiness, c crafting
+    // effects: s science, f food, w wood, o ore/metal, d defense, p faith, t trade, q qi, m mana, h happiness, c crafting, i insight
     private const val BUILDING_TABLE = """
 lean_to|Lean-to|housing|shelter|1|1|2||hut:hide|2
 hut|Hut|housing|clothing|1|1|3||hut:thatch|3
@@ -405,15 +413,15 @@ bunker|Bunker|military|armored_vehicles|2|1|0|d5|bunker:concrete|22
 missile_silo|Missile Silo|military|missiles|2|2|0|d8|silo:missile|40
 shield_generator|Shield Generator|military|plasma_weapons|2|2|0|d10|reactor:shield|56
 orbital_defense|Orbital Defense Platform|military|space_stations|2|2|0|d12|dish:big|64
-library|Library|knowledge|writing|2|1|0|s3|hall:books|12
-scriptorium|Scriptorium|knowledge|literature|2|1|0|s3|hall:scroll|14
-school|School|knowledge|mathematics|2|1|0|s2,h1|hall:school|10
-university|University|knowledge|universities|3|2|0|s7|hall:uni|36
-observatory|Observatory|knowledge|astronomy|1|2|0|s3|dome:obs|14
-laboratory|Laboratory|knowledge|scientific_method|2|1|0|s5|lab:glass|20
-computer_center|Computer Center|knowledge|early_computers|2|2|0|s8|lab:server|34
-research_campus|Research Campus|knowledge|internet|3|2|0|s12|lab:campus|44
-quantum_lab|Quantum Lab|knowledge|artificial_intelligence|2|2|0|s16|lab:quantum|52
+library|Library|knowledge|writing|2|1|0|s3,i1|hall:books|12
+scriptorium|Scriptorium|knowledge|literature|2|1|0|s3,i1|hall:scroll|14
+school|School|knowledge|mathematics|2|1|0|s2,h1,i1|hall:school|10
+university|University|knowledge|universities|3|2|0|s7,i2|hall:uni|36
+observatory|Observatory|knowledge|astronomy|1|2|0|s3,i1|dome:obs|14
+laboratory|Laboratory|knowledge|scientific_method|2|1|0|s5,i1|lab:glass|20
+computer_center|Computer Center|knowledge|early_computers|2|2|0|s8,i1|lab:server|34
+research_campus|Research Campus|knowledge|internet|3|2|0|s12,i3|lab:campus|44
+quantum_lab|Quantum Lab|knowledge|artificial_intelligence|2|2|0|s16,i4|lab:quantum|52
 shrine|Shrine|religion|ritual|1|1|0|p2,h1|shrine:stone|5
 temple|Temple|religion|theology|2|2|0|p4,h2|temple:column|22
 cathedral|Cathedral|religion|architecture|3|3|0|p8,h3,s1|cathedral:gothic|50
@@ -446,7 +454,7 @@ sword_peak|Sword Peak Pavilion|cultivation|golden_core_method|2|2|0|q8|pagoda:sw
 ascension_platform|Ascension Platform|cultivation|immortal_ascension|3|3|0|q20,p3|circle:ascend|60
 mage_tower|Mage Tower|magic|arcane_theory|1|3|0|m4,s1|tower:magic|20
 enchanting_table|Enchanter's Workshop|magic|enchanting|1|1|0|m3,c3|house:enchant|14
-arcane_library|Arcane Library|magic|elemental_mastery|2|2|0|m5,s3|hall:arcane|28
+arcane_library|Arcane Library|magic|elemental_mastery|2|2|0|m5,s3,i1|hall:arcane|28
 summoning_circle|Summoning Circle|magic|ley_line_mapping|2|2|0|m6|circle:summon|26
 ley_node|Ley Line Node|magic|ley_line_mapping|1|1|0|m8,q3|circle:ley|22
 portal_gate|Portal Gate|magic|portal_theory|2|2|0|m6,t4|portal:arch|40
@@ -457,22 +465,30 @@ irrigation_guild|Irrigation Guild|food|crop_rotation|2|1|0|f3,s1|mill:water|12
 breeding_stables|Breeding Stables|food|animal_breeding|2|2|0|f3,h1|barn:stable|14
 public_baths|Public Baths|infra|public_health|2|1|0|h3,p1|temple:column|16
 apothecary|Apothecary|infra|advanced_medicine|1|1|0|h3,s1|house:cross|15
-ecology_archive|Ecology Archive|knowledge|ecology|2|1|0|s4,h1|hall:books|15
-conservation_garden|Conservation Garden|knowledge|conservation|2|2|0|s3,f2,q1|glass:greenhouse|20
-city_planning_office|City Planning Office|knowledge|urban_planning|2|1|0|s4,t1,h1|hall:uni|22
+ecology_archive|Ecology Archive|knowledge|ecology|2|1|0|s4,h1,i2|hall:books|15
+conservation_garden|Conservation Garden|knowledge|conservation|2|2|0|s3,f2,q1,i1|glass:greenhouse|20
+city_planning_office|City Planning Office|knowledge|urban_planning|2|1|0|s4,t1,h1,i1|hall:uni|22
 engineering_guild|Engineering Guild|industry|advanced_masonry|2|2|0|c4,s2|hall:iron|22
 aquaculture_farm|Aquaculture Farm|food|aquaculture|2|2|0|f5,t1|dock:small|18
 caravanserai|Caravanserai|trade|logistics|2|2|0|t5,h3|market:square|20
 master_foundry|Master Foundry|industry|metallurgy_mastery|2|2|0|o6,c6|factory:foundry|28
 rune_workshop|Runic Workshop|magic|runic_inscription|2|1|0|m4,c4,s1|house:enchant|22
 spirit_grove|Spirit Grove|cultivation|spirit_ecology|2|2|0|q8,f2,h2|pagoda:small|26
-meridian_tower|Meridian Tower|cultivation|meridian_refinement|1|3|0|q12,m2,s2|tower:magic|32
-soul_sanctum|Soul Sanctum|cultivation|soul_lore|2|2|0|q8,m5,p2|temple:pagoda|34
+meridian_tower|Meridian Tower|cultivation|meridian_refinement|1|3|0|q12,m2,s2,i1|tower:magic|32
+soul_sanctum|Soul Sanctum|cultivation|soul_lore|2|2|0|q8,m5,p2,i1|temple:pagoda|34
 formation_obelisk|Formation Obelisk|magic|formation_geometry|1|2|0|m10,q5,d2|circle:array|30
 elemental_conservatory|Elemental Conservatory|magic|elemental_resonance|2|2|0|m12,s4,h2|glass:greenhouse|38
 living_bastion|Living Bastion|military|living_architecture|3|2|0|d9,h3,f2|castle:stone|48
-dimensional_observatory|Dimensional Observatory|knowledge|dimensional_weaving|2|2|0|s12,m8|dome:obs|52
-celestial_altar|Celestial Altar|cultivation|cosmic_dao|3|3|0|q18,m10,p4|circle:ascend|72
+dimensional_observatory|Dimensional Observatory|knowledge|dimensional_weaving|2|2|0|s12,m8,i3|dome:obs|52
+celestial_altar|Celestial Altar|cultivation|cosmic_dao|3|3|0|q18,m10,p4,i2|circle:ascend|72
+natural_history_museum|Natural History Museum|knowledge|natural_history|2|2|0|s3,h1,i1|hall:books|18
+botanical_conservatory|Botanical Conservatory|knowledge|field_botany|2|2|0|s4,f2,q1,i2|glass:greenhouse|22
+arcane_scholarium|Arcane Scholarium|magic|arcane_scholarship|2|2|0|m8,s4,i2|hall:arcane|32
+spirit_archive|Spirit Archive|cultivation|spirit_linguistics|2|2|0|q8,s4,i2|pagoda:small|30
+ley_observatory|Ley Observatory|knowledge|ley_line_cartography|2|2|0|s7,m3,i2|dome:obs|34
+dimensional_atlas|Dimensional Atlas|knowledge|dimensional_cartography|2|2|0|s10,m4,i3|dome:obs|46
+cosmic_archive|Cosmic Archive|knowledge|cosmic_archives|3|2|0|s14,m6,i4|hall:books|58
+universal_synthesis_lab|Universal Synthesis Laboratory|knowledge|universal_synthesis|3|3|0|s20,m8,i5|lab:quantum|72
 """
 
     // ------------------------------------------------------------------ spells (element: 0 fire 1 water 2 earth 3 wind 4 lightning 5 ice 6 light 7 dark 8 nature)
@@ -613,7 +629,13 @@ void_step|Void Step|7|blink|34|36|dimensional_weaving
     /** All content ids referencing a tech that does not exist (should always be empty). */
     fun validate(): List<String> {
         val bad = ArrayList<String>()
-        for (t in TECHS) for (p in t.prereq) if (!techById.containsKey(p)) bad.add("tech ${t.id} needs $p")
+        if (TECHS.size > 208) bad.add("technology catalogue exceeds legacy array plus extension bitmask capacity")
+        if (techById.size != TECHS.size) bad.add("technology catalogue contains duplicate ids")
+        if (buildingById.size != BUILDINGS.size) bad.add("building catalogue contains duplicate ids")
+        for (t in TECHS) {
+            if (t.era !in ERAS.indices) bad.add("tech ${t.id} has invalid era ${t.era}")
+            for (p in t.prereq) if (!techById.containsKey(p)) bad.add("tech ${t.id} needs $p")
+        }
         for (m in MATS) if (!techById.containsKey(m.tech)) bad.add("material ${m.id} tech ${m.tech}")
         for (k in KINDS) { if (!techById.containsKey(k.tech)) bad.add("kind ${k.id} tech ${k.tech}"); for (m in k.mats.split(',')) if (!matById.containsKey(m)) bad.add("kind ${k.id} mat $m") }
         for (b in BUILDINGS) if (!techById.containsKey(b.tech)) bad.add("building ${b.id} tech ${b.tech}")

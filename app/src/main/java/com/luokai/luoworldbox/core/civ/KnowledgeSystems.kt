@@ -1,0 +1,155 @@
+package com.luokai.luoworldbox.core.civ
+
+import com.luokai.luoworldbox.core.Creature
+import com.luokai.luoworldbox.core.Job
+import com.luokai.luoworldbox.core.Village
+
+enum class ResearchField {
+    GENERAL, NATURAL, ENGINEERING, SOCIETY, MILITARY, COMMERCE, ARCANE, DAO, ECOLOGY, COSMIC
+}
+
+/**
+ * Derived research disciplines. No state is persisted: mastery comes from a scholar's existing
+ * profession/Dao/Arcane skills and the institutions a village has actually built.
+ */
+object KnowledgeSystems {
+    private val dao = setOf(
+        "ritual", "meditation", "qi_cultivation", "theology", "sect_formation", "spirit_arrays",
+        "golden_core_method", "dao_comprehension", "heavenly_tribulation", "immortal_ascension",
+        "qi_sensing", "meridian_refinement", "soul_lore", "cosmic_dao", "spirit_linguistics"
+    )
+    private val arcane = setOf(
+        "arcane_theory", "enchanting", "elemental_mastery", "ley_line_mapping", "portal_theory",
+        "arcane_engineering", "mana_technology", "runic_inscription", "elemental_resonance",
+        "formation_geometry", "arcane_scholarship"
+    )
+    private val cosmic = setOf(
+        "star_magic", "interstellar_travel", "warp_theory", "antimatter", "dimensional_weaving",
+        "dimensional_cartography", "cosmic_archives", "universal_synthesis"
+    )
+    private val military = setOf(
+        "spears", "archery", "bronze_working", "iron_working", "armor_smithing", "siegecraft",
+        "steel_working", "crossbows", "cavalry", "gunpowder", "plate_armor", "heavy_cavalry",
+        "musketry", "artillery", "rifling", "armored_vehicles", "missiles", "plasma_weapons",
+        "nuclear_fission", "chariots"
+    )
+    private val commerce = setOf(
+        "trade", "currency", "banking", "guilds", "banking_houses", "exploration", "navigation",
+        "roads", "sailing", "shipbuilding", "logistics"
+    )
+    private val ecology = setOf(
+        "seed_banking", "crop_rotation", "animal_breeding", "ecology", "conservation", "aquaculture",
+        "spirit_ecology", "natural_history", "field_botany", "biotechnology", "terraforming"
+    )
+    private val engineering = setOf(
+        "stone_tools", "wooden_tools", "the_wheel", "masonry", "mining", "construction",
+        "engineering", "architecture", "advanced_masonry", "urban_planning", "metallurgy_mastery",
+        "steam_power", "factories", "electricity", "combustion_engine", "assembly_line",
+        "rocketry", "robotics", "nano_fabrication", "orbital_industry"
+    )
+    private val society = setOf(
+        "language", "writing", "mathematics", "monarchy", "philosophy", "law", "literature",
+        "universities", "feudalism", "humanism", "printing_press", "scientific_method",
+        "medicine", "public_health", "advanced_medicine", "genetics", "artificial_intelligence"
+    )
+    private val natural = setOf(
+        "fire", "gathering", "hunting", "fishing", "cooking", "domestication", "agriculture",
+        "herbalism", "astronomy", "optics", "genetics", "solar_power", "fusion_research"
+    )
+
+    fun fieldOf(techId: String): ResearchField = when {
+        techId in cosmic -> ResearchField.COSMIC
+        techId in dao -> ResearchField.DAO
+        techId in arcane -> ResearchField.ARCANE
+        techId in military -> ResearchField.MILITARY
+        techId in commerce -> ResearchField.COMMERCE
+        techId in ecology -> ResearchField.ECOLOGY
+        techId in engineering -> ResearchField.ENGINEERING
+        techId in society -> ResearchField.SOCIETY
+        techId in natural -> ResearchField.NATURAL
+        else -> ResearchField.GENERAL
+    }
+
+    private fun supportedCategories(field: ResearchField): Set<String> = when (field) {
+        ResearchField.NATURAL, ResearchField.ECOLOGY -> setOf("food", "knowledge")
+        ResearchField.ENGINEERING -> setOf("industry", "knowledge")
+        ResearchField.SOCIETY -> setOf("knowledge", "religion")
+        ResearchField.MILITARY -> setOf("military", "industry")
+        ResearchField.COMMERCE -> setOf("trade", "industry")
+        ResearchField.ARCANE -> setOf("magic", "knowledge")
+        ResearchField.DAO -> setOf("cultivation", "religion")
+        ResearchField.COSMIC -> setOf("knowledge", "magic", "cultivation")
+        ResearchField.GENERAL -> setOf("knowledge")
+    }
+
+    /** Each relevant institution contributes 3.5%, capped at 35%. */
+    fun buildingAffinity(v: Village, techId: String): Float {
+        val categories = supportedCategories(fieldOf(techId))
+        val count = v.buildings.count { it.bt.cat in categories }
+        return 1f + minOf(0.35f, count * 0.035f)
+    }
+
+    /** Research buildings improve the civilization's passive research, with a hard 18% cap. */
+    fun institutionalResearchMultiplier(v: Village): Float {
+        val institutions = v.buildings.count {
+            it.bt.cat == "knowledge" || it.bt.cat == "magic" || it.bt.cat == "cultivation"
+        }
+        return 1f + minOf(0.18f, institutions * 0.015f)
+    }
+
+    /** Scholar skill, relevant mastery, insight and matching institutions form separate bounded layers. */
+    fun scholarOutputMultiplier(v: Village, c: Creature, techId: String): Float {
+        if (techId.isBlank()) return 1f
+        val field = fieldOf(techId)
+        val disciplineSkill = when (field) {
+            ResearchField.DAO -> c.skill[SkillTracks.DAO_INSIGHT]
+            ResearchField.ARCANE -> c.skill[SkillTracks.ARCANE_CONTROL]
+            ResearchField.COSMIC -> (c.skill[SkillTracks.DAO_INSIGHT] + c.skill[SkillTracks.ARCANE_CONTROL]) * 0.5f
+            else -> 0f
+        }.coerceIn(0f, 300f)
+        val scholar = c.skill[Job.SCHOLAR].coerceIn(0f, 300f)
+        val insight = v.effects.getOrElse(FX_INSIGHT) { 0f }.coerceAtLeast(0f)
+        val bonus = minOf(0.25f, scholar / 1200f) +
+            minOf(0.17f, disciplineSkill / 1800f) +
+            minOf(0.15f, insight * 0.015f) +
+            (buildingAffinity(v, techId) - 1f)
+        return (1f + bonus).coerceIn(1f, 1.65f)
+    }
+
+    /** A scholar gains the matching discipline only while actively researching it. */
+    fun study(c: Creature, v: Village, techId: String) {
+        val gain = 0.08f + minOf(0.12f, v.effects.getOrElse(FX_INSIGHT) { 0f }.coerceAtLeast(0f) * 0.002f)
+        when (fieldOf(techId)) {
+            ResearchField.DAO -> c.skill[SkillTracks.DAO_INSIGHT] = minOf(300f, c.skill[SkillTracks.DAO_INSIGHT] + gain)
+            ResearchField.ARCANE -> c.skill[SkillTracks.ARCANE_CONTROL] = minOf(300f, c.skill[SkillTracks.ARCANE_CONTROL] + gain)
+            ResearchField.COSMIC -> {
+                c.skill[SkillTracks.DAO_INSIGHT] = minOf(300f, c.skill[SkillTracks.DAO_INSIGHT] + gain * 0.5f)
+                c.skill[SkillTracks.ARCANE_CONTROL] = minOf(300f, c.skill[SkillTracks.ARCANE_CONTROL] + gain * 0.5f)
+            }
+            else -> Unit
+        }
+    }
+
+    /** Detects missing prerequisites and cycles before a content graph ships. */
+    fun validateTechGraph(): List<String> {
+        val errors = ArrayList<String>()
+        val state = HashMap<String, Int>()
+        fun visit(id: String) {
+            when (state[id]) {
+                1 -> { errors.add("technology cycle at $id"); return }
+                2 -> return
+            }
+            val tech = Content.techById[id]
+            if (tech == null) { errors.add("missing technology $id"); return }
+            state[id] = 1
+            for (prerequisite in tech.prereq) {
+                if (!Content.techById.containsKey(prerequisite)) errors.add("technology $id needs missing $prerequisite")
+                else if (state[prerequisite] == 1) errors.add("technology cycle $id -> $prerequisite")
+                else visit(prerequisite)
+            }
+            state[id] = 2
+        }
+        for (tech in Content.TECHS) visit(tech.id)
+        return errors.distinct()
+    }
+}

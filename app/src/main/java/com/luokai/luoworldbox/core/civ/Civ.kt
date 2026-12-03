@@ -79,7 +79,7 @@ fun World.civChooseTech(v: Village): Int {
         var ok = true
         for (p in t.prereq) if (!v.knows(p)) { ok = false; break }
         if (!ok) continue
-        val score = flavorWeight(v, t.id) / t.cost * (0.6f + rnd.nextFloat() * 0.8f)
+        val score = flavorWeight(v, t.id) * KnowledgeSystems.buildingAffinity(v, t.id) / t.cost * (0.6f + rnd.nextFloat() * 0.8f)
         if (score > bestScore) { bestScore = score; best = t.index }
     }
     return best
@@ -104,7 +104,7 @@ fun World.civLearn(v: Village, t: Tech, credit: Boolean) {
 
 fun World.civResearch(v: Village, dt: Float) {
     val baseScience = 0.04f * v.pop * (0.6f + v.scholarly) + v.effects[FX_SCI] * 0.8f
-    v.sci = baseScience * DistrictSystems.researchMultiplier(v.effects[FX_INSIGHT])
+    v.sci = baseScience * DistrictSystems.researchMultiplier(v.effects[FX_INSIGHT]) * KnowledgeSystems.institutionalResearchMultiplier(v)
     v.research += v.sci * dt
     if (v.curTech < 0) { v.curTech = civChooseTech(v); if (v.curTech < 0) return }
     val t = Content.TECHS[v.curTech]
@@ -518,7 +518,13 @@ fun World.civFinishWork(c: Creature, v: Village) {
             }
         }
         Job.SMITH -> civCraft(v, c)
-        Job.SCHOLAR -> v.research += (1.5f + c.skill[Job.SCHOLAR] * 0.04f) * (1f + v.effects[FX_SCI] * 0.2f) * Items.speed(c.tool)
+        Job.SCHOLAR -> {
+            val studied = Content.TECHS.getOrNull(v.curTech)
+            val multiplier = KnowledgeSystems.scholarOutputMultiplier(v, c, studied?.id ?: "")
+            v.research += (1.5f + c.skill[Job.SCHOLAR] * 0.04f) *
+                (1f + v.effects[FX_SCI] * 0.2f) * Items.speed(c.tool) * multiplier
+            if (studied != null) KnowledgeSystems.study(c, v, studied.id)
+        }
         Job.PRIEST -> {
             v.faith += 1f + v.effects[FX_FAITH] * 0.5f
             val sick = nearest(c.x, c.y, 8f, c) { it.villageId == c.villageId && it.hp < it.maxHp * 0.8f }

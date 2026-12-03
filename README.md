@@ -21,14 +21,16 @@ kingdoms that trade, fight and burn. Free for everyone:
   sparkles; earthquake cracks; sparks when villagers chop, mine and build.
 - **Pixel-art everything:** every creature, tree and house is a real sprite (walk cycles, facing,
   kingdom-coloured roofs that grow from huts to big houses). Terrain has relief shading and foam shorelines.
-- **Civilization from the Stone Age to the Space Age:** 12 eras and 166 technologies that villages discover
-  on their own (their culture decides what they favour), 126 building types drawn in the style of each people
+- **Civilization from the Stone Age to the Space Age:** 12 eras and 174 technologies that villages discover
+  on their own (their culture decides what they favour), 134 building types drawn in the style of each people
   (human, elf, orc, dwarf), and about 85 kinds of tool, weapon, armour and artifact that smiths craft in 16
   materials, five-plus quality levels and magical affixes: tens of thousands of distinct items.
 - **Individual lives matter:** villagers build skills from what they actually do, choose professions from
   those skills and their people's talents (miners, smiths, scholars, soldiers, merchants, priests, mages,
   cultivators...), wear the best gear their village can make, and march to war with it.
 - **District networks:** complementary knowledge, magic, cultivation, trade, industry, food and defense buildings form neighborhood links. Their bonuses feed research, specialist training, qi cultivation, spell power and mana efficiency.
+- **Research disciplines:** natural history, engineering, society, warfare, commerce, ecology, arcana, Dao and cosmic studies. Scholars gain field mastery from active research; matching institutions improve discovery and research output.
+- **Advanced knowledge institutions:** natural-history museums, botanical conservatories, arcane scholaria, spirit archives, ley observatories, dimensional atlases, cosmic archives and synthesis laboratories.
 - **Magic:** nine elements, 50 spells, mana, elemental bolts and bursts, healing, wards, blinks and tornadoes.
 - **Sect technique inheritance:** 14 research-gated arts passed from masters to disciples, with realm and skill requirements plus bounded cultivation, combat and spellcraft bonuses.
 - **Elemental reactions:** ten directional matchups and terrain affinities that change spell damage, burning, freezing and healing.

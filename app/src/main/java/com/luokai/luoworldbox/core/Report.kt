@@ -8,6 +8,8 @@ import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.civ.DistrictSystems
 import com.luokai.luoworldbox.core.civ.TechniqueSystems
 import com.luokai.luoworldbox.core.civ.ElementalReactions
+import com.luokai.luoworldbox.core.civ.KnowledgeSystems
+import com.luokai.luoworldbox.core.civ.ResearchField
 import com.luokai.luoworldbox.core.civ.FX_SCI
 import com.luokai.luoworldbox.core.civ.FX_QI
 import com.luokai.luoworldbox.core.civ.FX_MANA
@@ -221,6 +223,26 @@ object Report {
             appendLine("  ${technique.description}")
         }
         appendLine("Masters teach only arts they have personally learned. Disciples must meet research, realm and skill requirements.")
+    }
+
+    fun knowledge(w: World): String = buildString {
+        appendLine("Knowledge disciplines")
+        appendLine("${Content.TECHS.size} technologies across ${ResearchField.values().size} research fields")
+        for (field in ResearchField.values()) {
+            val fieldTechs = Content.TECHS.filter { KnowledgeSystems.fieldOf(it.id) == field }
+            val known = w.villages.sumOf { village -> fieldTechs.count { village.knows(it.id) } }
+            appendLine()
+            appendLine("${field.name.replace('_', ' ')} — ${fieldTechs.size} technologies; $known village discoveries")
+            appendLine("  " + fieldTechs.joinToString { it.name })
+        }
+        appendLine()
+        appendLine("Scholarship and institutions")
+        for (v in w.villages.sortedByDescending { it.effects.getOrElse(FX_INSIGHT) { 0f } }.take(12)) {
+            val scholars = w.creatures.count { it.alive && it.villageId == v.id && it.job == Job.SCHOLAR }
+            appendLine("${v.name}: $scholars scholars • insight ${"%.2f".format(v.effects.getOrElse(FX_INSIGHT) { 0f })} • institutional research ×${"%.2f".format(KnowledgeSystems.institutionalResearchMultiplier(v))}")
+        }
+        appendLine()
+        appendLine("A scholar gains Dao Insight or Arcane Control only while actively studying a matching research field. Matching institutions add research affinity; every bonus is capped.")
     }
 
     fun elementalReactions(): String = buildString {

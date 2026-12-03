@@ -79,6 +79,16 @@ class KnowledgeSystemsTest {
     }
 
     @Test
+    fun specialistInstitutionsImprovePassiveResearchWithoutUnboundedStacking() {
+        val v = village()
+        assertEquals(1f, KnowledgeSystems.institutionalResearchMultiplier(v), 0.0001f)
+        v.buildings.add(Building(Content.buildingById.getValue("library").index, 0, 0))
+        v.buildings.add(Building(Content.buildingById.getValue("university").index, 3, 0))
+        assertTrue(KnowledgeSystems.institutionalResearchMultiplier(v) > 1f)
+        assertTrue(KnowledgeSystems.institutionalResearchMultiplier(v) <= 1.18f)
+    }
+
+    @Test
     fun scholarsDevelopTheDisciplineTheyActuallyStudy() {
         val c = creature()
         val v = village()

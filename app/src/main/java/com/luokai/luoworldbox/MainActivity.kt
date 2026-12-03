@@ -321,6 +321,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏰  Clans & chiefs", "FAMILY HOUSES", "Families gather into local clans with chiefs, influence and renown") { showClans() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
+            AtlasEntry("🧠  Research disciplines", "10 FIELDS · ${Content.TECHS.size} TECHNOLOGIES", "Scholar mastery, specialized institutions, research affinity and knowledge branches") { showResearchDisciplines() },
             AtlasEntry("📚  Knowledge archive & god powers", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and every divine power") { showKnowledgeHub() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
             AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
@@ -926,6 +927,12 @@ class MainActivity : Activity(), GameView.Host {
         ))
     }
 
+    private fun showResearchDisciplines() {
+        view.queryGame({ w -> Report.knowledge(w) }) {
+            showAtlasText("RESEARCH DISCIPLINES", "Knowledge grows through scholars, institutions and discoveries", it)
+        }
+    }
+
     private fun showTechniqueLineages() {
         view.queryGame({ w -> Report.techniques(w) }) {
             showAtlasText("SECT TECHNIQUE LINEAGES", "Inherited mastery • research gates • realm requirements", it)
@@ -946,7 +953,7 @@ class MainActivity : Activity(), GameView.Host {
         val effects = listOf(
             's' to "Science", 'f' to "Food", 'w' to "Wood", 'o' to "Ore",
             'd' to "Defense", 'p' to "Faith", 't' to "Trade", 'q' to "Qi",
-            'm' to "Mana", 'h' to "Happiness", 'c' to "Crafting"
+            'm' to "Mana", 'h' to "Happiness", 'c' to "Crafting", 'i' to "Insight"
         )
         val body = Content.BUILDINGS.joinToString("\n\n") { building ->
             val active = effects.mapNotNull { (key, name) ->
