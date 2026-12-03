@@ -68,15 +68,12 @@ class TowerSystemsTest {
 
     @Test
     fun threeTrialPhasesRewardDifferentCreatureBuilds() {
-        val durable = Creature(81, 0, 20f, 20f, true).also {
-            it.maxHp = 240f
-            it.sp.speed = 3f
+        val durable = Creature(81, Sp.ORC.id, 20f, 20f, true).also {
             it.realm = 1
             it.stage = 1
             it.talent = 0.2f
         }
-        val scholar = Creature(82, 0, 20f, 20f, true).also {
-            it.maxHp = 90f
+        val scholar = Creature(82, Sp.ELF.id, 20f, 20f, true).also {
             it.realm = 8
             it.stage = 9
             it.talent = 0.9f
@@ -84,8 +81,7 @@ class TowerSystemsTest {
             it.mana = 100f
             it.skill[Job.SCHOLAR] = 60f
         }
-        val fighter = Creature(83, 0, 20f, 20f, true).also {
-            it.sp.dmg = 30f
+        val fighter = Creature(83, Sp.DRAGON.id, 20f, 20f, true).also {
             it.skill[Job.SOLDIER] = 60f
         }
         assertTrue(TowerSystems.phaseAptitude(durable, 0) > TowerSystems.phaseAptitude(durable, 2))
