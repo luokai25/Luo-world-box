@@ -151,7 +151,8 @@ object GodSystems {
                 else -> 180f
             }
             being.color = if (actualTier == DivineTier.NEAR_DEMIGOD) 0xFF9AD7FF.toInt() else 0xFFFFD27A.toInt()
-            being.parentGodId = beings(world).firstOrNull { it.alive && it.tier == DivineTier.GOD }?.id ?: -1
+            being.parentGodId = beings(world).firstOrNull { it.alive && it.tier == DivineTier.GOD && it.id == c.divinePatronId }?.id
+                ?: beings(world).firstOrNull { it.alive && it.tier == DivineTier.GOD }?.id ?: -1
             beings(world).add(being)
             c.realm = max(c.realm, when (actualTier) {
                 DivineTier.GOD -> 6
@@ -227,6 +228,7 @@ object GodSystems {
         if (creature.element < 0) creature.element = element
         val spell = com.luokai.luoworldbox.core.civ.Content.SPELLS.firstOrNull { it.element == element }
         if (spell != null) creature.spells = creature.spells or (1L shl spell.index)
+        DivineInheritanceSystems.onTowerBlessing(world, creature, patron)
         world.fxs().add(Fx(Fx.RING, creature.x, creature.y, 1.2f, 4f, patron.color))
         world.log(creature.name + " earned " + patron.name + " divine blessing on floor " + floor.number)
         return true
@@ -278,7 +280,8 @@ object GodSystems {
                 DivineTier.DEMIGOD -> "DEMIGOD"
                 DivineTier.NEAR_DEMIGOD -> "NEAR-DEMIGOD"
             }
-            "$tier · ${b.name}\nDivine rank: ${b.divineRank} · ${rankTitle(b.divineRank)}\nDomain: ${b.domain}\nFollowers: ${b.followers} · Worship: ${b.worship.toInt()} · Influence: ${b.influence.toInt()}\nTemperament: ${b.temperament}"
+            val disciples = world.creatures.count { it.alive && it.divinePatronId == b.id }
+            "$tier · ${b.name}\nDivine rank: ${b.divineRank} · ${rankTitle(b.divineRank)}\nDomain: ${b.domain}\nFollowers: ${b.followers} · Worship: ${b.worship.toInt()} · Influence: ${b.influence.toInt()}\nDisciples: $disciples\nTemperament: ${b.temperament}"
         }
     }
 
@@ -370,5 +373,6 @@ object GodSystems {
             if (village.patronDeityId > 0 && village.patronDeityId !in livingIds) village.patronDeityId = -1
         }
         all.removeAll { !it.alive }
+        DivineInheritanceSystems.tick(world, dt)
     }
 }

@@ -12,9 +12,9 @@ class DivineInheritanceSystemsTest {
     fun discipleshipRequiresALivingSapientAndANearbyLivingGod() {
         val w = world()
         val god = GodSystems.summon(w, "odin", 20f, 20f)!!
-        val mortal = Creature(401, Sp.HUMAN.id, 22f, 20f, true)
+        val mortal = Creature(401, Sp.HUMAN.id, 22f, 20f, true).also { it.realm = 1 }
         val beast = Creature(402, Sp.WOLF.id, 22f, 20f, true)
-        val distant = Creature(403, Sp.HUMAN.id, 55f, 55f, true)
+        val distant = Creature(403, Sp.HUMAN.id, 55f, 55f, true).also { it.realm = 1 }
         assertTrue(DivineInheritanceSystems.pledge(w, mortal, god.id))
         assertFalse(DivineInheritanceSystems.pledge(w, beast, god.id))
         assertFalse(DivineInheritanceSystems.pledge(w, distant, god.id))
@@ -26,6 +26,7 @@ class DivineInheritanceSystemsTest {
         val w = world()
         val god = GodSystems.summon(w, "thor", 20f, 20f)!!
         val disciple = Creature(404, Sp.HUMAN.id, 21f, 20f, true).also {
+            it.realm = 1
             it.skill[Job.SOLDIER] = 80f
         }
         assertTrue(DivineInheritanceSystems.pledge(w, disciple, god.id))
@@ -41,7 +42,7 @@ class DivineInheritanceSystemsTest {
         val w = world()
         val thor = GodSystems.summon(w, "thor", 20f, 20f)!!
         val odin = GodSystems.summon(w, "odin", 25f, 20f)!!
-        val disciple = Creature(405, Sp.HUMAN.id, 21f, 20f, true)
+        val disciple = Creature(405, Sp.HUMAN.id, 21f, 20f, true).also { it.realm = 1 }
         assertTrue(DivineInheritanceSystems.pledge(w, disciple, thor.id))
         val before = disciple.divineDiscipline
         DivineInheritanceSystems.recordTowerVictory(w, disciple, TowerSystems.floor(18)!!, odin)
@@ -73,7 +74,7 @@ class DivineInheritanceSystemsTest {
     fun creatureReportShowsDivineDisciplineAndTechniqueProgress() {
         val w = world()
         val god = GodSystems.summon(w, "athena", 20f, 20f)!!
-        val disciple = Creature(408, Sp.HUMAN.id, 21f, 20f, true)
+        val disciple = Creature(408, Sp.HUMAN.id, 21f, 20f, true).also { it.realm = 1 }
         assertTrue(DivineInheritanceSystems.pledge(w, disciple, god.id))
         DivineInheritanceSystems.tick(w, 200f)
         val report = Report.creature(w, disciple)

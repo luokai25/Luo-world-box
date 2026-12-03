@@ -74,6 +74,14 @@ class Creature(
     // Permanent pantheon boons earned by conquering divine Tower trials.
     var divineBlessings: Long = 0L
     var divineFavor: Float = 0f
+    // Persistent god-specific discipleship; Creature keeps its original serialVersionUID for old saves.
+    var divinePatronId: Int = -1
+    var divinePatronArchetype: String = ""
+    var divineDiscipline: Float = 0f
+    var divineDisciplineRank: Int = 0
+    var divineTechniques: Long = 0L
+    var divineTrainingClock: Float = 0f
+    var divineSuccessor: Boolean = false
 
     val isAdult: Boolean get() = age >= sp.adultAge
     val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat() * (1f + towerPower.coerceIn(0f, 40f) * 0.025f)

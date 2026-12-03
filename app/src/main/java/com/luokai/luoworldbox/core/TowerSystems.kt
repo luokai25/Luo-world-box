@@ -313,7 +313,10 @@ object TowerSystems {
             creature.qi = min(creature.maxHp * 1.5f, creature.qi + creature.maxHp * 0.08f)
         }
         creature.hp = min(creature.maxHp, creature.hp + creature.maxHp * 0.12f)
-        if (world != null && divinePatron != null && floor.number % 9 == 0) GodSystems.grantTowerBlessing(world, creature, divinePatron, floor)
+        if (world != null && divinePatron != null) {
+            if (floor.number % 9 == 0) GodSystems.grantTowerBlessing(world, creature, divinePatron, floor)
+            DivineInheritanceSystems.recordTowerVictory(world, creature, floor, divinePatron)
+        }
     }
 
     fun tick(world: World, dt: Float) {
