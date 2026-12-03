@@ -405,11 +405,13 @@ object GodSystems {
                 b.influence = min(1000f, b.influence + 0.5f)
             }
         }
-        val livingIds = all.filter { it.alive }.map { it.id }.toHashSet()
+        // Resolve successor inheritance before clearing orphaned village patrons. The
+        // successor system needs the fallen patron ID to transfer the village's faith.
+        all.removeAll { !it.alive }
+        DivineInheritanceSystems.tick(world, dt)
+        val livingIds = beings(world).filter { it.alive }.map { it.id }.toHashSet()
         for (village in world.villages) {
             if (village.patronDeityId > 0 && village.patronDeityId !in livingIds) village.patronDeityId = -1
         }
-        all.removeAll { !it.alive }
-        DivineInheritanceSystems.tick(world, dt)
     }
 }
