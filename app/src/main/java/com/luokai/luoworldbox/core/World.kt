@@ -53,6 +53,9 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     var qiW: Int = 0
     var nextSectId: Int = 1
     var beastsAwakened: Int = 0
+    // Nullable so Java-serialized saves written before the pantheon remain readable.
+    var divineEntities: ArrayList<DivineBeing>? = ArrayList()
+    var nextDivineId: Int = 1
     val history = ArrayList<String>()
     val popHistory = ArrayList<Int>()
     private var lastAge = -1
@@ -271,7 +274,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         accSlow += dt
         if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
         accKingdom += dt
-        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this) }
+        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this); GodSystems.tick(this, 8f) }
         val f = fxs()
         var k = 0
         while (k < f.size) {
@@ -1472,6 +1475,13 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
     fun applyPower(id: String, x: Float, y: Float, r: Int) {
         when (id) {
+            "awaken_pantheon" -> GodSystems.awakenPantheon(this, x, y)
+            "summon_odin" -> GodSystems.summon(this, "odin", x, y)
+            "summon_thor" -> GodSystems.summon(this, "thor", x, y)
+            "summon_freya" -> GodSystems.summon(this, "freya", x, y)
+            "near_demigod" -> GodSystems.ascendNearby(this, x, y, r, DivineTier.NEAR_DEMIGOD)
+            "demigod_ascension" -> GodSystems.ascendNearby(this, x, y, r, DivineTier.DEMIGOD)
+            "godly_council" -> GodSystems.council(this, x, y)
             // ---- terrain
             "deep" -> terrain(x, y, r, Tile.DEEP, false)
             "shallow" -> terrain(x, y, r, Tile.SHALLOW, false)

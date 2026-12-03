@@ -16,13 +16,48 @@ class DivineSystemsTest {
         assertEquals(catalogIds.size, catalogIds.distinct().size)
         assertEquals(catalogIds.toSet(), buttonIds.toSet())
         assertTrue("Tower belongs in the cultivation/worldcraft category", "tower_99" in cultivationIds)
-        assertEquals(17, catalogIds.size)
+        assertEquals(24, catalogIds.size)
         assertTrue(DivineSystems.schools().size >= 8)
         for (skill in DivineSystems.ALL) {
             assertTrue(skill.rank in 1..3)
             assertTrue(skill.description.isNotBlank())
             assertNotNull(DivineSystems.get(skill.id))
         }
+    }
+
+    @Test
+    fun pantheonSummonsMythicGodsAndSimulatesTheirPresence() {
+        val world = World(96, 96, 201L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        assertEquals(8, GodSystems.awakenPantheon(world, 48f, 48f))
+        assertTrue(GodSystems.beings(world).any { it.name == "Odin" })
+        assertTrue(GodSystems.beings(world).any { it.name == "Thor" })
+        repeat(10) { GodSystems.tick(world, 8f) }
+        assertTrue(GodSystems.beings(world).all { it.hp > 0f && it.energy >= 0f })
+    }
+
+    @Test
+    fun promisingMortalsCanBecomeNearDemigodsAndThenDemigods() {
+        val world = World(64, 64, 202L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        val mortal = world.spawn(Sp.HUMAN, 32f, 32f)!!
+        mortal.name = "Astra"
+        mortal.realm = 2
+        mortal.talent = 0.5f
+        assertEquals(1, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.NEAR_DEMIGOD))
+        assertEquals(DivineTier.NEAR_DEMIGOD, GodSystems.beings(world).single().tier)
+        assertEquals(1, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.DEMIGOD))
+        assertEquals(DivineTier.DEMIGOD, GodSystems.beings(world).single().tier)
+    }
+
+    @Test
+    fun divineCouncilGathersTheLivingPantheon() {
+        val world = World(96, 96, 203L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        GodSystems.summon(world, "odin", 12f, 12f)
+        GodSystems.summon(world, "thor", 80f, 80f)
+        assertEquals(2, GodSystems.council(world, 48f, 48f))
+        assertTrue(GodSystems.beings(world).all { kotlin.math.hypot(it.x - 48f, it.y - 48f) < 30f })
     }
 
     @Test

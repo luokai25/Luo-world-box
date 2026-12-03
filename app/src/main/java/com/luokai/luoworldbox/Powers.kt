@@ -138,6 +138,13 @@ object Powers {
         add(Power("great_migration", "Great Migration", "🦬", Tab.DIVINE, 0, false))
         add(Power("tectonic_rift", "Tectonic Rift", "🌋", Tab.DIVINE, 0, false))
         add(Power("age_of_miracles", "Age of Miracles", "🌠", Tab.DIVINE, 0, false))
+        add(Power("awaken_pantheon", "Awaken Pantheon", "⚜", Tab.DIVINE, 0, false))
+        add(Power("summon_odin", "Summon Odin", "🧙", Tab.DIVINE, 0, false))
+        add(Power("summon_thor", "Summon Thor", "⚡", Tab.DIVINE, 0, false))
+        add(Power("summon_freya", "Summon Freyja", "🌺", Tab.DIVINE, 0, false))
+        add(Power("near_demigod", "Awaken Near-Demigods", "✨", Tab.DIVINE, 0, false))
+        add(Power("demigod_ascension", "Ascend Demigods", "👑", Tab.DIVINE, 0, false))
+        add(Power("godly_council", "Divine Council", "🏛", Tab.DIVINE, 0, false))
         add(Power("tower_99", "Tower of 99 Trials", "🏯", Tab.CIVIL, 0, false))
     }
 

@@ -28,7 +28,14 @@ object DivineSystems {
         DivineSkill("soul_awakening", "Soul Awakening", "Soul", 3, "Awaken latent magical talent in sapient life.", 0xFFFFA8D8.toInt()),
         DivineSkill("great_migration", "Great Migration", "Nature", 1, "Invite diverse herds and hunters into the region.", 0xFFB7E58A.toInt()),
         DivineSkill("tectonic_rift", "Tectonic Rift", "Elemental", 3, "Split the crust with a blazing geological scar.", 0xFFFF875F.toInt()),
-        DivineSkill("age_of_miracles", "Age of Miracles", "Cosmic", 3, "Advance the world into its next great age.", 0xFFFFE7A0.toInt())
+        DivineSkill("age_of_miracles", "Age of Miracles", "Cosmic", 3, "Advance the world into its next great age.", 0xFFFFE7A0.toInt()),
+        DivineSkill("awaken_pantheon", "Awaken Pantheon", "Pantheon", 3, "Call eight mythic gods into the living world.", 0xFFFFD27A.toInt()),
+        DivineSkill("summon_odin", "Summon Odin", "Pantheon", 3, "Bring the All-Father of wisdom and runes into the world.", 0xFFB9C7E8.toInt()),
+        DivineSkill("summon_thor", "Summon Thor", "Pantheon", 3, "Call the thunder guardian to walk among mortals.", 0xFFFFD166.toInt()),
+        DivineSkill("summon_freya", "Summon Freyja", "Pantheon", 3, "Call the goddess of life, love and battle.", 0xFFFF91C8.toInt()),
+        DivineSkill("near_demigod", "Awaken Near-Demigods", "Ascension", 2, "Elevate promising mortals toward divine existence.", 0xFF9AD7FF.toInt()),
+        DivineSkill("demigod_ascension", "Ascend Demigods", "Ascension", 3, "Raise worthy near-demigods into true demigods.", 0xFFFFD27A.toInt()),
+        DivineSkill("godly_council", "Convene Divine Council", "Pantheon", 3, "Gather living gods to a shared sacred site.", 0xFFB99BFF.toInt())
     )
 
     private val byId = ALL.associateBy { it.id }

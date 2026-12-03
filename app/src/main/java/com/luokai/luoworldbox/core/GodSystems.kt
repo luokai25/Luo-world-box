@@ -1,0 +1,184 @@
+package com.luokai.luoworldbox.core
+
+import java.io.Serializable
+import kotlin.math.max
+import kotlin.math.min
+
+enum class DivineTier { GOD, DEMIGOD, NEAR_DEMIGOD }
+
+data class GodArchetype(
+    val id: String, val name: String, val domain: String,
+    val color: Int, val signaturePower: String, val temperament: String
+)
+
+class DivineBeing(
+    val id: Int, val archetypeId: String, var name: String, var domain: String,
+    var tier: DivineTier, var x: Float, var y: Float,
+    var linkedCreatureId: Int = -1
+) : Serializable {
+    var hp = 1000f
+    var energy = 100f
+    var influence = 10f
+    var worship = 0f
+    var followers = 0
+    var age = 0f
+    var cooldown = 0f
+    var alive = true
+    var color = 0xFFFFD27A.toInt()
+    var temperament = "watchful"
+}
+
+object GodSystems {
+    val PANTHEON = listOf(
+        GodArchetype("odin", "Odin", "Wisdom, runes and fate", 0xFFB9C7E8.toInt(), "arcane_convergence", "strategic"),
+        GodArchetype("thor", "Thor", "Thunder, storms and guardianship", 0xFFFFD166.toInt(), "storm_crown", "bold"),
+        GodArchetype("freya", "Freyja", "Love, life and battle", 0xFFFF91C8.toInt(), "verdant_bloom", "fierce"),
+        GodArchetype("tyr", "Tyr", "Oaths, justice and courage", 0xFFE8E8F0.toInt(), "divine_aegis", "honorable"),
+        GodArchetype("loki", "Loki", "Change, cunning and mischief", 0xFFB68AFF.toInt(), "time_weave", "unpredictable"),
+        GodArchetype("athena", "Athena", "Strategy, craft and knowledge", 0xFF9ED7E8.toInt(), "soul_awakening", "measured"),
+        GodArchetype("ra", "Ra", "Sun, renewal and kingship", 0xFFFFB347.toInt(), "celestial_blessing", "regal"),
+        GodArchetype("amaterasu", "Amaterasu", "Sunlight, harmony and harvest", 0xFFFFE6A0.toInt(), "genesis", "benevolent"),
+        GodArchetype("poseidon", "Poseidon", "Seas and earthquakes", 0xFF6EB9F0.toInt(), "tide_surge", "proud"),
+        GodArchetype("hades", "Hades", "Underworld, wealth and passage", 0xFF9A83B8.toInt(), "abyssal_rift", "solemn"),
+        GodArchetype("anansi", "Anansi", "Stories, secrets and cleverness", 0xFFE8A66A.toInt(), "time_weave", "playful"),
+        GodArchetype("aetherion", "Aetherion", "Stars, dimensions and creation", 0xFF8CEBFF.toInt(), "starfall", "curious")
+    )
+    private val archetypes = PANTHEON.associateBy { it.id }
+
+    fun beings(world: World): ArrayList<DivineBeing> {
+        if (world.divineEntities == null) world.divineEntities = ArrayList()
+        return world.divineEntities!!
+    }
+
+    private fun nextId(world: World): Int {
+        if (world.nextDivineId < 1) world.nextDivineId = 1
+        return world.nextDivineId++
+    }
+
+    fun summon(world: World, key: String, x: Float, y: Float): DivineBeing? {
+        val a = archetypes[key] ?: return null
+        if (beings(world).count { it.alive && it.tier == DivineTier.GOD } >= 48) return null
+        val god = DivineBeing(nextId(world), a.id, a.name, a.domain, DivineTier.GOD,
+            x.coerceIn(1f, world.w - 2f), y.coerceIn(1f, world.h - 2f))
+        god.hp = 1800f
+        god.color = a.color
+        god.temperament = a.temperament
+        beings(world).add(god)
+        world.fxs().add(Fx(Fx.RING, god.x, god.y, 1.5f, 9f, god.color))
+        world.log("${a.name}, god of ${a.domain}, has entered the world")
+        world.sound("bless")
+        return god
+    }
+
+    fun awakenPantheon(world: World, x: Float, y: Float): Int {
+        var count = 0
+        val chosen = PANTHEON.shuffled(world.rnd).take(8)
+        chosen.forEachIndexed { i, a ->
+            val angle = i * (Math.PI.toFloat() * 2f / chosen.size)
+            val radius = 4f + i % 3
+            if (summon(world, a.id, x + kotlin.math.cos(angle) * radius,
+                    y + kotlin.math.sin(angle) * radius) != null) count++
+        }
+        world.log("The first divine pantheon has awakened: $count gods now walk the world")
+        return count
+    }
+
+    fun ascendNearby(world: World, x: Float, y: Float, radius: Int, tier: DivineTier): Int {
+        val candidates = world.creatures.filter { c ->
+            if (!c.alive || c.inside || c.sp.kind != Kind.SAPIENT) false
+            else { val dx = c.x - x; val dy = c.y - y; dx * dx + dy * dy <= (radius + 2f) * (radius + 2f) }
+        }.sortedByDescending { it.realm * 10f + it.talent * 8f + it.towerPower }
+        var changed = 0
+        val limit = if (tier == DivineTier.NEAR_DEMIGOD) 5 else 2
+        for (c in candidates) {
+            val old = beings(world).firstOrNull { it.alive && it.linkedCreatureId == c.id }
+            if (old != null) {
+                if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD) {
+                    old.tier = DivineTier.DEMIGOD
+                    old.hp = max(old.hp, 420f)
+                    old.influence += 35f
+                    c.realm = max(c.realm, 3)
+                    changed++
+                    world.log("${c.name} has crossed the threshold and become a demigod")
+                }
+                continue
+            }
+            val actualTier = if (tier == DivineTier.DEMIGOD &&
+                (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) DivineTier.DEMIGOD else tier
+            val being = DivineBeing(nextId(world), "mortal_ascendant",
+                c.name.ifBlank { "The Awakened" }, "Mortal-born divinity", actualTier, c.x, c.y, c.id)
+            being.hp = if (actualTier == DivineTier.DEMIGOD) 500f else 180f
+            being.color = if (actualTier == DivineTier.DEMIGOD) 0xFFFFD27A.toInt() else 0xFF9AD7FF.toInt()
+            beings(world).add(being)
+            c.realm = max(c.realm, if (actualTier == DivineTier.DEMIGOD) 3 else 1)
+            c.talent = max(c.talent, 0.25f)
+            changed++
+            world.log("${c.name} has awakened as ${if (actualTier == DivineTier.DEMIGOD) "a demigod" else "a near-demigod"}")
+            if (changed >= limit) break
+        }
+        if (changed == 0) world.log("No eligible mortal was found within the divine circle")
+        return changed
+    }
+
+    fun council(world: World, x: Float, y: Float): Int {
+        val gods = beings(world).filter { it.alive && it.tier == DivineTier.GOD }
+        if (gods.size < 2) { world.log("A divine council requires at least two living gods"); return 0 }
+        val radius = minOf(world.w, world.h) * 0.08f
+        gods.forEachIndexed { i, god ->
+            val angle = i * (Math.PI.toFloat() * 2f / gods.size)
+            god.x = (x + kotlin.math.cos(angle) * radius).coerceIn(1f, world.w - 2f)
+            god.y = (y + kotlin.math.sin(angle) * radius).coerceIn(1f, world.h - 2f)
+            god.energy = min(100f, god.energy + 25f)
+            god.influence = min(1000f, god.influence + 10f)
+        }
+        world.fxs().add(Fx(Fx.RING, x, y, 2f, radius, 0xFFB99BFF.toInt()))
+        world.log("The gods have gathered in council")
+        return gods.size
+    }
+
+    fun tick(world: World, dt: Float) {
+        val all = beings(world)
+        if (all.isEmpty()) return
+        for (b in all) {
+            if (!b.alive) continue
+            b.age += dt / YEAR_SEC
+            b.energy = min(100f, b.energy + dt * (0.08f + b.worship * 0.0004f))
+            b.cooldown = max(0f, b.cooldown - dt)
+            if (b.linkedCreatureId >= 0) {
+                val mortal = world.creatures.firstOrNull { it.id == b.linkedCreatureId && it.alive }
+                if (mortal == null) { b.alive = false; continue }
+                b.x = mortal.x; b.y = mortal.y
+                b.hp = max(b.hp, mortal.maxHp * if (b.tier == DivineTier.DEMIGOD) 5f else 1.8f)
+            } else if (world.rnd.nextFloat() < 0.18f) {
+                b.x = (b.x + (world.rnd.nextFloat() - 0.5f) * 1.44f).coerceIn(1f, world.w - 2f)
+                b.y = (b.y + (world.rnd.nextFloat() - 0.5f) * 1.44f).coerceIn(1f, world.h - 2f)
+            }
+            val radius = if (b.tier == DivineTier.GOD) 18f else 9f
+            var nearby = 0
+            for (c in world.creatures) if (c.alive && c.sp.kind == Kind.SAPIENT) {
+                val dx = c.x - b.x; val dy = c.y - b.y
+                if (dx * dx + dy * dy <= radius * radius) nearby++
+            }
+            b.followers = nearby
+            b.worship = min(10000f, b.worship + nearby * dt * 0.002f)
+            b.influence = min(1000f, b.influence + dt * (0.02f + nearby * 0.001f))
+            if (b.cooldown <= 0f && b.energy >= 18f && nearby > 0 && world.rnd.nextFloat() < 0.35f) {
+                val a = archetypes[b.archetypeId]
+                if (a != null && b.tier == DivineTier.GOD) {
+                    world.applyPower(a.signaturePower, b.x, b.y, 2)
+                    b.energy -= 18f
+                    b.cooldown = 35f + world.rnd.nextFloat() * 45f
+                    world.log("${b.name} intervened for $nearby followers")
+                } else if (b.tier != DivineTier.GOD) {
+                    world.forEachNear(b.x, b.y, 4f) {
+                        if (it.sp.kind == Kind.SAPIENT && it.hp < it.maxHp * 0.45f)
+                            it.hp = min(it.maxHp, it.hp + it.maxHp * 0.12f)
+                    }
+                    b.energy -= 12f
+                    b.cooldown = 28f
+                }
+            }
+        }
+        all.removeAll { !it.alive }
+    }
+}
