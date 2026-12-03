@@ -1067,7 +1067,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val starter = Content.buildingById["lean_to"]
             if (starter != null) {
                 val homesNeeded = ceil(migrants.size.toFloat() / starter.cap.coerceAtLeast(1)).toInt()
-                    .coerceAtLeast(3).coerceAtMost(8)
+                    .coerceAtLeast(3).coerceAtMost(16)
                 repeat(homesNeeded) {
                     val anchor = civFindSpot(colony, starter)
                     if (anchor >= 0) civPlaceNow(colony, starter, anchor)
