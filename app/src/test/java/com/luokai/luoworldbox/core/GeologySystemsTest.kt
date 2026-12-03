@@ -57,4 +57,21 @@ class GeologySystemsTest {
         }
         assertTrue(found)
     }
+    @Test
+    fun mineralRichnessIsBoundedAndFaultsConcentrateDeposits() {
+        val quiet = TectonicSample(0, 1, PlateBoundary.NONE, 0f, 0f)
+        val transform = TectonicSample(0, 1, PlateBoundary.TRANSFORM, 1f, 0f)
+        val divergent = TectonicSample(0, 1, PlateBoundary.DIVERGENT, 1f, 0f)
+        val convergent = TectonicSample(0, 1, PlateBoundary.CONVERGENT, 1f, 1f)
+        val base = GeologySystems.mineralRichnessMultiplier(quiet)
+        assertEquals(1f, base, 0f)
+        assertTrue(GeologySystems.mineralRichnessMultiplier(transform) > base)
+        assertTrue(GeologySystems.mineralRichnessMultiplier(divergent) > base)
+        assertTrue(GeologySystems.mineralRichnessMultiplier(convergent) >
+            GeologySystems.mineralRichnessMultiplier(divergent))
+        for (sample in listOf(quiet, transform, divergent, convergent)) {
+            assertTrue(GeologySystems.mineralRichnessMultiplier(sample) in 1f..1.35f)
+        }
+    }
+
 }
