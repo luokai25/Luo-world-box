@@ -58,13 +58,21 @@ class AppUpdateManager(private val activity: Activity) {
     }
 
     fun stop() {
-        val callback = networkCallback ?: return
-        try {
-            (activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
-                .unregisterNetworkCallback(callback)
-        } catch (_: Exception) {
+        networkCallback?.let { callback ->
+            try {
+                (activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
+                    .unregisterNetworkCallback(callback)
+            } catch (_: Exception) {
+            }
         }
         networkCallback = null
+        if (receiverRegistered) {
+            try {
+                activity.unregisterReceiver(downloadReceiver)
+            } catch (_: Exception) {
+            }
+            receiverRegistered = false
+        }
     }
 
     private fun hasInternet(): Boolean {
@@ -203,7 +211,7 @@ class AppUpdateManager(private val activity: Activity) {
                         digest.update(buffer, 0, count)
                     }
                 } ?: throw IllegalStateException("Downloaded file unavailable")
-                digest.digest().joinToString("") { "%02x".format(it) }.equals(expected, ignoreCase = true)
+                digest.digest().joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }.equals(expected, ignoreCase = true)
             } catch (_: Exception) {
                 false
             }
