@@ -117,7 +117,7 @@ class MainActivity : Activity(), GameView.Host {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        openMenu()
+        if (!view.closePanelIfOpen()) openMenu()
     }
 
     @Suppress("DEPRECATION")
@@ -155,16 +155,7 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     override fun showInfo(title: String, text: String) {
-        runOnUiThread {
-            val tv = TextView(this).apply {
-                this.text = text
-                typeface = Typeface.MONOSPACE
-                textSize = 12f
-                setPadding(dp(18), dp(10), dp(18), dp(10))
-            }
-            val sv = ScrollView(this).apply { addView(tv) }
-            present(AlertDialog.Builder(this).setTitle(title).setView(sv).setPositiveButton("Close", null))
-        }
+        runOnUiThread { view.showPanel(title, text) }
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()

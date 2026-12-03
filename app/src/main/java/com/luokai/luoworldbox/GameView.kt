@@ -105,6 +105,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_DIMENSION_ERASE = 10
     private val MODE_DIMENSION_ROTATE = 11
     private val MODE_DIMENSION_HARVEST = 12
+    private val MODE_PANEL = 13
+    @Volatile private var panelOpen = false
+    @Volatile private var panelTitle = ""
+    @Volatile private var panelBody = ""
+    @Volatile private var panelScroll = 0f
+    private var panelLastY = 0f
+    private var panelDragged = false
     @Volatile private var dimensionalView = true
     @Volatile private var dimensionalCreate = false
     @Volatile private var dimensionalMove = false
@@ -290,6 +297,24 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     fun currentWorldSize(): Int = world?.w ?: 128
 
+    /** Shared in-world Canvas panel. The simulation is frozen while it is visible. */
+    fun showPanel(title: String, body: String) {
+        panelTitle = title
+        panelBody = body
+        panelScroll = 0f
+        panelOpen = true
+        mode = MODE_PANEL
+        invalidate()
+    }
+
+    fun closePanelIfOpen(): Boolean {
+        if (!panelOpen) return false
+        panelOpen = false
+        panelScroll = 0f
+        mode = MODE_NONE
+        return true
+    }
+
     // ------------------------------------------------------------------ game loop
     override fun run() {
         var last = System.nanoTime()
@@ -309,7 +334,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val w = world
             if (w != null && !loading) {
                 handleHeld(w, now / 1_000_000L)
-                if (!paused && !appPaused) {
+                if (!paused && !appPaused && !panelOpen) {
                     acc += dt * speeds[speedIdx]
                     var n = 0
                     while (acc >= STEP && n < 10) {
@@ -402,6 +427,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (loading || world == null) return true
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                if (panelOpen) {
+                    downX = ev.x; downY = ev.y; lastX = ev.x; lastY = ev.y
+                    downT = ev.eventTime; moved = false; panelDragged = false
+                    panelLastY = ev.y; mode = MODE_PANEL
+                    return true
+                }
                 downX = ev.x; downY = ev.y; lastX = ev.x; lastY = ev.y
                 downT = ev.eventTime; moved = false
                 menuRect(rect)
@@ -441,6 +472,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             MotionEvent.ACTION_MOVE -> {
                 if (hypot(ev.x - downX, ev.y - downY) > 10 * dp) moved = true
                 when (mode) {
+                    MODE_PANEL -> {
+                        val delta = panelLastY - ev.y
+                        if (kotlin.math.abs(delta) > 1f) {
+                            panelScroll = (panelScroll + delta).coerceAtLeast(0f)
+                            panelDragged = true
+                        }
+                        panelLastY = ev.y
+                    }
                     MODE_HUD -> {
                         if (ev.x >= powerX0 - pad || hudStartX >= powerX0 - pad) {
                             if (hudStartX >= powerX0 - pad) {
@@ -490,6 +529,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             MotionEvent.ACTION_UP -> {
                 val tap = !moved && ev.eventTime - downT < 400
                 when (mode) {
+                    MODE_PANEL -> if (!panelDragged && tap) {
+                        val pr = panelRect()
+                        val close = RectF(pr.right - 52f * dp, pr.top + 12f * dp, pr.right - 12f * dp, pr.top + 52f * dp)
+                        if (close.contains(ev.x, ev.y) || !pr.contains(ev.x, ev.y)) closePanelIfOpen()
+                    }
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
@@ -555,48 +599,55 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cmds.add(Runnable {
             val w = world ?: return@Runnable
             if (dimensionalView) {
-                val dimensionalState = DimensionalSystems.state(w)
-                val cell = DimensionalSystems.nearestCell(w, wx, wy, dimensionalState.observerZ, dimensionalState.observerW, max(2f, reach * 1.8f))
+                val ds = DimensionalSystems.state(w)
+                val cell = DimensionalSystems.nearestCell(w, wx, wy, ds.observerZ, ds.observerW, max(2f, reach * 1.8f))
                 if (cell != null) {
-                    val body = "FOUR-DIMENSIONAL HYPERVOXEL\nMaterial: " + cell.material +
-                        "\nX=" + cell.x + " Y=" + cell.y + " Z=" + cell.z + " W=" + cell.w
-                    ui.post { host.showInfo(cell.material, body) }
+                    ui.post { host.showInfo(cell.material, "FOUR-DIMENSIONAL HYPERVOXEL\nMaterial: ${cell.material}\nX=${cell.x} Y=${cell.y} Z=${cell.z} W=${cell.w}") }
                     return@Runnable
                 }
-                val dimensional = DimensionalSystems.nearest(w, wx, wy, dimensionalState.observerZ, dimensionalState.observerW, max(2f, reach * 1.8f))
-                if (dimensional != null) {
-                    selectedDimensionalId = dimensional.id
-                    val body = "FOUR-DIMENSIONAL OBJECT\n" + dimensional.name + "\nForm: " + dimensional.form +
-                        "\nX=" + dimensional.x + " Y=" + dimensional.y + " Z=" + dimensional.z + " W=" + dimensional.w +
-                        (if (dimensional.form == "W-Gate") "\n\nSelect ENTER GATE to travel directly to this structure's Z/W cross-section." else "\n\nTap MOVE, then choose a destination. Z− / Z+ and W− / W+ move this structure through the extra spatial axes.")
-                    ui.post { host.showInfo(dimensional.name, body) }
+                val item = DimensionalSystems.nearest(w, wx, wy, ds.observerZ, ds.observerW, max(2f, reach * 1.8f))
+                if (item != null) {
+                    selectedDimensionalId = item.id
+                    val extra = if (item.form == "W-Gate") "\n\nSelect ENTER GATE to travel to this structure's Z/W cross-section." else "\n\nUse MOVE, Z− / Z+ and W− / W+ to reposition this structure."
+                    ui.post { host.showInfo(item.name, "FOUR-DIMENSIONAL OBJECT\nForm: ${item.form}\nX=${item.x} Y=${item.y} Z=${item.z} W=${item.w}$extra") }
                     return@Runnable
                 }
             }
-            val c = w.creatureAt(wx, wy, reach)
-            var title = ""
-            var body = ""
-            if (c != null) {
-                title = c.sp.name
-                body = Report.creature(w, c)
-            } else {
-                for (v in w.villages) {
-                    val dx = v.cx - wx; val dy = v.cy - wy
-                    if (dx * dx + dy * dy < v.radius * v.radius) {
-                        title = "Village ${v.name}"
-                        body = Report.village(w, v)
-                        break
+            val divine = GodSystems.beings(w).filter { it.alive }.minByOrNull {
+                val dx = it.x - wx; val dy = it.y - wy; dx * dx + dy * dy
+            }?.takeIf { val dx = it.x - wx; val dy = it.y - wy; dx * dx + dy * dy <= reach * reach }
+            if (divine != null) {
+                val body = "DIVINE ENTITY\nTier: ${divine.tier}\nDivine rank: ${divine.divineRank}\nDomain: ${divine.domain}\nFollowers: ${divine.followers}\nWorship: ${divine.worship.toInt()}\nInfluence: ${divine.influence.toInt()}\nTemperament: ${divine.temperament}"
+                ui.post { host.showInfo(divine.name, body) }
+                return@Runnable
+            }
+            val creature = w.creatureAt(wx, wy, reach)
+            if (creature != null) {
+                ui.post { host.showInfo(creature.sp.name, Report.creature(w, creature)) }
+                return@Runnable
+            }
+            for (v in w.villages) {
+                for (b in v.buildings) {
+                    val bt = b.bt
+                    val cx = b.x + bt.w * 0.5f; val cy = b.y + bt.h * 0.5f
+                    val dx = cx - wx; val dy = cy - wy
+                    val radius = max(reach, max(bt.w, bt.h) * 0.75f)
+                    if (dx * dx + dy * dy <= radius * radius) {
+                        val body = "SETTLEMENT BUILDING\nVillage: ${v.name}\nBuilding type ID: ${b.type}\nLocation: ${b.x}, ${b.y}\nFootprint: ${bt.w} × ${bt.h}\nSettlement population: ${v.pop}\nEra: ${v.era}\nTechnology: ${v.tech}"
+                        ui.post { host.showInfo("Building · ${v.name}", body) }
+                        return@Runnable
                     }
                 }
             }
-            if (title.isEmpty()) {
-                val tower = TowerSystems.nearest(w, wx, wy, max(8f, reach))
-                if (tower != null) {
-                    title = "Tower of 99 Trials"
-                    body = TowerSystems.describe(w, tower)
+            for (v in w.villages) {
+                val dx = v.cx - wx; val dy = v.cy - wy
+                if (dx * dx + dy * dy < v.radius * v.radius) {
+                    ui.post { host.showInfo("Village ${v.name}", Report.village(w, v)) }
+                    return@Runnable
                 }
             }
-            if (title.isNotEmpty()) ui.post { host.showInfo(title, body) }
+            val tower = TowerSystems.nearest(w, wx, wy, max(8f, reach))
+            if (tower != null) ui.post { host.showInfo("Tower of 99 Trials", TowerSystems.describe(w, tower)) }
         })
     }
 
@@ -690,7 +741,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         dst.set(ox, oy, ox + w.w * s, oy + w.h * s)
         mapPaint.isFilterBitmap = s < 1.2f
         canvas.drawBitmap(bitmap!!, null, dst, mapPaint)
-        val effDt = if (paused || appPaused) 0f else frameDt
+        val effDt = if (paused || appPaused || panelOpen) 0f else frameDt
         fx.begin(width, height, s, camX - width / 2f / s, camY - height / 2f / s, camX + width / 2f / s, camY + height / 2f / s)
         fx.update(w, effDt)
 
@@ -832,6 +883,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawTowers(canvas, w, s, ox, oy)
         drawCreatures(canvas, w, s, ox, oy)
         drawDivineBeings(canvas, w, s, ox, oy)
+        drawAtmosphericClouds(canvas, w, s, ox, oy)
         fx.drawShapes(canvas, w, ox, oy)
         drawDayNight(canvas, w, s, ox, oy)
         if (dimensionalView) drawDimensionalWorld(canvas, w, ox, oy, s)
@@ -839,6 +891,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fx.drawScreen(canvas)
         drawBrush(canvas)
         drawHud(canvas, w)
+        if (panelOpen) drawCanvasPanel(canvas)
     }
 
     private fun drawVillages(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
@@ -1742,6 +1795,181 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         if (dx != 0f || dy != 0f || dz != 0f || dxy != 0f || dxz != 0f || dyz != 0f)
             DimensionalSystems.rotateCamera(w, dx, dy, dz, dxy, dxz, dyz)
+    }
+
+    private fun panelRect(): RectF = RectF(
+        width * 0.055f, max(58f * dp, height * 0.105f),
+        width * 0.945f, min(height - 42f * dp, height * 0.875f)
+    )
+
+    private fun wrapPanelLines(body: String, maxWidth: Float): List<String> {
+        text.textSize = 12.5f * dp
+        val result = ArrayList<String>()
+        for (raw in body.split('\n')) {
+            if (raw.isEmpty()) { result.add(""); continue }
+            var remaining = raw
+            while (remaining.isNotEmpty()) {
+                val count = text.breakText(remaining, true, maxWidth, null).coerceAtLeast(1)
+                var end = count
+                if (count < remaining.length) {
+                    val space = remaining.lastIndexOf(' ', count - 1)
+                    if (space > 0) end = space
+                }
+                result.add(remaining.substring(0, end).trimEnd())
+                remaining = remaining.substring(end).trimStart()
+            }
+        }
+        return result
+    }
+
+    private fun drawCanvasPanel(canvas: Canvas) {
+        val p = panelRect()
+        fill.style = Paint.Style.FILL
+        fill.color = 0xA900060A.toInt()
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+        fill.color = 0xFF111A1B.toInt()
+        canvas.drawRoundRect(p, 18f * dp, 18f * dp, fill)
+        fill.color = 0xFF202B27.toInt()
+        canvas.drawRoundRect(p.left + 5f * dp, p.top + 5f * dp, p.right - 5f * dp, p.bottom - 5f * dp, 14f * dp, 14f * dp, fill)
+        stroke.style = Paint.Style.STROKE
+        stroke.strokeWidth = 1.8f * dp
+        stroke.color = 0xFFFFD27A.toInt()
+        canvas.drawRoundRect(p, 18f * dp, 18f * dp, stroke)
+        stroke.strokeWidth = 1f * dp
+        stroke.color = 0xFF647B62.toInt()
+        canvas.drawRoundRect(p.left + 8f * dp, p.top + 8f * dp, p.right - 8f * dp, p.bottom - 8f * dp, 12f * dp, 12f * dp, stroke)
+
+        val headerBottom = p.top + 68f * dp
+        fill.color = 0xFF293B34.toInt()
+        canvas.drawRoundRect(p.left + 2f * dp, p.top + 2f * dp, p.right - 2f * dp, headerBottom, 15f * dp, 15f * dp, fill)
+        fill.color = 0xFFFFD27A.toInt()
+        canvas.drawRect(p.left + 16f * dp, headerBottom - 2f * dp, p.right - 16f * dp, headerBottom, fill)
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        text.textSize = 9f * dp
+        text.color = 0xFF9AC7A1.toInt()
+        canvas.drawText("LUO WORLD  /  FIELD INSPECTION", p.left + 18f * dp, p.top + 20f * dp, text)
+        text.textSize = 18f * dp
+        text.color = 0xFFFFE5A8.toInt()
+        val safeTitle = if (text.measureText(panelTitle) > p.width() - 92f * dp) panelTitle.take(28) + "…" else panelTitle
+        canvas.drawText(safeTitle, p.left + 18f * dp, p.top + 47f * dp, text)
+
+        val close = RectF(p.right - 52f * dp, p.top + 12f * dp, p.right - 12f * dp, p.top + 52f * dp)
+        fill.color = 0xFF3B2926.toInt()
+        canvas.drawRoundRect(close, 10f * dp, 10f * dp, fill)
+        stroke.color = 0xFFFFA58B.toInt()
+        stroke.strokeWidth = 1.2f * dp
+        canvas.drawRoundRect(close, 10f * dp, 10f * dp, stroke)
+        canvas.drawLine(close.left + 13f * dp, close.top + 13f * dp, close.right - 13f * dp, close.bottom - 13f * dp, stroke)
+        canvas.drawLine(close.right - 13f * dp, close.top + 13f * dp, close.left + 13f * dp, close.bottom - 13f * dp, stroke)
+
+        val body = RectF(p.left + 17f * dp, headerBottom + 12f * dp, p.right - 17f * dp, p.bottom - 18f * dp)
+        fill.color = 0xFF17211E.toInt()
+        canvas.drawRoundRect(body, 9f * dp, 9f * dp, fill)
+        val lines = wrapPanelLines(panelBody, body.width() - 24f * dp)
+        val lineHeight = 19f * dp
+        val totalHeight = lines.size * lineHeight
+        val maxScroll = max(0f, totalHeight - body.height() + 12f * dp)
+        panelScroll = panelScroll.coerceIn(0f, maxScroll)
+        canvas.save()
+        canvas.clipRect(body.left + 7f * dp, body.top + 7f * dp, body.right - 7f * dp, body.bottom - 7f * dp)
+        var y = body.top + 25f * dp - panelScroll
+        for (line in lines) {
+            if (y > body.top - lineHeight && y < body.bottom + lineHeight) {
+                val heading = line.isNotBlank() && line.length <= 34 && line == line.uppercase() && !line.contains("  ")
+                text.typeface = if (heading) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+                text.textSize = if (heading) 11f * dp else 12.5f * dp
+                text.color = if (heading) 0xFFFFD27A.toInt() else 0xFFE0E8DF.toInt()
+                canvas.drawText(line, body.left + 13f * dp, y, text)
+            }
+            y += lineHeight
+        }
+        canvas.restore()
+        if (maxScroll > 0f) {
+            val track = RectF(p.right - 8f * dp, body.top + 10f * dp, p.right - 5f * dp, body.bottom - 10f * dp)
+            fill.color = 0xFF3C4B43.toInt()
+            canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
+            val thumbH = max(26f * dp, track.height() * body.height() / totalHeight)
+            val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / maxScroll)
+            fill.color = 0xFFFFD27A.toInt()
+            canvas.drawRoundRect(track.left, thumbTop, track.right, thumbTop + thumbH, 2f * dp, 2f * dp, fill)
+        }
+        text.textAlign = Paint.Align.CENTER
+        text.typeface = android.graphics.Typeface.DEFAULT
+        text.textSize = 9f * dp
+        text.color = 0xFF9BAF9F.toInt()
+        canvas.drawText("DRAG TO SCROLL  •  TAP OUTSIDE OR X TO CLOSE", p.centerX(), p.bottom - 5f * dp, text)
+        fill.style = Paint.Style.FILL
+        stroke.style = Paint.Style.STROKE
+    }
+
+    private fun drawAtmosphericClouds(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
+        val climate = WorldClimateSystems.sampleAt(w, camX.toInt(), camY.toInt())
+        val storm = climate.weather == WorldWeather.STORM
+        val rain = climate.weather == WorldWeather.RAIN
+        val cloudCount = when {
+            storm -> 18
+            rain -> 14
+            climate.weather == WorldWeather.MIST -> 11
+            else -> 8
+        }
+        val phase = w.time.toFloat()
+        for (i in 0 until cloudCount) {
+            val hx = TileRender.hash(i * 137 + (w.seed and 0x7FFFFFFF).toInt(), i * 71 + 19)
+            val hy = TileRender.hash(i * 83 + 47, i * 193 + (w.seed ushr 32).toInt())
+            val drift = phase * (0.018f + (i % 4) * 0.006f)
+            val wx = (((hx and 0x7FFFFFFF) % w.w).toFloat() + drift) % w.w
+            val wy = (hy and 0x7FFFFFFF) % w.h
+            val cx = ox + wx * s
+            val cy = oy + wy * s + sin(phase * 0.12f + i) * 3f * dp
+            val radius = (5f + (i % 4) * 2.2f) * s
+            if (cx < -radius * 3f || cx > width + radius * 3f || cy < -radius * 2f || cy > height + radius * 2f) continue
+            fill.color = if (storm) 0x25313D50 else if (rain) 0x1F34445A else 0x142B3A4A
+            oval.set(cx - radius * 1.8f, cy - radius * 0.34f, cx + radius * 1.8f, cy + radius * 0.52f)
+            canvas.drawOval(oval, fill)
+            val alpha = if (storm) 34 else if (rain) 28 else 18
+            fill.color = (alpha shl 24) or (if (storm) 0x00B8C5D8 else 0x00E8F1F4)
+            canvas.drawCircle(cx - radius * 0.65f, cy, radius * 0.62f, fill)
+            canvas.drawCircle(cx, cy - radius * 0.2f, radius * 0.82f, fill)
+            canvas.drawCircle(cx + radius * 0.68f, cy + radius * 0.02f, radius * 0.58f, fill)
+        }
+        if (storm) {
+            val pulse = sin(phase * 0.72f + (w.seed and 31L).toFloat())
+            if (pulse > 0.94f) {
+                val bx = width * (0.18f + ((w.seed ushr 4) and 63L).toFloat() / 100f)
+                val by = height * 0.08f
+                val ex = bx + sin(phase * 5f) * width * 0.09f
+                val ey = height * 0.57f
+                val path = Path()
+                path.moveTo(bx, by)
+                var px = bx; var py = by
+                for (step in 1..7) {
+                    px += (ex - bx) / 7f + sin(phase * 9f + step * 2.3f) * 11f * dp
+                    py += (ey - by) / 7f
+                    path.lineTo(px, py)
+                }
+                addPaint.color = 0x6686BFFF.toInt()
+                addPaint.style = Paint.Style.STROKE
+                addPaint.strokeWidth = 10f * dp
+                canvas.drawPath(path, addPaint)
+                stroke.color = 0xFFF0F6FF.toInt()
+                stroke.strokeWidth = 2.2f * dp
+                canvas.drawPath(path, stroke)
+                for (branch in 0..1) {
+                    val fx = bx + (ex - bx) * (0.36f + branch * 0.27f)
+                    val fy = by + (ey - by) * (0.36f + branch * 0.27f)
+                    val fork = Path()
+                    fork.moveTo(fx, fy)
+                    fork.lineTo(fx + (if (branch == 0) -1f else 1f) * 18f * dp, fy + 25f * dp)
+                    fork.lineTo(fx + (if (branch == 0) -1f else 1f) * 29f * dp, fy + 44f * dp)
+                    stroke.strokeWidth = 1.1f * dp
+                    canvas.drawPath(fork, stroke)
+                }
+                fill.color = 0x16DCEBFF
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+            }
+            addPaint.style = Paint.Style.FILL
+        }
     }
 
     private fun drawDimensionalControls(canvas: Canvas, w: World) {
