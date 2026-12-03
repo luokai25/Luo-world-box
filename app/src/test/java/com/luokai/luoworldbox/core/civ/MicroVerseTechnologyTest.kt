@@ -1,0 +1,30 @@
+package com.luokai.luoworldbox.core.civ
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MicroVerseTechnologyTest {
+    @Test fun everyFrontierTechnologyHasACompleteAuthoredProfile() {
+        assertEquals(21, MicroVerseTechnology.profiles.size)
+        assertTrue(MicroVerseTechnology.validate().toString(), MicroVerseTechnology.validate().isEmpty())
+        for (profile in MicroVerseTechnology.profiles) {
+            assertTrue(Content.techById.containsKey(profile.technologyId))
+            assertNotNull(MicroVerseTechnology.profile(profile.technologyId))
+            assertTrue(profile.users.isNotBlank())
+            assertTrue(profile.applications.isNotBlank())
+            assertTrue(profile.limitations.isNotBlank())
+            assertTrue(profile.risks.isNotBlank())
+        }
+    }
+    @Test fun frontierDisciplinesUseTheExistingResearchEngine() {
+        assertEquals(ResearchField.COMPUTATION, KnowledgeSystems.fieldOf("quantum_computing"))
+        assertEquals(ResearchField.LIFE_SCIENCE, KnowledgeSystems.fieldOf("stellar_biology"))
+        assertEquals(ResearchField.REALITY, KnowledgeSystems.fieldOf("law_sculpting"))
+        assertEquals(ResearchField.DIMENSIONAL, KnowledgeSystems.fieldOf("void_mining"))
+        assertEquals(ResearchField.TEMPORAL, KnowledgeSystems.fieldOf("chronal_navigation"))
+        assertEquals(ResearchField.COSMIC_ENGINEERING, KnowledgeSystems.fieldOf("powered_exoskeletons"))
+        assertTrue(KnowledgeSystems.validateTechGraph().toString(), KnowledgeSystems.validateTechGraph().isEmpty())
+    }
+}

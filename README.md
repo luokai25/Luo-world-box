@@ -1,7 +1,6 @@
-# Luo World Box
+# Luo Micro Verse
 
-A god-simulator sandbox for **Android**. Shape a world, spawn life, and watch villages grow into
-kingdoms that trade, fight and burn. Free for everyone:
+An anime-inspired god-simulator sandbox for **Android**. Shape a living world, spawn life, and watch civilizations evolve—from their first shelters to reality-engineering cultures. The project is expanding as **Luo Micro Verse**: the same playable world simulation, deepened with stranger sciences, impossible engineering, and new layers of possibility. Free for everyone:
 
 - **No ads, no purchases, no locked features.** Every power is unlocked from the first launch.
 - **No permissions** at all (no internet, no tracking).
@@ -21,10 +20,11 @@ kingdoms that trade, fight and burn. Free for everyone:
   sparkles; earthquake cracks; sparks when villagers chop, mine and build.
 - **Pixel-art everything:** every creature, tree and house is a real sprite (walk cycles, facing,
   kingdom-coloured roofs that grow from huts to big houses). Terrain has relief shading and foam shorelines.
-- **Civilization from the Stone Age to the Space Age:** 12 eras and 174 technologies that villages discover
+- **Civilization from the Stone Age to the Space Age:** 12 eras and 195 technologies that villages discover
   on their own (their culture decides what they favour), 135 building types drawn in the style of each people
   (human, elf, orc, dwarf), and about 85 kinds of tool, weapon, armour and artifact that smiths craft in 16
   materials, five-plus quality levels and magical affixes: tens of thousands of distinct items.
+- **Luo Micro Verse frontier sciences:** the original research graph is preserved and extended with 21 authored inventions: powered exoskeletons, autonomous cognition, synthetic consciousness, reality programming, memory physics, stellar biology, possibility and causality engineering, dimensional architecture, gravity control, chronal navigation, axiom cartography, law sculpting, world-seed engineering and soul computation. Each has defined users, applications, requirements, limitations, risks and operating scale, and all unlock through the existing prerequisite and research systems.
 - **Individual lives matter:** villagers build skills from what they actually do, choose professions from
   those skills and their people's talents (miners, smiths, scholars, soldiers, merchants, priests, mages,
   cultivators...), wear the best gear their village can make, and march to war with it.

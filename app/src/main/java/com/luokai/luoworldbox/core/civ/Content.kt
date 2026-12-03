@@ -239,6 +239,27 @@ ley_line_cartography|Ley-Line Cartography|7|ley_line_mapping,exploration
 dimensional_cartography|Dimensional Cartography|9|portal_theory,ley_line_cartography
 cosmic_archives|Cosmic Archives|10|star_magic,dimensional_cartography
 universal_synthesis|Universal Synthesis|11|cosmic_archives,artificial_intelligence
+powered_exoskeletons|Powered Exoskeletons|11|nanotechnology,robotics
+autonomous_cognition|Autonomous Cognition|11|artificial_intelligence,robotics
+synthetic_consciousness|Synthetic Consciousness|11|autonomous_cognition,artificial_intelligence
+reality_programming|Reality Programming|11|universal_synthesis,artificial_intelligence
+memory_physics|Memory Physics|11|soul_lore,universal_synthesis
+stellar_biology|Stellar Biology|11|genetics,star_magic
+possibility_engineering|Possibility Engineering|11|reality_programming,dimensional_weaving
+causality_engineering|Causality Engineering|11|possibility_engineering,warp_theory
+dimensional_architecture|Dimensional Architecture|11|dimensional_weaving,engineering
+living_worldcraft|Living Worldcraft|11|living_architecture,stellar_biology
+gravity_control|Gravity Control|11|warp_theory,antimatter
+chronal_navigation|Chronal Navigation|11|causality_engineering,dimensional_weaving
+quantum_computing|Quantum Computing|11|semiconductors,artificial_intelligence
+universal_language|Universal Language|11|spirit_linguistics,cosmic_archives
+axiom_cartography|Axiom Cartography|11|universal_synthesis,dimensional_cartography
+law_sculpting|Law Sculpting|11|axiom_cartography,reality_programming
+void_mining|Void Mining|11|dimensional_architecture,antimatter
+world_seed_engineering|World-Seed Engineering|11|living_worldcraft,terraforming
+possibility_engines|Possibility Engines|11|possibility_engineering,quantum_computing
+star_forging|Star Forging|11|stellar_biology,orbital_industry
+soul_computation|Soul Computation|11|synthetic_consciousness,memory_physics
 """
 
     // ------------------------------------------------------------------ materials (res: W wood S stone M metal R rare)

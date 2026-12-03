@@ -5,7 +5,8 @@ import com.luokai.luoworldbox.core.Job
 import com.luokai.luoworldbox.core.Village
 
 enum class ResearchField {
-    GENERAL, NATURAL, ENGINEERING, SOCIETY, MILITARY, COMMERCE, ARCANE, DAO, ECOLOGY, COSMIC
+    GENERAL, NATURAL, ENGINEERING, SOCIETY, MILITARY, COMMERCE, ARCANE, DAO, ECOLOGY, COSMIC,
+    COMPUTATION, LIFE_SCIENCE, REALITY, DIMENSIONAL, TEMPORAL, COSMIC_ENGINEERING
 }
 
 /**
@@ -57,7 +58,20 @@ object KnowledgeSystems {
         "herbalism", "astronomy", "optics", "genetics", "solar_power", "fusion_research"
     )
 
+    private val computation = setOf("autonomous_cognition", "synthetic_consciousness", "quantum_computing", "soul_computation")
+    private val lifeScience = setOf("stellar_biology", "living_worldcraft")
+    private val reality = setOf("reality_programming", "memory_physics", "possibility_engineering", "universal_language", "axiom_cartography", "law_sculpting")
+    private val dimensional = setOf("dimensional_architecture", "void_mining", "world_seed_engineering")
+    private val temporal = setOf("causality_engineering", "chronal_navigation")
+    private val cosmicEngineering = setOf("powered_exoskeletons", "gravity_control", "possibility_engines", "star_forging")
+
     fun fieldOf(techId: String): ResearchField = when {
+        techId in computation -> ResearchField.COMPUTATION
+        techId in lifeScience -> ResearchField.LIFE_SCIENCE
+        techId in reality -> ResearchField.REALITY
+        techId in dimensional -> ResearchField.DIMENSIONAL
+        techId in temporal -> ResearchField.TEMPORAL
+        techId in cosmicEngineering -> ResearchField.COSMIC_ENGINEERING
         techId in cosmic -> ResearchField.COSMIC
         techId in dao -> ResearchField.DAO
         techId in arcane -> ResearchField.ARCANE
@@ -92,6 +106,12 @@ object KnowledgeSystems {
             ResearchField.SOCIETY -> 0.7f + scholarly * 0.5f + minOf(0.25f, insight * 0.02f)
             ResearchField.COSMIC -> 0.35f + (scholarly + spiritual) * 0.65f + minOf(0.3f, (mana + insight) * 0.01f)
             ResearchField.NATURAL -> 0.6f + scholarly * 0.5f + spiritual * 0.25f + minOf(0.2f, insight * 0.01f)
+            ResearchField.COMPUTATION -> 0.55f + scholarly * 1.0f + minOf(0.25f, insight * 0.02f)
+            ResearchField.LIFE_SCIENCE -> 0.5f + scholarly * 0.7f + spiritual * 0.45f + minOf(0.25f, insight * 0.015f)
+            ResearchField.REALITY -> 0.35f + (scholarly + spiritual) * 0.8f + minOf(0.35f, (mana + insight) * 0.012f)
+            ResearchField.DIMENSIONAL -> 0.4f + (scholarly + spiritual) * 0.7f + minOf(0.3f, (mana + insight) * 0.01f)
+            ResearchField.TEMPORAL -> 0.35f + scholarly * 0.8f + spiritual * 0.6f + minOf(0.3f, insight * 0.015f)
+            ResearchField.COSMIC_ENGINEERING -> 0.5f + scholarly * 0.8f + warlike * 0.2f + minOf(0.25f, craft * 0.02f)
             ResearchField.GENERAL -> 0.7f + scholarly * 0.5f + minOf(0.25f, insight * 0.02f)
         }
     }
@@ -105,6 +125,12 @@ object KnowledgeSystems {
         ResearchField.ARCANE -> setOf("magic", "knowledge")
         ResearchField.DAO -> setOf("cultivation", "religion")
         ResearchField.COSMIC -> setOf("knowledge", "magic", "cultivation")
+        ResearchField.COMPUTATION -> setOf("knowledge", "industry")
+        ResearchField.LIFE_SCIENCE -> setOf("food", "knowledge", "magic")
+        ResearchField.REALITY -> setOf("knowledge", "magic", "cultivation")
+        ResearchField.DIMENSIONAL -> setOf("industry", "knowledge", "magic")
+        ResearchField.TEMPORAL -> setOf("knowledge", "cultivation")
+        ResearchField.COSMIC_ENGINEERING -> setOf("industry", "military", "knowledge")
         ResearchField.GENERAL -> setOf("knowledge")
     }
 
