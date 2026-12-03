@@ -130,6 +130,14 @@ object Powers {
         add(Power("mountain_ascension", "Mountain Ascension", "🏔", Tab.DIVINE, 0, false))
         add(Power("time_weave", "Time Weave", "⌛", Tab.DIVINE, 0, false))
         add(Power("elemental_dominion", "Elemental Dominion", "🌈", Tab.DIVINE, 0, false))
+        add(Power("starfall", "Starfall", "☄", Tab.DIVINE, 0, false))
+        add(Power("storm_crown", "Storm Crown", "⛈", Tab.DIVINE, 0, false))
+        add(Power("divine_aegis", "Divine Aegis", "🛡", Tab.DIVINE, 0, false))
+        add(Power("arcane_convergence", "Arcane Convergence", "💎", Tab.DIVINE, 0, false))
+        add(Power("soul_awakening", "Soul Awakening", "✨", Tab.DIVINE, 0, false))
+        add(Power("great_migration", "Great Migration", "🦬", Tab.DIVINE, 0, false))
+        add(Power("tectonic_rift", "Tectonic Rift", "🌋", Tab.DIVINE, 0, false))
+        add(Power("age_of_miracles", "Age of Miracles", "🌠", Tab.DIVINE, 0, false))
     }
 
     fun forTab(t: Tab): List<Power> = ALL.filter { it.tab == t }
