@@ -247,7 +247,7 @@ object WorldGen {
             repeat(3 + rnd.nextInt(4)) { world.spawnAt(key, p.first, p.second, 3) }
         }
         repeat(min(area / 25000, 140)) {
-            val p = spot { BiomeSystems.isFertile(it) } ?: return@repeat
+            val p = spot { !Tile.isWater(it) && it != Tile.MOUNTAIN && it != Tile.LAVA && it != Tile.CRYSTAL } ?: return@repeat
             val habitat = world.tileAt(p.first.toInt(), p.second.toInt())
             val fauna = BiomeSystems.predators(habitat)
             val key = fauna[rnd.nextInt(fauna.size)]
