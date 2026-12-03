@@ -116,15 +116,15 @@ object Powers {
         add(Power("spirit_vein", "Spirit Vein", "💠", Tab.CIVIL, 0, false))
 
         // ---- Godly worldcraft: creation, restoration, judgment and cosmic control
-        add(Power("genesis", "Genesis", "🌱", Tab.DIVINE, 900, false))
-        add(Power("worldheart", "Awaken Worldheart", "💚", Tab.DIVINE, 1200, false))
-        add(Power("verdant_bloom", "Verdant Bloom", "🌳", Tab.DIVINE, 700, false))
-        add(Power("celestial_blessing", "Celestial Blessing", "☀", Tab.DIVINE, 1000, false))
-        add(Power("abyssal_rift", "Abyssal Rift", "🕳", Tab.DIVINE, 1000, false))
-        add(Power("tide_surge", "Divine Tide", "🌊", Tab.DIVINE, 800, false))
-        add(Power("mountain_ascension", "Mountain Ascension", "🏔", Tab.DIVINE, 1000, false))
-        add(Power("time_weave", "Time Weave", "⌛", Tab.DIVINE, 1200, false))
-        add(Power("elemental_dominion", "Elemental Dominion", "🌈", Tab.DIVINE, 1100, false))
+        add(Power("genesis", "Genesis", "🌱", Tab.DIVINE, 0, false))
+        add(Power("worldheart", "Awaken Worldheart", "💚", Tab.DIVINE, 0, false))
+        add(Power("verdant_bloom", "Verdant Bloom", "🌳", Tab.DIVINE, 0, false))
+        add(Power("celestial_blessing", "Celestial Blessing", "☀", Tab.DIVINE, 0, false))
+        add(Power("abyssal_rift", "Abyssal Rift", "🕳", Tab.DIVINE, 0, false))
+        add(Power("tide_surge", "Divine Tide", "🌊", Tab.DIVINE, 0, false))
+        add(Power("mountain_ascension", "Mountain Ascension", "🏔", Tab.DIVINE, 0, false))
+        add(Power("time_weave", "Time Weave", "⌛", Tab.DIVINE, 0, false))
+        add(Power("elemental_dominion", "Elemental Dominion", "🌈", Tab.DIVINE, 0, false))
     }
 
     fun forTab(t: Tab): List<Power> = ALL.filter { it.tab == t }
