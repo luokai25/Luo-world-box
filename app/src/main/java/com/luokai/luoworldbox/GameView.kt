@@ -565,7 +565,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun renderFrame(canvas: Canvas) {
         frame++
-        canvas.drawColor(0xFF0A0F1E.toInt())
+        canvas.drawColor(0xFF0A0F1EL.toInt())
         val w = world
         if (loading || w == null) { drawLoading(canvas); return }
         if (needFit) {
@@ -656,7 +656,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             for (v in w.villages) {
                 val style = STYLE_OF_SPECIES[Sp.all[v.speciesId].key] ?: 0
                 val k = w.kingdomById(v.kingdomId)
-                val roof = k?.color ?: 0xFFCC4444.toInt()
+                val roof = k?.color ?: 0xFFCC4444L.toInt()
                 if (v.site >= 0 && v.siteType >= 0) {
                     val st = Content.BUILDINGS[v.siteType]
                     val sx = v.site % w.w
@@ -765,17 +765,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             }
             if (c.burning > 0f) {
-                fill.color = 0xFFFF7A1A.toInt()
+                fill.color = 0xFFFF7A1AL.toInt()
                 canvas.drawRect(px - 2 * dp, dst.top - 6 * dp, px + 2 * dp, dst.top - 1 * dp, fill)
             }
             if (c.infected >= 0f) {
-                fill.color = 0xFF66FF66.toInt()
+                fill.color = 0xFF66FF66L.toInt()
                 canvas.drawCircle(px, dst.top - 4 * dp, 2.5f * dp, fill)
             }
             if (s >= 5f && c.hp < c.maxHp) {
                 fill.color = 0xAA000000.toInt()
                 canvas.drawRect(px - sz / 2, dst.bottom + 1, px + sz / 2, dst.bottom + 1 + 3 * dp, fill)
-                fill.color = 0xFF3DDC55.toInt()
+                fill.color = 0xFF3DDC55L.toInt()
                 canvas.drawRect(px - sz / 2, dst.bottom + 1, px - sz / 2 + sz * (c.hp / c.maxHp).coerceIn(0f, 1f), dst.bottom + 1 + 3 * dp, fill)
             }
         }
@@ -787,7 +787,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val dir = if (c.faceRight) 1f else -1f
         val bx = cx - dir * sz * 0.2f
         val by = cy - sz * 0.5f
-        fill.color = when (c.carry) { 1 -> 0xFF8A5A2A.toInt(); 2 -> 0xFFE0C040.toInt(); 3 -> 0xFF8A9AAA.toInt(); else -> 0xFFC0443A.toInt() }
+        fill.color = when (c.carry) { 1 -> 0xFF8A5A2AL.toInt(); 2 -> 0xFFE0C040L.toInt(); 3 -> 0xFF8A9AAAL.toInt(); else -> 0xFFC0443AL.toInt() }
         canvas.drawRect(bx - 2.4f * u, by - 1.4f * u, bx + 2.4f * u, by + 1.4f * u, fill)
         fill.color = 0x55FFFFFF
         canvas.drawRect(bx - 2.4f * u, by - 1.4f * u, bx + 2.4f * u, by - 0.4f * u, fill)
@@ -897,54 +897,54 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             "genesis" -> {
                 addPaint.color = 0x5578E6A0
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                line(0f, 11f, 0f, -4f, 0xFF9BE5A5.toInt())
-                line(0f, 2f, -8f, -5f, 0xFF9BE5A5.toInt())
-                line(0f, -1f, 8f, -9f, 0xFFB6F0A8.toInt())
-                orb(-8f, -5f, 3.5f, 0xFF70C97A.toInt()); orb(8f, -9f, 4f, 0xFFB4E77A.toInt())
-                orb(0f, -5f, 2.5f, 0xFFFFE8A0.toInt())
+                line(0f, 11f, 0f, -4f, 0xFF9BE5A5L.toInt())
+                line(0f, 2f, -8f, -5f, 0xFF9BE5A5L.toInt())
+                line(0f, -1f, 8f, -9f, 0xFFB6F0A8L.toInt())
+                orb(-8f, -5f, 3.5f, 0xFF70C97AL.toInt()); orb(8f, -9f, 4f, 0xFFB4E77AL.toInt())
+                orb(0f, -5f, 2.5f, 0xFFFFE8A0L.toInt())
             }
             "worldheart" -> {
                 addPaint.color = 0x5558E8B0
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                stroke.color = 0xFF78E8C8.toInt(); stroke.strokeWidth = 2f * u
+                stroke.color = 0xFF78E8C8L.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawCircle(cx, cy, 11f * u, stroke)
-                orb(0f, 0f, 6f, 0xFF53CFAE.toInt())
-                line(-8f, -3f, -3f, 0f, 0xFFD4FFE9.toInt()); line(3f, 0f, 8f, 4f, 0xFFD4FFE9.toInt())
-                line(0f, -10f, 0f, -5f, 0xFFD4FFE9.toInt()); line(0f, 5f, 0f, 10f, 0xFFD4FFE9.toInt())
+                orb(0f, 0f, 6f, 0xFF53CFAEL.toInt())
+                line(-8f, -3f, -3f, 0f, 0xFFD4FFE9L.toInt()); line(3f, 0f, 8f, 4f, 0xFFD4FFE9L.toInt())
+                line(0f, -10f, 0f, -5f, 0xFFD4FFE9L.toInt()); line(0f, 5f, 0f, 10f, 0xFFD4FFE9L.toInt())
             }
             "verdant_bloom" -> {
-                line(0f, 12f, 0f, -5f, 0xFF9B6B3B.toInt(), 3f)
-                line(0f, 2f, -8f, -7f, 0xFF80D66F.toInt(), 3f)
-                line(0f, -1f, 8f, -10f, 0xFF80D66F.toInt(), 3f)
-                orb(-9f, -8f, 5f, 0xFF4EAA5B.toInt()); orb(9f, -11f, 5f, 0xFF78D56C.toInt())
-                orb(0f, -7f, 4f, 0xFFB6EA78.toInt())
+                line(0f, 12f, 0f, -5f, 0xFF9B6B3BL.toInt(), 3f)
+                line(0f, 2f, -8f, -7f, 0xFF80D66FL.toInt(), 3f)
+                line(0f, -1f, 8f, -10f, 0xFF80D66FL.toInt(), 3f)
+                orb(-9f, -8f, 5f, 0xFF4EAA5BL.toInt()); orb(9f, -11f, 5f, 0xFF78D56CL.toInt())
+                orb(0f, -7f, 4f, 0xFFB6EA78L.toInt())
             }
             "celestial_blessing" -> {
                 addPaint.color = 0x55FFE7A0
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                stroke.color = 0xFFFFE7A0.toInt(); stroke.strokeWidth = 2f * u
+                stroke.color = 0xFFFFE7A0L.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawCircle(cx, cy, 8f * u, stroke)
-                line(0f, -15f, 0f, -8f, 0xFFFFF2C8.toInt(), 2.5f)
-                line(0f, 8f, 0f, 15f, 0xFFFFF2C8.toInt(), 2.5f)
-                line(-15f, 0f, -8f, 0f, 0xFFFFF2C8.toInt(), 2.5f)
-                line(8f, 0f, 15f, 0f, 0xFFFFF2C8.toInt(), 2.5f)
-                orb(0f, 0f, 4f, 0xFFFFD36A.toInt())
+                line(0f, -15f, 0f, -8f, 0xFFFFF2C8L.toInt(), 2.5f)
+                line(0f, 8f, 0f, 15f, 0xFFFFF2C8L.toInt(), 2.5f)
+                line(-15f, 0f, -8f, 0f, 0xFFFFF2C8L.toInt(), 2.5f)
+                line(8f, 0f, 15f, 0f, 0xFFFFF2C8L.toInt(), 2.5f)
+                orb(0f, 0f, 4f, 0xFFFFD36AL.toInt())
             }
             "abyssal_rift" -> {
                 addPaint.color = 0x663A1C58
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                fill.color = 0xFF171022.toInt()
+                fill.color = 0xFF171022L.toInt()
                 canvas.drawCircle(cx, cy, 9f * u, fill)
-                stroke.color = 0xFFB17AE8.toInt(); stroke.strokeWidth = 2f * u
+                stroke.color = 0xFFB17AE8L.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawArc(RectF(cx - 13f * u, cy - 9f * u, cx + 13f * u, cy + 9f * u), 200f, 270f, false, stroke)
-                orb(-10f, -4f, 1.6f, 0xFFE0B8FF.toInt()); orb(9f, 5f, 1.3f, 0xFFE0B8FF.toInt())
+                orb(-10f, -4f, 1.6f, 0xFFE0B8FFL.toInt()); orb(9f, 5f, 1.3f, 0xFFE0B8FFL.toInt())
             }
             "tide_surge" -> {
                 addPaint.color = 0x554A9DE8
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
                 for (row in 0..2) {
                     val yy = (row * 6 - 6) * u
-                    stroke.color = intArrayOf(0xFFB8E8FF.toInt(), 0xFF6EB9F0.toInt(), 0xFF3E83D0.toInt())[row]
+                    stroke.color = intArrayOf(0xFFB8E8FFL.toInt(), 0xFF6EB9F0L.toInt(), 0xFF3E83D0L.toInt())[row]
                     stroke.strokeWidth = 2.4f * u
                     val rr = RectF(cx - 13f * u, cy + yy - 4f * u, cx - 1f * u, cy + yy + 4f * u)
                     canvas.drawArc(rr, 190f, 160f, false, stroke)
@@ -953,27 +953,27 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             }
             "mountain_ascension" -> {
-                line(-14f, 11f, -4f, -7f, 0xFF9A9DAA.toInt(), 2.5f)
-                line(-4f, -7f, 3f, 11f, 0xFFD9E0EA.toInt(), 2.5f)
-                line(0f, 11f, 8f, -12f, 0xFFB7BEC9.toInt(), 2.5f)
-                line(8f, -12f, 15f, 11f, 0xFFE5EDF8.toInt(), 2.5f)
-                line(5f, -4f, 8f, -9f, 0xFFFFFFFF.toInt(), 2f)
-                line(8f, -9f, 11f, -4f, 0xFFFFFFFF.toInt(), 2f)
+                line(-14f, 11f, -4f, -7f, 0xFF9A9DAAL.toInt(), 2.5f)
+                line(-4f, -7f, 3f, 11f, 0xFFD9E0EAL.toInt(), 2.5f)
+                line(0f, 11f, 8f, -12f, 0xFFB7BEC9L.toInt(), 2.5f)
+                line(8f, -12f, 15f, 11f, 0xFFE5EDF8L.toInt(), 2.5f)
+                line(5f, -4f, 8f, -9f, 0xFFFFFFFFL.toInt(), 2f)
+                line(8f, -9f, 11f, -4f, 0xFFFFFFFFL.toInt(), 2f)
             }
             "time_weave" -> {
-                stroke.color = 0xFFB7A7F5.toInt(); stroke.strokeWidth = 2f * u
+                stroke.color = 0xFFB7A7F5L.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawCircle(cx, cy, 12f * u, stroke)
-                line(0f, 0f, 0f, -8f, 0xFFF1E8FF.toInt(), 2.5f)
-                line(0f, 0f, 7f, 4f, 0xFFF1E8FF.toInt(), 2.5f)
-                line(-8f, -13f, -12f, -9f, 0xFF9D8BFF.toInt()); line(8f, 13f, 12f, 9f, 0xFF9D8BFF.toInt())
-                orb(0f, 0f, 2f, 0xFFFFD27A.toInt())
+                line(0f, 0f, 0f, -8f, 0xFFF1E8FFL.toInt(), 2.5f)
+                line(0f, 0f, 7f, 4f, 0xFFF1E8FFL.toInt(), 2.5f)
+                line(-8f, -13f, -12f, -9f, 0xFF9D8BFFL.toInt()); line(8f, 13f, 12f, 9f, 0xFF9D8BFFL.toInt())
+                orb(0f, 0f, 2f, 0xFFFFD27AL.toInt())
             }
             "elemental_dominion" -> {
-                orb(-7f, -7f, 5f, 0xFFE66A4D.toInt())
-                orb(7f, -7f, 5f, 0xFF5C9DDF.toInt())
-                orb(-7f, 7f, 5f, 0xFF68C47A.toInt())
-                orb(7f, 7f, 5f, 0xFFB77AE0.toInt())
-                orb(0f, 0f, 3f, 0xFFFFE6A0.toInt())
+                orb(-7f, -7f, 5f, 0xFFE66A4DL.toInt())
+                orb(7f, -7f, 5f, 0xFF5C9DDFL.toInt())
+                orb(-7f, 7f, 5f, 0xFF68C47AL.toInt())
+                orb(7f, 7f, 5f, 0xFFB77AE0L.toInt())
+                orb(0f, 0f, 3f, 0xFFFFE6A0L.toInt())
             }
         }
     }
@@ -1004,7 +1004,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 dst.set(cx - sz / 2, cy - sz / 2 - 2 * dp, cx + sz / 2, cy + sz / 2 - 2 * dp)
                 canvas.drawBitmap(sprites.tree(0), null, dst, bmpPaint)
             }
-            stroke.color = 0xFF101410.toInt(); stroke.strokeWidth = 1.5f * dp
+            stroke.color = 0xFF101410L.toInt(); stroke.strokeWidth = 1.5f * dp
             canvas.drawRect(cx - half, cy - half, cx + half, cy + half, stroke)
             return
         }
@@ -1042,10 +1042,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val radius = (2.2f + Math.sqrt(v.pop.coerceAtLeast(0).toDouble()).toFloat() * 0.38f)
                             .coerceIn(2.5f, 8.5f) * dp
                         fill.color = when {
-                            v.pop < 20 -> 0xFF4D9DCE.toInt()
-                            v.pop < 55 -> 0xFF63B979.toInt()
-                            v.pop < 110 -> 0xFFE5BD55.toInt()
-                            else -> 0xFFE36C53.toInt()
+                            v.pop < 20 -> 0xFF4D9DCEL.toInt()
+                            v.pop < 55 -> 0xFF63B979L.toInt()
+                            v.pop < 110 -> 0xFFE5BD55L.toInt()
+                            else -> 0xFFE36C53L.toInt()
                         }
                         canvas.drawCircle(x, y, radius, fill)
                     }
@@ -1055,19 +1055,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val x = rect.left + v.cx / w.w * rect.width()
                         val y = rect.top + v.cy / w.h * rect.height()
                         fill.color = when (v.era.coerceIn(0, 11)) {
-                            in 0..2 -> 0xFF9B9B86.toInt()
-                            in 3..5 -> 0xFF69A86B.toInt()
-                            in 6..8 -> 0xFF4F9EB7.toInt()
-                            else -> 0xFFB77AE0.toInt()
+                            in 0..2 -> 0xFF9B9B86L.toInt()
+                            in 3..5 -> 0xFF69A86BL.toInt()
+                            in 6..8 -> 0xFF4F9EB7L.toInt()
+                            else -> 0xFFB77AE0L.toInt()
                         }
                         canvas.drawCircle(x, y, (2.5f + v.tech * 0.35f).coerceIn(2.5f, 7f) * dp, fill)
                     }
                 }
                 4 -> {
                     val elementColors = intArrayOf(
-                        0xFFE66A4D.toInt(), 0xFF5C9DDF.toInt(), 0xFF68C47A.toInt(),
-                        0xFFE8C65A.toInt(), 0xFFB77AE0.toInt(), 0xFF67C7C2.toInt(),
-                        0xFFE59B55.toInt(), 0xFFB9C4D4.toInt(), 0xFF8A75D6.toInt()
+                        0xFFE66A4DL.toInt(), 0xFF5C9DDFL.toInt(), 0xFF68C47AL.toInt(),
+                        0xFFE8C65AL.toInt(), 0xFFB77AE0L.toInt(), 0xFF67C7C2L.toInt(),
+                        0xFFE59B55L.toInt(), 0xFFB9C4D4L.toInt(), 0xFF8A75D6L.toInt()
                     )
                     for (sect in w.sects) {
                         val v = w.villageById(sect.villageId) ?: continue
@@ -1082,7 +1082,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     for (island in w.islands) {
                         val x = rect.left + island.cx / w.w * rect.width()
                         val y = rect.top + island.cy / w.h * rect.height()
-                        stroke.color = 0xFFB77AE0.toInt()
+                        stroke.color = 0xFFB77AE0L.toInt()
                         stroke.strokeWidth = 1.5f * dp
                         canvas.drawCircle(x, y, 4f * dp, stroke)
                     }
@@ -1091,7 +1091,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.restore()
             text.textAlign = Paint.Align.LEFT
             text.textSize = 8f * dp
-            text.color = 0xFFFFD27A.toInt()
+            text.color = 0xFFFFD27AL.toInt()
             canvas.drawText(minimapLayerName.uppercase(), rect.left, rect.top - 4f * dp, text)
             text.textAlign = Paint.Align.CENTER
         }
@@ -1104,7 +1104,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val vy = rect.top + (camY / w.h) * rect.height() - vh / 2
         canvas.save()
         canvas.clipRect(rect)
-        stroke.color = 0xFFFFD27A.toInt()
+        stroke.color = 0xFFFFD27AL.toInt()
         canvas.drawRect(vx, vy, vx + vw, vy + vh, stroke)
         canvas.restore()
     }
@@ -1125,9 +1125,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val tw = max(text.measureText(line1), text.measureText(line2)) + 20 * dp
         roundBox(canvas, width / 2f - tw / 2, barTop - 46 * dp, width / 2f + tw / 2, barTop - 6 * dp, 0xAA101418.toInt(), 0x55FFFFFF)
         text.style = Paint.Style.FILL
-        text.color = 0xFFFFD27A.toInt()
+        text.color = 0xFFFFD27AL.toInt()
         canvas.drawText(line1, width / 2f, barTop - 29 * dp, text)
-        text.color = 0xFFE8E8E8.toInt()
+        text.color = 0xFFE8E8E8L.toInt()
         canvas.drawText(line2, width / 2f, barTop - 12 * dp, text)
 
         // event toasts (top left, under the brush button)
@@ -1145,34 +1145,34 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
         // top buttons
         menuRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFFC0392B.toInt(), 0xFF7A1E16.toInt())
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFFC0392BL.toInt(), 0xFF7A1E16L.toInt())
         emoji(canvas, "☰", rect.centerX(), rect.centerY(), 24 * dp)
         brushRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC20261E.toInt(), 0xFF6A7A5A.toInt())
-        fill.color = 0xFFFFFFFF.toInt()
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC20261E.toInt(), 0xFF6A7A5AL.toInt())
+        fill.color = 0xFFFFFFFFL.toInt()
         canvas.drawCircle(rect.centerX(), rect.centerY(), (brushSizes[brushIdx] + 1) * 2.4f * dp, fill)
 
         // bar
-        roundBox(canvas, 0f, barTop, width.toFloat(), height.toFloat() + 10 * dp, 0xFF343A30.toInt(), 0xFF1B1F19.toInt())
+        roundBox(canvas, 0f, barTop, width.toFloat(), height.toFloat() + 10 * dp, 0xFF343A30L.toInt(), 0xFF1B1F19L.toInt())
         val tabs = Tab.values()
         val tabW = (width - 2 * pad) / tabs.size
         for (i in tabs.indices) {
             val on = tabs[i] == tab
             roundBox(canvas, pad + i * tabW + 2 * dp, barTop + 2 * dp, pad + (i + 1) * tabW - 2 * dp, barTop + tabH,
-                if (on) 0xFFD0382B.toInt() else 0xFF4A5244.toInt(), if (on) 0xFF8A1E16.toInt() else 0xFF2A2F26.toInt())
+                if (on) 0xFFD0382BL.toInt() else 0xFF4A5244L.toInt(), if (on) 0xFF8A1E16L.toInt() else 0xFF2A2F26L.toInt())
             emoji(canvas, tabs[i].icon, pad + (i + 0.5f) * tabW, barTop + tabH / 2f + 1 * dp, 18 * dp)
         }
         val y0 = barTop + tabH + pad
         val y1 = y0 + btn + gap
         // deselect (red), pause, speed
-        roundBox(canvas, pad, y0, pad + btn, y1 + btn, 0xFFD0382B.toInt(), 0xFF8A1E16.toInt())
+        roundBox(canvas, pad, y0, pad + btn, y1 + btn, 0xFFD0382BL.toInt(), 0xFF8A1E16L.toInt())
         emoji(canvas, "↩", pad + btn / 2, (y0 + y1 + btn) / 2, 28 * dp)
         val bx = pad + btn + gap
-        roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF22282A.toInt(), if (paused) 0xFFFFC93C.toInt() else 0xFF5A6A5A.toInt())
+        roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF22282AL.toInt(), if (paused) 0xFFFFC93CL.toInt() else 0xFF5A6A5AL.toInt())
         emoji(canvas, if (paused) "▶" else "⏸", bx + btn / 2, y0 + btn / 2, 24 * dp)
-        roundBox(canvas, bx, y1, bx + btn, y1 + btn, 0xFF22282A.toInt(), 0xFF5A6A5A.toInt())
+        roundBox(canvas, bx, y1, bx + btn, y1 + btn, 0xFF22282AL.toInt(), 0xFF5A6A5AL.toInt())
         emoji(canvas, "⏳", bx + btn / 2, y1 + btn / 2 - 5 * dp, 20 * dp)
-        text.textSize = 11f * dp; text.color = 0xFFFFD27A.toInt()
+        text.textSize = 11f * dp; text.color = 0xFFFFD27AL.toInt()
         canvas.drawText("×${speeds[speedIdx]}", bx + btn / 2, y1 + btn - 6 * dp, text)
 
         // powers (clipped)
@@ -1186,16 +1186,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (x > width || x + btn < powerX0 - gap) continue
             val y = if (row == 0) y0 else y1
             val on = sel === list[i]
-            roundBox(canvas, x, y, x + btn, y + btn, if (on) 0xFF4A4A22.toInt() else 0xFF22282A.toInt(),
-                if (on) 0xFFFFC93C.toInt() else 0xFF5A6A5A.toInt())
+            roundBox(canvas, x, y, x + btn, y + btn, if (on) 0xFF4A4A22L.toInt() else 0xFF22282AL.toInt(),
+                if (on) 0xFFFFC93CL.toInt() else 0xFF5A6A5AL.toInt())
             drawPowerIcon(canvas, list[i], x + btn / 2, y + btn / 2)
         }
         canvas.restore()
         // tab title toast
         text.textSize = 13f * dp
-        text.style = Paint.Style.STROKE; text.strokeWidth = 3f * dp; text.color = 0xFF000000.toInt()
+        text.style = Paint.Style.STROKE; text.strokeWidth = 3f * dp; text.color = 0xFF000000L.toInt()
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
-        text.style = Paint.Style.FILL; text.color = 0xFFFFA630.toInt()
+        text.style = Paint.Style.FILL; text.color = 0xFFFFA630L.toInt()
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
     }
 
@@ -1203,7 +1203,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val cx = width / 2f
         val cy = height / 2f
         // stars
-        fill.color = 0xFFFFFFFF.toInt()
+        fill.color = 0xFFFFFFFFL.toInt()
         for (k in 0 until 40) {
             val sx = ((k * 7919) % 1000) / 1000f * width
             val sy = ((k * 104729) % 1000) / 1000f * height
@@ -1211,23 +1211,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         // planet
         val r = min(width, height) * 0.18f
-        fill.color = 0xFF2F7BD6.toInt()
+        fill.color = 0xFF2F7BD6L.toInt()
         canvas.drawCircle(cx, cy, r, fill)
-        fill.color = 0xFF4C9A2A.toInt()
+        fill.color = 0xFF4C9A2AL.toInt()
         val sh = (frame * 0.02f)
         canvas.drawCircle(cx + sin(sh) * r * 0.4f, cy - r * 0.2f, r * 0.35f, fill)
         canvas.drawCircle(cx - sin(sh) * r * 0.3f, cy + r * 0.35f, r * 0.22f, fill)
-        stroke.color = 0xFF9FE8FF.toInt(); stroke.strokeWidth = 3f * dp
+        stroke.color = 0xFF9FE8FFL.toInt(); stroke.strokeWidth = 3f * dp
         canvas.drawCircle(cx, cy, r, stroke)
         // title
         text.textSize = 38f * dp
-        text.style = Paint.Style.STROKE; text.strokeWidth = 8f * dp; text.color = 0xFF3A1A08.toInt()
+        text.style = Paint.Style.STROKE; text.strokeWidth = 8f * dp; text.color = 0xFF3A1A08L.toInt()
         canvas.drawText("LUO WORLD BOX", cx, cy - r - 36 * dp, text)
-        text.style = Paint.Style.FILL; text.color = 0xFFFFA630.toInt()
+        text.style = Paint.Style.FILL; text.color = 0xFFFFA630L.toInt()
         canvas.drawText("LUO WORLD BOX", cx, cy - r - 36 * dp, text)
-        text.textSize = 16f * dp; text.color = 0xFFFFB347.toInt()
+        text.textSize = 16f * dp; text.color = 0xFFFFB347L.toInt()
         canvas.drawText("•$loadingText", cx, cy + r + 44 * dp, text)
-        text.textSize = 13f * dp; text.color = 0xFFD8E8FF.toInt()
+        text.textSize = 13f * dp; text.color = 0xFFD8E8FFL.toInt()
         canvas.drawText("Make sure to save your world before you go!", cx, cy + r + 72 * dp, text)
     }
 }
