@@ -294,7 +294,7 @@ object DimensionalSystems {
     fun projectVertex(index: Int, angle: Float): FloatArray {
         require(index in 0..15)
         val result = FloatArray(4)
-        projectVertexInto(index, angle, angle * 0.73f, angle * 0.51f, result, 0)
+        projectVertexInto(index, angle, angle * 0.73f, angle * 0.51f, 0f, 0f, 0f, result, 0)
         return result
     }
 
