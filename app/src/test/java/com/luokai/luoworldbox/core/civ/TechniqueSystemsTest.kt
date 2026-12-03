@@ -11,7 +11,7 @@ class TechniqueSystemsTest {
 
     @Test
     fun techniqueCatalogueHasStableValidResearchGates() {
-        assertEquals(14, TechniqueSystems.ALL.size)
+        assertEquals(22, TechniqueSystems.ALL.size)
         assertEquals(TechniqueSystems.ALL.indices.toList(), TechniqueSystems.ALL.map { it.index })
         assertTrue(TechniqueSystems.ALL.all { Content.techById.containsKey(it.requiredTech) })
     }
@@ -59,12 +59,12 @@ class TechniqueSystemsTest {
         assertEquals(1f, TechniqueSystems.defenseMultiplier(c), 0.0001f)
 
         for (technique in TechniqueSystems.ALL) TechniqueSystems.learn(c, technique)
-        assertEquals(1.26f, TechniqueSystems.qiMultiplier(c), 0.0001f)
-        assertEquals(0.68f, TechniqueSystems.tribulationMultiplier(c), 0.0001f)
-        assertEquals(1.30f, TechniqueSystems.spellPowerMultiplier(c), 0.0001f)
-        assertEquals(0.85f, TechniqueSystems.manaCostMultiplier(c), 0.0001f)
-        assertEquals(1.13f, TechniqueSystems.attackMultiplier(c), 0.0001f)
-        assertEquals(1.09f, TechniqueSystems.defenseMultiplier(c), 0.0001f)
+        assertEquals(1.38f, TechniqueSystems.qiMultiplier(c), 0.0001f)
+        assertEquals(0.58f, TechniqueSystems.tribulationMultiplier(c), 0.0001f)
+        assertEquals(1.36f, TechniqueSystems.spellPowerMultiplier(c), 0.0001f)
+        assertEquals(0.70f, TechniqueSystems.manaCostMultiplier(c), 0.0001f)
+        assertEquals(1.25f, TechniqueSystems.attackMultiplier(c), 0.0001f)
+        assertEquals(1.32f, TechniqueSystems.defenseMultiplier(c), 0.0001f)
     }
 
     @Test
@@ -86,6 +86,17 @@ class TechniqueSystemsTest {
         disciple.realm = 2
         disciple.skill[SkillTracks.DAO_INSIGHT] = 59f
         assertFalse(TechniqueSystems.canTeach(master, disciple, technique, true))
+    }
+
+    @Test
+    fun eightPathSynergiesActivateOnlyWhenBothArtsAreKnown() {
+        assertEquals(8, TechniqueSystems.SYNERGIES.size)
+        val c = creature()
+        assertTrue(TechniqueSystems.synergies(c).isEmpty())
+        val required = setOf("rooted_foundation", "flowing_meridians", "elemental_heart", "formation_heart")
+        for (technique in TechniqueSystems.ALL.filter { it.id in required }) TechniqueSystems.learn(c, technique)
+        assertEquals(setOf("meridian_harmony", "formation_resonance"),
+            TechniqueSystems.synergies(c).map { it.id }.toSet())
     }
 
     @Test

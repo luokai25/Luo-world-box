@@ -1,6 +1,6 @@
 # Knowledge Disciplines and Advanced Institutions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Deepen civilization research into distinct disciplines, make scholarship a real learned skill, and add advanced institutions that physically improve their associated fields.
 
@@ -36,10 +36,10 @@
 - Create: `app/src/test/java/com/luokai/luoworldbox/core/civ/KnowledgeSystemsTest.kt`
 - Create: `docs/superpowers/plans/2026-12-03-knowledge-disciplines.md`
 
-- [ ] Write tests for discipline classification, specialist building affinity, scholar output bounds, discipline-specific training, insight building effects, new content references, and technology graph validation.
-- [ ] Run the focused JVM test and confirm it fails because the new API/content is absent.
-- [ ] Implement the smallest `KnowledgeSystems` API satisfying the tests.
-- [ ] Run the focused test and full JVM suite.
+- [x] Write tests for discipline classification, specialist building affinity, scholar output bounds, discipline-specific training, insight building effects, new content references, and technology graph validation.
+- [x] Run the focused JVM test and confirm it fails because the new API/content is absent.
+- [x] Implement the smallest `KnowledgeSystems` API satisfying the tests.
+- [x] Run the focused test and full JVM suite.
 
 ### Task 2: Repair insight effects and expand institutions
 
@@ -47,10 +47,10 @@
 - Modify: `app/src/main/java/com/luokai/luoworldbox/core/civ/Content.kt`
 - Modify: `app/src/test/java/com/luokai/luoworldbox/core/civ/KnowledgeSystemsTest.kt`
 
-- [ ] Extend building effect vectors from 11 to 12 entries and parse the `i` insight key at index 11.
-- [ ] Add eight prerequisite-linked technologies and eight matching institutions, using existing archetypes and 1..3 tile footprints.
-- [ ] Add cycle, capacity, duplicate-ID, and reference validation.
-- [ ] Run focused and full JVM tests.
+- [x] Extend building effect vectors from 11 to 12 entries and parse the `i` insight key at index 11.
+- [x] Add eight prerequisite-linked technologies and eight matching institutions, using existing archetypes and 1..3 tile footprints.
+- [x] Add cycle, capacity, duplicate-ID, and reference validation.
+- [x] Run focused and full JVM tests.
 
 ### Task 3: Integrate scholar specialization into the simulation
 
@@ -58,11 +58,11 @@
 - Create: `app/src/main/java/com/luokai/luoworldbox/core/civ/KnowledgeSystems.kt`
 - Modify: `app/src/main/java/com/luokai/luoworldbox/core/civ/Civ.kt`
 
-- [ ] Use institution affinity when choosing the next eligible technology.
-- [ ] Apply bounded scholar output to scholar work sessions.
-- [ ] Train Arcane Control or Dao Insight only when scholars study the corresponding discipline.
-- [ ] Keep existing research prerequisites and village personality weights intact.
-- [ ] Run focused and full JVM tests.
+- [x] Use institution affinity when choosing the next eligible technology.
+- [x] Apply bounded scholar output to scholar work sessions.
+- [x] Train Arcane Control or Dao Insight only when scholars study the corresponding discipline.
+- [x] Keep existing research prerequisites and village personality weights intact.
+- [x] Run focused and full JVM tests.
 
 ### Task 4: Document and ship
 
@@ -70,7 +70,10 @@
 - Modify: `README.md`
 - Modify: `docs/superpowers/plans/2026-12-03-knowledge-disciplines.md`
 
-- [ ] Document the new research disciplines and institutions.
-- [ ] Mark verified plan steps complete only after CI evidence.
-- [ ] Review the final diff and inspect the main-branch workflow.
-- [ ] Confirm JVM tests, signed APK verification, and release publication.
+- [x] Document the new research disciplines and institutions.
+- [x] Mark verified plan steps complete only after CI evidence.
+- [x] Review the final diff and inspect the main-branch workflow.
+- [x] Confirm JVM tests, signed APK verification, and release publication.
+
+
+**Verified:** GitHub Actions run #63 passed all JVM tests, signed release APK build, APK existence verification and publication as `v0.1.63`.
