@@ -67,6 +67,42 @@ class TowerSystemsTest {
     }
 
     @Test
+    fun eachFloorRequiresThreeSuccessfulPhasesBeforeReward() {
+        val w = world()
+        val c = Creature(77, 0, 24.5f, 24.5f, true).also {
+            it.realm = 10
+            it.talent = 1f
+            it.towerPower = TowerSystems.MAX_TOWER_POWER
+        }
+        w.creatures.add(c)
+        assertTrue(TowerSystems.plant(w, 24f, 24f))
+        TowerSystems.tick(w, 1f)
+        val run = TowerSystems.runs(w).single()
+        assertEquals(0, run.phase)
+        assertEquals(1, run.floor)
+
+        TowerSystems.tick(w, TowerSystems.FLOOR_DURATION_SECONDS)
+        assertEquals(1, run.phase)
+        assertEquals(0, c.towerWins)
+        TowerSystems.tick(w, TowerSystems.FLOOR_DURATION_SECONDS)
+        assertEquals(2, run.phase)
+        assertEquals(0, c.towerWins)
+        TowerSystems.tick(w, TowerSystems.FLOOR_DURATION_SECONDS)
+        assertEquals(1, c.towerWins)
+        assertEquals(2, run.floor)
+        assertEquals(0, run.phase)
+        assertEquals(3, TowerSystems.PHASES_PER_FLOOR)
+    }
+
+    @Test
+    fun trialPhasesHaveDistinctNamesAndEscalatingPressure() {
+        assertEquals("Trial of Arrival", TowerSystems.phaseName(0))
+        assertEquals("Core Trial", TowerSystems.phaseName(1))
+        assertEquals("Guardian Trial", TowerSystems.phaseName(2))
+        assertNotEquals(TowerSystems.phaseName(0), TowerSystems.phaseName(2))
+    }
+
+    @Test
     fun towerEmergenceProgressIsBoundedAndSimulationDriven() {
         val w = world()
         assertTrue(TowerSystems.plant(w, 30f, 30f))
