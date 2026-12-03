@@ -1106,6 +1106,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 log("${it.name} declared independence as a new kingdom")
             }
             villages.add(colony)
+            if (foundedKingdom == null && v.kingdomId >= 0) {
+                // A same-kingdom daughter settlement increases the kingdom's village-based ceiling.
+                kingdomCaps[v.kingdomId] = (kingdomCaps[v.kingdomId] ?: kingdomLimit) + 190
+            }
             for (migrant in migrants) {
                 migrant.villageId = colony.id
                 migrant.kingdomId = colony.kingdomId
