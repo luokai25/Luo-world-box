@@ -24,7 +24,8 @@ class MicroVerseTechnologyTest {
         assertEquals(ResearchField.REALITY, KnowledgeSystems.fieldOf("law_sculpting"))
         assertEquals(ResearchField.DIMENSIONAL, KnowledgeSystems.fieldOf("void_mining"))
         assertEquals(ResearchField.TEMPORAL, KnowledgeSystems.fieldOf("chronal_navigation"))
-        assertEquals(ResearchField.COSMIC_ENGINEERING, KnowledgeSystems.fieldOf("powered_exoskeletons"))
+        assertEquals(ResearchField.ENGINEERING, KnowledgeSystems.fieldOf("powered_exoskeletons"))
+        assertEquals(ResearchField.SOCIETY, KnowledgeSystems.fieldOf("universal_language"))
         assertTrue(KnowledgeSystems.validateTechGraph().toString(), KnowledgeSystems.validateTechGraph().isEmpty())
     }
 }

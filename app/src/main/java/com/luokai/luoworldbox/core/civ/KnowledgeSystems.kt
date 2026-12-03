@@ -46,12 +46,12 @@ object KnowledgeSystems {
         "stone_tools", "wooden_tools", "the_wheel", "masonry", "mining", "construction",
         "engineering", "architecture", "advanced_masonry", "urban_planning", "metallurgy_mastery",
         "steam_power", "factories", "electricity", "combustion_engine", "assembly_line",
-        "rocketry", "robotics", "nano_fabrication", "orbital_industry"
+        "rocketry", "robotics", "nano_fabrication", "orbital_industry", "powered_exoskeletons"
     )
     private val society = setOf(
         "language", "writing", "mathematics", "monarchy", "philosophy", "law", "literature",
         "universities", "feudalism", "humanism", "printing_press", "scientific_method",
-        "medicine", "public_health", "advanced_medicine", "genetics", "artificial_intelligence"
+        "medicine", "public_health", "advanced_medicine", "genetics", "artificial_intelligence", "universal_language"
     )
     private val natural = setOf(
         "fire", "gathering", "hunting", "fishing", "cooking", "domestication", "agriculture",
@@ -60,10 +60,10 @@ object KnowledgeSystems {
 
     private val computation = setOf("autonomous_cognition", "synthetic_consciousness", "quantum_computing", "soul_computation")
     private val lifeScience = setOf("stellar_biology", "living_worldcraft")
-    private val reality = setOf("reality_programming", "memory_physics", "possibility_engineering", "universal_language", "axiom_cartography", "law_sculpting")
+    private val reality = setOf("reality_programming", "memory_physics", "possibility_engineering", "axiom_cartography", "law_sculpting")
     private val dimensional = setOf("dimensional_architecture", "void_mining", "world_seed_engineering")
     private val temporal = setOf("causality_engineering", "chronal_navigation")
-    private val cosmicEngineering = setOf("powered_exoskeletons", "gravity_control", "possibility_engines", "star_forging")
+    private val cosmicEngineering = setOf("gravity_control", "possibility_engines", "star_forging")
 
     fun fieldOf(techId: String): ResearchField = when {
         techId in computation -> ResearchField.COMPUTATION

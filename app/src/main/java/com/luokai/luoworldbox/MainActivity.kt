@@ -29,6 +29,9 @@ import com.luokai.luoworldbox.core.BiomeSystems
 import com.luokai.luoworldbox.core.DivineSystems
 import com.luokai.luoworldbox.core.WorldClimateSystems
 import com.luokai.luoworldbox.core.civ.Content
+import com.luokai.luoworldbox.core.civ.KnowledgeSystems
+import com.luokai.luoworldbox.core.civ.ResearchField
+import com.luokai.luoworldbox.core.civ.MicroVerseTechnology
 import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.civ.TechniqueSystems
 import com.luokai.luoworldbox.core.civ.ElementalReactions
@@ -343,7 +346,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
             AtlasEntry("🏰  Clans & chiefs", "FAMILY HOUSES", "Families gather into local clans with chiefs, influence and renown") { showClans() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
-            AtlasEntry("🧠  Research disciplines", "10 FIELDS · ${Content.TECHS.size} TECHNOLOGIES", "Scholar mastery, specialized institutions, research affinity and knowledge branches") { showResearchDisciplines() },
+            AtlasEntry("🧠  Research disciplines", "${ResearchField.values().size} FIELDS · ${Content.TECHS.size} TECHNOLOGIES", "Scholar mastery, specialized institutions, research affinity and knowledge branches") { showResearchDisciplines() },
             AtlasEntry("📚  Knowledge archive & god powers", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and every divine power") { showKnowledgeHub() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
             AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
@@ -995,6 +998,7 @@ class MainActivity : Activity(), GameView.Host {
     private fun showKnowledgeHub() {
         showAtlasPanel("KNOWLEDGE ARCHIVE", "Explore the original Luo World Box content database", listOf(
             AtlasEntry("🧠  Technology tree", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Prerequisites, research and civilization progression") { showCivilizations() },
+            AtlasEntry("🌌  Micro Verse invention atlas", "${MicroVerseTechnology.profiles.size} FRONTIER INVENTIONS", "Hand-authored frontier technologies, their users, applications, requirements, limits and risks") { showFrontierTechnologyCatalogue() },
             AtlasEntry("🏗  Building catalogue", "${Content.BUILDINGS.size} BUILDING DEFINITIONS", "Categories, footprints, housing capacity, research requirements and effects") { showBuildingCatalogue() },
             AtlasEntry("🏙  District networks", "LIVE CIVILIZATION SYSTEM", "Knowledge campuses, arcane academies, sect compounds, guild quarters and their research and cultivation bonuses") { showDistricts() },
             AtlasEntry("📜  Sect technique lineages", "${TechniqueSystems.ALL.size} TECHNIQUES", "Masters transmit learned arts to disciples; requirements and personal mastery shape each lineage") { showTechniqueLineages() },
@@ -1011,8 +1015,17 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showResearchDisciplines() {
         view.queryGame({ w -> Report.knowledge(w) }) {
-            showAtlasText("RESEARCH DISCIPLINES", "Knowledge grows through scholars, institutions and discoveries", it)
+            showAtlasText("RESEARCH DISCIPLINES", "${ResearchField.values().size} disciplines • scholars • institutions • discoveries", it)
         }
+    }
+
+    private fun showFrontierTechnologyCatalogue() {
+        val body = MicroVerseTechnology.profiles.joinToString("\\n\\n") { profile ->
+            val technology = Content.techById[profile.technologyId]
+            val field = KnowledgeSystems.fieldOf(profile.technologyId).name.replace('_', ' ')
+            "${technology?.name ?: profile.technologyId}  •  ${field}\\n${profile.purpose}\\nUsers: ${profile.users}\\nApplications: ${profile.applications}\\nRequirements: ${profile.requirements}\\nLimitations: ${profile.limitations}\\nRisks: ${profile.risks}\\nScale: ${profile.scale}"
+        }
+        showAtlasText("MICRO VERSE INVENTION ATLAS", "21 authored frontier inventions • users • applications • engineering limits", body)
     }
 
     private fun showTechniqueLineages() {
