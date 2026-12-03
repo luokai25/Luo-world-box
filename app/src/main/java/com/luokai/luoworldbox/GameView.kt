@@ -2088,13 +2088,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val climate = WorldClimateSystems.sampleAt(w, camX.toInt(), camY.toInt())
         val storm = climate.weather == WorldWeather.STORM
         val rain = climate.weather == WorldWeather.RAIN
+        val mist = climate.weather == WorldWeather.MIST
         val cloudCount = when {
             storm -> 18
             rain -> 14
-            climate.weather == WorldWeather.MIST -> 11
+            mist -> 11
             else -> 8
         }
         val phase = w.time.toFloat()
+        val daylight = (1f - w.nightLevel()).coerceIn(0f, 1f)
         for (i in 0 until cloudCount) {
             val hx = TileRender.hash(i * 137 + (w.seed and 0x7FFFFFFF).toInt(), i * 71 + 19)
             val hy = TileRender.hash(i * 83 + 47, i * 193 + (w.seed ushr 32).toInt())
@@ -2105,14 +2107,64 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val cy = oy + wy * s + sin(phase * 0.12f + i) * 3f * dp
             val radius = (5f + (i % 4) * 2.2f) * s
             if (cx < -radius * 3f || cx > width + radius * 3f || cy < -radius * 2f || cy > height + radius * 2f) continue
-            fill.color = if (storm) 0x25313D50 else if (rain) 0x1F34445A else 0x142B3A4A
-            oval.set(cx - radius * 1.8f, cy - radius * 0.34f, cx + radius * 1.8f, cy + radius * 0.52f)
+
+            val cloudStyle = (hx xor hy) and 3
+            val bodyRgb = when {
+                storm -> 0x00AAB7C9
+                rain -> 0x00C7D5E3
+                mist -> 0x00D5E8E6
+                else -> 0x00F0F5FA
+            }
+            val alpha = when {
+                storm -> 40
+                rain -> 34
+                mist -> 22
+                cloudStyle == 0 -> 13
+                else -> 19
+            }
+            val cloudAlpha = (alpha * (0.55f + daylight * 0.45f)).toInt().coerceIn(7, 44)
+
+            // Broad, soft ground shadow makes cloud cover readable against the terrain.
+            fill.color = if (storm) 0x30313D50 else if (rain) 0x25344458 else 0x142B3A4A
+            oval.set(cx - radius * 2.15f, cy - radius * 0.02f, cx + radius * 2.15f, cy + radius * 0.58f)
             canvas.drawOval(oval, fill)
-            val alpha = if (storm) 34 else if (rain) 28 else 18
-            fill.color = (alpha shl 24) or (if (storm) 0x00B8C5D8 else 0x00E8F1F4)
-            canvas.drawCircle(cx - radius * 0.65f, cy, radius * 0.62f, fill)
-            canvas.drawCircle(cx, cy - radius * 0.2f, radius * 0.82f, fill)
-            canvas.drawCircle(cx + radius * 0.68f, cy + radius * 0.02f, radius * 0.58f, fill)
+
+            fill.color = (cloudAlpha shl 24) or bodyRgb
+            if (storm || rain) {
+                // Deep cumulonimbus profile: a heavy flat base with stacked turbulent towers.
+                canvas.drawOval(RectF(cx - radius * 1.95f, cy - radius * 0.05f,
+                    cx + radius * 1.95f, cy + radius * 0.62f), fill)
+                canvas.drawCircle(cx - radius * 1.05f, cy - radius * 0.12f, radius * 0.72f, fill)
+                canvas.drawCircle(cx - radius * 0.38f, cy - radius * 0.48f, radius * 0.88f, fill)
+                canvas.drawCircle(cx + radius * 0.48f, cy - radius * 0.42f, radius * 0.96f, fill)
+                canvas.drawCircle(cx + radius * 1.18f, cy - radius * 0.08f, radius * 0.68f, fill)
+                fill.color = (max(8, cloudAlpha - 10) shl 24) or 0x002F4056
+                canvas.drawOval(RectF(cx - radius * 1.55f, cy + radius * 0.18f,
+                    cx + radius * 1.55f, cy + radius * 0.56f), fill)
+            } else if (mist) {
+                // Mist banks are low, broad and soft rather than discrete storm towers.
+                canvas.drawOval(RectF(cx - radius * 2.2f, cy - radius * 0.12f,
+                    cx + radius * 2.2f, cy + radius * 0.58f), fill)
+                canvas.drawCircle(cx - radius * 0.8f, cy, radius * 0.62f, fill)
+                canvas.drawCircle(cx + radius * 0.55f, cy - radius * 0.08f, radius * 0.72f, fill)
+            } else if (cloudStyle == 0) {
+                // High cirrus streaks break up the fair-weather sky.
+                canvas.drawOval(RectF(cx - radius * 2.5f, cy - radius * 0.06f,
+                    cx + radius * 2.5f, cy + radius * 0.18f), fill)
+                canvas.drawOval(RectF(cx - radius * 1.4f, cy - radius * 0.3f,
+                    cx + radius * 1.6f, cy + radius * 0.02f), fill)
+                canvas.drawCircle(cx - radius * 0.85f, cy - radius * 0.1f, radius * 0.25f, fill)
+            } else {
+                // Layered fair-weather cumulus with a sunlit crown and a shaded underside.
+                canvas.drawOval(RectF(cx - radius * 1.8f, cy - radius * 0.04f,
+                    cx + radius * 1.8f, cy + radius * 0.48f), fill)
+                canvas.drawCircle(cx - radius * 0.68f, cy, radius * 0.62f, fill)
+                canvas.drawCircle(cx, cy - radius * 0.28f, radius * 0.82f, fill)
+                canvas.drawCircle(cx + radius * 0.72f, cy + radius * 0.02f, radius * 0.58f, fill)
+                fill.color = (max(5, cloudAlpha / 2) shl 24) or 0x00FFFFFF
+                canvas.drawOval(RectF(cx - radius * 0.9f, cy - radius * 0.43f,
+                    cx + radius * 0.45f, cy - radius * 0.2f), fill)
+            }
         }
         if (storm) {
             val pulse = sin(phase * 0.72f + (w.seed and 31L).toFloat())
