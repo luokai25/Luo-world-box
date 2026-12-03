@@ -652,6 +652,72 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
         }
 
+        // Regional climate particles: deterministic, camera-clipped and independent of simulation state.
+        run {
+            val climate = WorldClimateSystems.sampleAt(w, camX.toInt(), camY.toInt())
+            if (climate.weather != WorldWeather.CLEAR) {
+                val oldStyle = stroke.style
+                val oldWidth = stroke.strokeWidth
+                val oldColor = stroke.color
+                val phase = (w.time * 14f).toInt()
+                canvas.save()
+                canvas.clipRect(ox, oy, ox + w.w * s, oy + w.h * s)
+                when (climate.weather) {
+                    WorldWeather.RAIN, WorldWeather.STORM -> {
+                        stroke.style = Paint.Style.STROKE
+                        stroke.strokeWidth = max(1f, 1.1f * dp)
+                        stroke.color = if (climate.weather == WorldWeather.STORM) 0xB8B6DFFF.toInt() else 0x8C9FD6FF.toInt()
+                        for (i in 0 until 52) {
+                            val hx = TileRender.hash(i * 31 + phase, i * 17 - phase)
+                            val hy = TileRender.hash(i * 13 - phase, i * 29 + phase)
+                            val px = (hx and 0x7FFFFFFF) % max(1, width)
+                            val py = ((hy and 0x7FFFFFFF) + phase * 3) % max(1, height)
+                            canvas.drawLine(px.toFloat(), py.toFloat(), px - 2f * dp, py + 7f * dp, stroke)
+                        }
+                    }
+                    WorldWeather.SNOW -> {
+                        stroke.style = Paint.Style.FILL
+                        stroke.color = 0xDDEAF7FF.toInt()
+                        for (i in 0 until 42) {
+                            val hx = TileRender.hash(i * 23 + phase, i * 11)
+                            val hy = TileRender.hash(i * 7, i * 19 + phase)
+                            val px = (hx and 0x7FFFFFFF) % max(1, width)
+                            val py = ((hy and 0x7FFFFFFF) + phase * 2) % max(1, height)
+                            canvas.drawCircle(px.toFloat(), py.toFloat(), (1.1f + (i % 3) * 0.45f) * dp, stroke)
+                        }
+                    }
+                    WorldWeather.MIST -> {
+                        stroke.style = Paint.Style.FILL
+                        stroke.color = 0x2698D9D0
+                        for (i in 0 until 18) {
+                            val hx = TileRender.hash(i * 37 + phase / 2, i * 13)
+                            val hy = TileRender.hash(i * 5, i * 41 + phase / 3)
+                            val px = (hx and 0x7FFFFFFF) % max(1, width)
+                            val py = (hy and 0x7FFFFFFF) % max(1, height)
+                            canvas.drawCircle(px.toFloat(), py.toFloat(), (5f + i % 4 * 2f) * dp, stroke)
+                        }
+                    }
+                    WorldWeather.DROUGHT -> {
+                        stroke.style = Paint.Style.STROKE
+                        stroke.strokeWidth = max(1f, 1.2f * dp)
+                        stroke.color = 0x66E8C58B
+                        for (i in 0 until 24) {
+                            val hx = TileRender.hash(i * 17 + phase, i * 43)
+                            val hy = TileRender.hash(i * 29, i * 7 + phase)
+                            val px = (hx and 0x7FFFFFFF) % max(1, width)
+                            val py = (hy and 0x7FFFFFFF) % max(1, height)
+                            canvas.drawLine(px.toFloat(), py.toFloat(), px + 8f * dp, py - 2f * dp, stroke)
+                        }
+                    }
+                    WorldWeather.CLEAR -> Unit
+                }
+                canvas.restore()
+                stroke.style = oldStyle
+                stroke.strokeWidth = oldWidth
+                stroke.color = oldColor
+            }
+        }
+
         // buildings of every era, in the style of the people who built them
         if (s >= 1.5f) {
             for (v in w.villages) {
