@@ -97,9 +97,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_DIMENSION_UI = 6
     private val MODE_DIMENSION_CREATE = 7
     private val MODE_DIMENSION_MOVE = 8
+    private val MODE_DIMENSION_BLOCK = 9
+    private val MODE_DIMENSION_ERASE = 10
     @Volatile private var dimensionalView = true
     @Volatile private var dimensionalCreate = false
     @Volatile private var dimensionalMove = false
+    @Volatile private var dimensionalBlock = false
+    @Volatile private var dimensionalErase = false
     @Volatile private var selectedDimensionalId = -1
     private var dimensionalUiAction = ""
     @Volatile private var mode = MODE_NONE
@@ -397,6 +401,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     inMenu || inBrush -> MODE_NONE
                     dimensionalView && dimensionalCreate -> MODE_DIMENSION_CREATE
                     dimensionalView && dimensionalMove && selectedDimensionalId >= 0 -> MODE_DIMENSION_MOVE
+                    dimensionalView && dimensionalBlock -> MODE_DIMENSION_BLOCK
+                    dimensionalView && dimensionalErase -> MODE_DIMENSION_ERASE
                     p != null && !p.inspect -> {
                         paintX = ev.x; paintY = ev.y; firstPaint = true; MODE_PAINT
                     }
@@ -457,6 +463,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
                     MODE_DIMENSION_MOVE -> if (tap) moveSelectedDimensionalObjectTo(ev.x, ev.y)
+                    MODE_DIMENSION_BLOCK -> if (tap) placeDimensionalCellAt(ev.x, ev.y)
+                    MODE_DIMENSION_ERASE -> if (tap) eraseDimensionalCellAt(ev.x, ev.y)
                     MODE_NONE -> if (tap) {
                         menuRect(rect)
                         if (rect.contains(ev.x, ev.y)) host.openMenu()
@@ -515,6 +523,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val w = world ?: return@Runnable
             if (dimensionalView) {
                 val dimensionalState = DimensionalSystems.state(w)
+                val cell = DimensionalSystems.nearestCell(w, wx, wy, dimensionalState.observerZ, dimensionalState.observerW, max(2f, reach * 1.8f))
+                if (cell != null) {
+                    val body = "FOUR-DIMENSIONAL HYPERVOXEL\nMaterial: " + cell.material +
+                        "\nX=" + cell.x + " Y=" + cell.y + " Z=" + cell.z + " W=" + cell.w
+                    ui.post { host.showInfo(cell.material, body) }
+                    return@Runnable
+                }
                 val dimensional = DimensionalSystems.nearest(w, wx, wy, dimensionalState.observerZ, dimensionalState.observerW, max(2f, reach * 1.8f))
                 if (dimensional != null) {
                     selectedDimensionalId = dimensional.id
@@ -1507,6 +1522,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             y in (140f * dp)..(172f * dp) -> "create"
             y in (176f * dp)..(208f * dp) -> "move"
             y in (212f * dp)..(244f * dp) -> "delete"
+            y in (248f * dp)..(280f * dp) -> "block"
+            y in (284f * dp)..(316f * dp) -> "erase"
             else -> ""
         }
     }
@@ -1517,8 +1534,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 dimensionalView = !dimensionalView
                 if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false }
             }
-            "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false }
-            "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false }
+            "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false; dimensionalBlock = false; dimensionalErase = false }
+            "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false; dimensionalBlock = false; dimensionalErase = false }
+            "block" -> { dimensionalBlock = !dimensionalBlock; dimensionalCreate = false; dimensionalMove = false; dimensionalErase = false }
+            "erase" -> { dimensionalErase = !dimensionalErase; dimensionalCreate = false; dimensionalMove = false; dimensionalBlock = false }
             else -> cmds.add(Runnable {
                 if (world !== w) return@Runnable
                 when (action) {
@@ -1577,6 +1596,39 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         })
     }
 
+    private fun placeDimensionalCellAt(sx: Float, sy: Float) {
+        val target = world ?: return
+        val wx = camX + (sx - width / 2f) / zoom
+        val wy = camY + (sy - height / 2f) / zoom
+        cmds.add(Runnable {
+            if (world !== target) return@Runnable
+            val state = DimensionalSystems.state(target)
+            val cell = DimensionalSystems.placeCell(target, wx, wy, state.observerZ, state.observerW)
+            if (cell == null) {
+                ui.post { host.showInfo("Hypervoxel limit", "This world has reached its current limit of 10,000 authored four-dimensional cells.") }
+            } else {
+                toasts.add(cell.material + " placed at Z=" + cell.z + " W=" + cell.w)
+                toastLife.add(2.5f)
+                if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+            }
+        })
+    }
+
+    private fun eraseDimensionalCellAt(sx: Float, sy: Float) {
+        val target = world ?: return
+        val wx = camX + (sx - width / 2f) / zoom
+        val wy = camY + (sy - height / 2f) / zoom
+        cmds.add(Runnable {
+            if (world !== target) return@Runnable
+            val state = DimensionalSystems.state(target)
+            if (DimensionalSystems.removeCell(target, wx, wy, state.observerZ, state.observerW)) {
+                toasts.add("Removed hypervoxel")
+                toastLife.add(2f)
+                if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+            }
+        })
+    }
+
     private fun drawDimensionalControls(canvas: Canvas, w: World) {
         val state = DimensionalSystems.state(w)
         roundBox(canvas, 62f * dp, 28f * dp, 126f * dp, 64f * dp,
@@ -1611,9 +1663,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawText(if (dimensionalMove) "MOVE ACTIVE" else "↔ MOVE", 94f * dp, 196f * dp, text)
         roundBox(canvas, 62f * dp, 212f * dp, 126f * dp, 244f * dp, 0xD93B2525.toInt(), 0xFFAA6666.toInt())
         canvas.drawText("DELETE", 94f * dp, 232f * dp, text)
+        roundBox(canvas, 62f * dp, 248f * dp, 126f * dp, 280f * dp,
+            if (dimensionalBlock) 0xFF71502A.toInt() else 0xD927382E.toInt(),
+            if (dimensionalBlock) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
+        canvas.drawText(if (dimensionalBlock) "PAINT 4D" else "▦ BLOCK", 94f * dp, 268f * dp, text)
+        roundBox(canvas, 62f * dp, 284f * dp, 126f * dp, 316f * dp,
+            if (dimensionalErase) 0xFF71502A.toInt() else 0xD93B2525.toInt(),
+            if (dimensionalErase) 0xFFFFD27A.toInt() else 0xFFAA6666.toInt())
+        canvas.drawText(if (dimensionalErase) "ERASING" else "⌫ ERASE", 94f * dp, 304f * dp, text)
         text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
         text.textAlign = Paint.Align.LEFT
-        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 258f * dp, text)
+        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 330f * dp, text)
         text.textAlign = Paint.Align.CENTER
     }
 
@@ -1705,6 +1765,41 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 canvas.drawText(item.name, cx, cy - 31f * dp, text)
             }
         }
+        // Authored 4D hypervoxels occupy exact integer Z/W slices and render as small tesseracts.
+        val visibleCells = DimensionalSystems.snapshotCells(w).asSequence()
+            .filter { kotlin.math.abs(it.z - state.observerZ) <= 12 && kotlin.math.abs(it.w - state.observerW) <= 12 }
+            .take(280)
+        for (cell in visibleCells) {
+            val dz = cell.z - state.observerZ
+            val dw = cell.w - state.observerW
+            val distance = kotlin.math.hypot(dz.toFloat(), dw.toFloat())
+            val alpha = (225f / (1f + distance * 0.22f)).toInt().coerceIn(24, 225)
+            val color = when (cell.material) {
+                "Axiom Glass" -> 0xFF9CEBFF.toInt()
+                "Voidsilver" -> 0xFFC9D5F2.toInt()
+                "Chronal Crystal" -> 0xFFFFD27A.toInt()
+                "Lifeweave" -> 0xFF8BE0A2.toInt()
+                "Stellar Bone" -> 0xFFFFA5D0.toInt()
+                else -> 0xFFB18CFF.toInt()
+            }
+            val cx = ox + (cell.x + 0.5f) * s + dw * 11f * dp
+            val cy = oy + (cell.y + 0.5f) * s - dz * s - dw * 6f * dp
+            if (cx < -60f * dp || cx > width + 60f * dp || cy < -60f * dp || cy > height + 60f * dp) continue
+            val vertices = Array(16) { DimensionalSystems.projectVertex(it, angle + dw * 0.035f + dz * 0.025f) }
+            for (i in 0 until 16) for (axis in 0..3) {
+                if (i and (1 shl axis) != 0) continue
+                val j = i or (1 shl axis)
+                val a = vertices[i]; val b = vertices[j]
+                val radius = 7f * dp
+                stroke.color = (alpha shl 24) or (if (axis == 3) color else (color and 0x00FFFFFF))
+                stroke.strokeWidth = (if (axis == 3) 1.7f else 0.9f) * dp
+                canvas.drawLine(cx + a[0] * radius, cy + a[1] * radius - a[2] * radius * 0.5f,
+                    cx + b[0] * radius, cy + b[1] * radius - b[2] * radius * 0.5f, stroke)
+            }
+            addPaint.color = (min(75, alpha / 3) shl 24) or (color and 0x00FFFFFF)
+            canvas.drawCircle(cx, cy, 10f * dp, addPaint)
+        }
+
         // Screen-fixed four-axis compass: X/Y map plane, Z height, W the extra spatial direction.
         val cx = width - 35f * dp
         val cy = height - barH - 38f * dp

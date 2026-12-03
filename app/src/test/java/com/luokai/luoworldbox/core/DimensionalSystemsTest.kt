@@ -33,6 +33,22 @@ class DimensionalSystemsTest {
         assertTrue(vertices.distinctBy { it.joinToString(",") }.size > 8)
     }
 
+    @Test fun fourDimensionalCellsCanBePaintedReplacedAndErasedAtDifferentSlices() {
+        val world = World(64, 64, 105L)
+        val first = DimensionalSystems.placeCell(world, 12f, 14f, 2f, 5f)!!
+        assertEquals(2, first.z)
+        assertEquals(5, first.w)
+        assertEquals(1, DimensionalSystems.snapshotCells(world).size)
+        val replacement = DimensionalSystems.placeCell(world, 12f, 14f, 2f, 5f)!!
+        assertEquals(first.x, replacement.x)
+        assertEquals(1, DimensionalSystems.snapshotCells(world).size)
+        assertNotEquals(first.material, replacement.material)
+        assertNotNull(DimensionalSystems.nearestCell(world, 12f, 14f, 2f, 5f, 1f))
+        assertNull(DimensionalSystems.nearestCell(world, 12f, 14f, 0f, 0f, 1f))
+        assertTrue(DimensionalSystems.removeCell(world, 12f, 14f, 2f, 5f))
+        assertTrue(DimensionalSystems.snapshotCells(world).isEmpty())
+    }
+
     @Test fun corruptPrimaryFallsBackToLastKnownGoodBackup() {
         val dir = createTempDir(prefix = "luo-dim4-backup-")
         try {
@@ -55,12 +71,14 @@ class DimensionalSystemsTest {
             DimensionalSystems.setObserverW(world, -3.25f)
             DimensionalSystems.moveObserverZ(world, 6.5f)
             DimensionalSystems.create(world, 8f, 9f)
+            DimensionalSystems.placeCell(world, 7f, 8f, 3f, -2f)
             DimensionalSystems.save(dir, "slot1", world)
             val restored = World(64, 64, 103L)
             DimensionalSystems.load(dir, "slot1", restored)
             assertEquals(-3.25f, DimensionalSystems.state(restored).observerW, 0.0001f)
             assertEquals(6.5f, DimensionalSystems.state(restored).observerZ, 0.0001f)
             assertEquals(1, DimensionalSystems.state(restored).structures.size)
+            assertEquals(1, DimensionalSystems.snapshotCells(restored).size)
         } finally { dir.deleteRecursively() }
     }
 }
