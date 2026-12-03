@@ -28,6 +28,8 @@ import com.luokai.luoworldbox.core.civ.STYLE_OF_SPECIES
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
 import com.luokai.luoworldbox.core.DimensionalSystems
+import com.luokai.luoworldbox.core.GodSystems
+import com.luokai.luoworldbox.core.DivineTier
 import com.luokai.luoworldbox.core.DimensionalTerrain
 import com.luokai.luoworldbox.core.SaveStore
 import com.luokai.luoworldbox.core.TileRender
@@ -829,6 +831,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
         drawTowers(canvas, w, s, ox, oy)
         drawCreatures(canvas, w, s, ox, oy)
+        drawDivineBeings(canvas, w, s, ox, oy)
         fx.drawShapes(canvas, w, ox, oy)
         drawDayNight(canvas, w, s, ox, oy)
         if (dimensionalView) drawDimensionalWorld(canvas, w, ox, oy, s)
@@ -1054,6 +1057,38 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 fill.color = 0xFF3DDC55L.toInt()
                 canvas.drawRect(px - sz / 2, dst.bottom + 1, px - sz / 2 + sz * (c.hp / c.maxHp).coerceIn(0f, 1f), dst.bottom + 1 + 3 * dp, fill)
             }
+        }
+    }
+
+    private fun drawDivineBeings(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
+        for (being in GodSystems.beings(w)) {
+            if (!being.alive) continue
+            val px = ox + being.x * s
+            val py = oy + being.y * s
+            if (px < -60f * dp || px > width + 60f * dp || py < -60f * dp || py > height + 60f * dp) continue
+            val god = being.tier == DivineTier.GOD
+            val radius = (if (god) 10f else if (being.tier == DivineTier.DEMIGOD) 7f else 5f) * dp
+            if (s < 2.5f) {
+                fill.color = being.color
+                canvas.drawCircle(px, py, if (god) 3f * dp else 2f * dp, fill)
+                continue
+            }
+            val pulse = 1f + sin(w.time * 2.2 + being.id).toFloat() * 0.12f
+            fill.color = (if (god) 0x553BBAFF else 0x443BBAFF)
+            canvas.drawCircle(px, py, radius * 2.1f * pulse, fill)
+            stroke.color = being.color
+            stroke.style = Paint.Style.STROKE
+            stroke.strokeWidth = (if (god) 2.2f else 1.5f) * dp
+            canvas.drawCircle(px, py, radius * pulse, stroke)
+            fill.color = being.color
+            canvas.drawCircle(px, py, radius * 0.42f, fill)
+            if (god) {
+                stroke.strokeWidth = 1.4f * dp
+                canvas.drawLine(px - radius * 0.72f, py - radius * 1.25f, px, py - radius * 1.75f, stroke)
+                canvas.drawLine(px, py - radius * 1.75f, px + radius * 0.72f, py - radius * 1.25f, stroke)
+                canvas.drawCircle(px, py - radius * 1.75f, 1.8f * dp, fill)
+            }
+            stroke.style = Paint.Style.FILL
         }
     }
 
