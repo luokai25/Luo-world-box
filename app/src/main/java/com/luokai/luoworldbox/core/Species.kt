@@ -68,5 +68,17 @@ object Sp {
     val ZOMBIE = r("zombie", "Zombie", Kind.MONSTER, "🧟", 0x7FA06A, 0.9f, 9999f, 1f, 90f, 8f, 10f)
     val DRAGON = r("dragon", "Dragon", Kind.MONSTER, "🐉", 0xC0392B, 3.2f, 300f, 5f, 400f, 30f, 14f, flies = true, scale = 2.0f)
 
+    // New fauna are appended so every species ID already stored in old worlds stays stable.
+    val MONKEY = r("monkey", "Canopy Monkey", Kind.HERBIVORE, "🐒", 0xA96B3C, 2.4f, 18f, 2f, 42f, 3f, 9f, climbs = true, scale = 0.8f)
+    val SNAKE = r("snake", "Viper", Kind.CARNIVORE, "🐍", 0x6B9A42, 2.1f, 16f, 2f, 38f, 8f, 9f, scale = 0.7f)
+    val FROG = r("frog", "Marsh Frog", Kind.HERBIVORE, "🐸", 0x58A85A, 1.5f, 9f, 1f, 22f, 2f, 6f, swims = true, scale = 0.62f)
+    val BUFFALO = r("buffalo", "Savanna Buffalo", Kind.HERBIVORE, "🐃", 0x72513A, 1.25f, 22f, 3f, 125f, 7f, 7f, scale = 1.35f)
+    val HYENA = r("hyena", "Dusk Hyena", Kind.CARNIVORE, "🐾", 0xA68A58, 2.35f, 13f, 2f, 68f, 9f, 10f)
+    val PENGUIN = r("penguin", "Frost Penguin", Kind.HERBIVORE, "🐧", 0x35475F, 1.3f, 18f, 2f, 48f, 2f, 7f, swims = true, scale = 0.78f)
+    val UNICORN = r("unicorn", "Celestial Unicorn", Kind.HERBIVORE, "🦄", 0xE8D8F2, 2.1f, 180f, 8f, 150f, 12f, 11f, scale = 1.35f)
+    val FAIRY = r("fairy", "Glimmer Fairy", Kind.HERBIVORE, "🧚", 2.8f, 90f, 6f, 36f, 5f, 12f, flies = true, scale = 0.55f)
+    val SCORPION = r("scorpion", "Dune Scorpion", Kind.CARNIVORE, "🦂", 0xB87838, 1.7f, 20f, 2f, 55f, 11f, 8f, scale = 0.72f)
+    val CROCODILE = r("crocodile", "Mire Crocodile", Kind.CARNIVORE, "🐊", 0x47744A, 1.35f, 50f, 5f, 180f, 22f, 9f, swims = true, scale = 1.5f)
+
     fun byKey(key: String): Species? = all.firstOrNull { it.key == key }
 }
