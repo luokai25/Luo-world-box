@@ -44,7 +44,9 @@ kingdoms that trade, fight and burn. Free for everyone:
   movement, qi affinity, resource odds and environmental hazards. Native fauna tables add ten new
   animated species (monkeys, vipers, marsh frogs, buffalo, hyenas, penguins, unicorns, fairies,
   scorpions and crocodiles), with habitat-specific predator/prey placement and hazard resistance.
-  All 24 can also be painted directly.
+  All 24 can also be painted directly. Biome borders compete and spread over time through seeded
+  growth-strength contests, with world-age rules that can halt expansion. Cultivation qi fields recalculate
+  after terrain edits, making sacred and arcane biomes genuine spiritual-resource hotspots.
 - **Godly worldcraft:** nine high-impact divine powers across creation, restoration, judgment and cosmic
   control: Genesis, Worldheart, Verdant Bloom, Celestial Blessing, Abyssal Rift, Divine Tide,
   Mountain Ascension, Time Weave and Elemental Dominion.
