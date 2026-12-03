@@ -80,5 +80,12 @@ object Sp {
     val SCORPION = r("scorpion", "Dune Scorpion", Kind.CARNIVORE, "🦂", 0xB87838, 1.7f, 20f, 2f, 55f, 11f, 8f, scale = 0.72f)
     val CROCODILE = r("crocodile", "Mire Crocodile", Kind.CARNIVORE, "🐊", 0x47744A, 1.35f, 50f, 5f, 180f, 22f, 9f, swims = true, scale = 1.5f)
 
+    // Special biome spawners; appended to preserve every previously released species index.
+    val TUMOR = r("tumor", "Living Tumor", Kind.MONSTER, "🧫", 0xA52B55, 0.8f, 35f, 1f, 110f, 11f, 8f, scale = 1.2f)
+    val BIOMASS = r("biomass", "Biomass Horror", Kind.MONSTER, "🧟", 0x557A3A, 1.05f, 60f, 1f, 145f, 13f, 9f, scale = 1.35f)
+    val PUMPKIN = r("pumpkin", "Pumpkin Fiend", Kind.MONSTER, "🎃", 0xE87828, 1.5f, 24f, 1f, 82f, 10f, 8f, scale = 1.1f)
+    val CYBORG = r("cyborg", "Cyber Sentinel", Kind.MONSTER, "🤖", 0x667A91, 1.4f, 100f, 1f, 190f, 17f, 12f, scale = 1.25f)
+    val WISP = r("wisp", "Spirit Wisp", Kind.MONSTER, "🧿", 0x9BE8D5, 2.6f, 90f, 1f, 72f, 9f, 13f, flies = true, scale = 0.7f)
+
     fun byKey(key: String): Species? = all.firstOrNull { it.key == key }
 }
