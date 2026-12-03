@@ -33,6 +33,7 @@ class DivineInheritanceSystemsTest {
             it.realm = 1
             it.skill[Job.SOLDIER] = 80f
         }
+        w.creatures.add(disciple)
         assertTrue(DivineInheritanceSystems.pledge(w, disciple, god.id))
         DivineInheritanceSystems.tick(w, 300f)
         assertTrue(disciple.divineDiscipline >= 10f)
@@ -67,6 +68,8 @@ class DivineInheritanceSystemsTest {
             it.realm = 6; it.talent = 0.9f; it.towerWins = 30; it.divineFavor = 5f
             it.divineDiscipline = 100f; it.divineDisciplineRank = 3
         }
+        w.creatures.add(first)
+        w.creatures.add(second)
         assertTrue(DivineInheritanceSystems.pledge(w, first, god.id))
         assertTrue(DivineInheritanceSystems.claimSuccessorship(w, first))
         assertTrue(first.divineSuccessor)
@@ -79,6 +82,7 @@ class DivineInheritanceSystemsTest {
         val w = world()
         val god = GodSystems.summon(w, "odin", 20f, 20f)!!
         val disciple = Creature(409, Sp.HUMAN.id, 21f, 20f, true).also { it.realm = 1 }
+        w.creatures.add(disciple)
         assertTrue(DivineInheritanceSystems.pledge(w, disciple, god.id))
         DivineInheritanceSystems.tick(w, 80f)
         val earned = disciple.divineDiscipline
@@ -118,6 +122,7 @@ class DivineInheritanceSystemsTest {
         val w = world()
         val god = GodSystems.summon(w, "athena", 20f, 20f)!!
         val disciple = Creature(408, Sp.HUMAN.id, 21f, 20f, true).also { it.realm = 1 }
+        w.creatures.add(disciple)
         assertTrue(DivineInheritanceSystems.pledge(w, disciple, god.id))
         DivineInheritanceSystems.tick(w, 200f)
         val report = Report.creature(w, disciple)
