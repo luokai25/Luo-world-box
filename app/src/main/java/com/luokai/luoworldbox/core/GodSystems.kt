@@ -8,7 +8,7 @@ enum class DivineTier { GOD, DEMIGOD, NEAR_DEMIGOD }
 
 data class GodArchetype(
     val id: String, val name: String, val domain: String,
-    val color: Int, val signaturePower: String, val temperament: String
+    val color: Int, val signaturePower: String, val temperament: String, val rank: Int = 3
 )
 
 class DivineBeing(
@@ -25,24 +25,24 @@ class DivineBeing(
     var cooldown = 0f
     var alive = true
     var color = 0xFFFFD27A.toInt()
-    var temperament = "watchful"
+    var temperament = "watchful"\n    var divineRank = 1
     var parentGodId = -1
 }
 
 object GodSystems {
     val PANTHEON = listOf(
-        GodArchetype("odin", "Odin", "Wisdom, runes and fate", 0xFFB9C7E8.toInt(), "arcane_convergence", "strategic"),
-        GodArchetype("thor", "Thor", "Thunder, storms and guardianship", 0xFFFFD166.toInt(), "storm_crown", "bold"),
-        GodArchetype("freya", "Freyja", "Love, life and battle", 0xFFFF91C8.toInt(), "verdant_bloom", "fierce"),
-        GodArchetype("tyr", "Tyr", "Oaths, justice and courage", 0xFFE8E8F0.toInt(), "divine_aegis", "honorable"),
-        GodArchetype("loki", "Loki", "Change, cunning and mischief", 0xFFB68AFF.toInt(), "time_weave", "unpredictable"),
-        GodArchetype("athena", "Athena", "Strategy, craft and knowledge", 0xFF9ED7E8.toInt(), "soul_awakening", "measured"),
-        GodArchetype("ra", "Ra", "Sun, renewal and kingship", 0xFFFFB347.toInt(), "celestial_blessing", "regal"),
-        GodArchetype("amaterasu", "Amaterasu", "Sunlight, harmony and harvest", 0xFFFFE6A0.toInt(), "genesis", "benevolent"),
-        GodArchetype("poseidon", "Poseidon", "Seas and earthquakes", 0xFF6EB9F0.toInt(), "tide_surge", "proud"),
-        GodArchetype("hades", "Hades", "Underworld, wealth and passage", 0xFF9A83B8.toInt(), "abyssal_rift", "solemn"),
-        GodArchetype("anansi", "Anansi", "Stories, secrets and cleverness", 0xFFE8A66A.toInt(), "time_weave", "playful"),
-        GodArchetype("aetherion", "Aetherion", "Stars, dimensions and creation", 0xFF8CEBFF.toInt(), "starfall", "curious")
+        GodArchetype("odin", "Odin", "Wisdom, runes and fate", 0xFFB9C7E8.toInt(), "arcane_convergence", "strategic",5),
+        GodArchetype("thor", "Thor", "Thunder, storms and guardianship", 0xFFFFD166.toInt(), "storm_crown", "bold",4),
+        GodArchetype("freya", "Freyja", "Love, life and battle", 0xFFFF91C8.toInt(), "verdant_bloom", "fierce",4),
+        GodArchetype("tyr", "Tyr", "Oaths, justice and courage", 0xFFE8E8F0.toInt(), "divine_aegis", "honorable",4),
+        GodArchetype("loki", "Loki", "Change, cunning and mischief", 0xFFB68AFF.toInt(), "time_weave", "unpredictable",4),
+        GodArchetype("athena", "Athena", "Strategy, craft and knowledge", 0xFF9ED7E8.toInt(), "soul_awakening", "measured",4),
+        GodArchetype("ra", "Ra", "Sun, renewal and kingship", 0xFFFFB347.toInt(), "celestial_blessing", "regal",5),
+        GodArchetype("amaterasu", "Amaterasu", "Sunlight, harmony and harvest", 0xFFFFE6A0.toInt(), "genesis", "benevolent",5),
+        GodArchetype("poseidon", "Poseidon", "Seas and earthquakes", 0xFF6EB9F0.toInt(), "tide_surge", "proud",5),
+        GodArchetype("hades", "Hades", "Underworld, wealth and passage", 0xFF9A83B8.toInt(), "abyssal_rift", "solemn",5),
+        GodArchetype("anansi", "Anansi", "Stories, secrets and cleverness", 0xFFE8A66A.toInt(), "time_weave", "playful",3),
+        GodArchetype("aetherion", "Aetherion", "Stars, dimensions and creation", 0xFF8CEBFF.toInt(), "starfall", "curious",6)
     )
     private val archetypes = PANTHEON.associateBy { it.id }
 
@@ -61,7 +61,7 @@ object GodSystems {
         if (beings(world).count { it.alive && it.tier == DivineTier.GOD } >= 48) return null
         val god = DivineBeing(nextId(world), a.id, a.name, a.domain, DivineTier.GOD,
             x.coerceIn(1f, world.w - 2f), y.coerceIn(1f, world.h - 2f))
-        god.hp = 1800f
+        god.divineRank = a.rank\n        god.hp = 900f + a.rank * 450f\n        god.influence = 10f + a.rank * 12f
         god.color = a.color
         god.temperament = a.temperament
         beings(world).add(god)
@@ -96,7 +96,7 @@ object GodSystems {
             if (old != null) {
                 if (tier == DivineTier.DEMIGOD && old.tier == DivineTier.NEAR_DEMIGOD &&\n                    (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) {
                     old.tier = DivineTier.DEMIGOD
-                    old.hp = max(old.hp, 420f)
+                    old.hp = max(old.hp, 420f)\n                    old.divineRank = max(old.divineRank, 2)
                     old.influence += 35f
                     c.realm = max(c.realm, 3)
                     changed++
@@ -108,7 +108,7 @@ object GodSystems {
                 (c.realm >= 2 || c.talent >= 0.4f || c.towerPower >= 3f)) DivineTier.DEMIGOD else tier
             val being = DivineBeing(nextId(world), "mortal_ascendant",
                 c.name.ifBlank { "The Awakened" }, "Mortal-born divinity", actualTier, c.x, c.y, c.id)
-            being.hp = if (actualTier == DivineTier.DEMIGOD) 500f else 180f
+            being.divineRank = if (actualTier == DivineTier.DEMIGOD) 2 else 1\n            being.hp = if (actualTier == DivineTier.DEMIGOD) 500f else 180f
             being.color = if (actualTier == DivineTier.DEMIGOD) 0xFFFFD27A.toInt() else 0xFF9AD7FF.toInt()
             being.parentGodId = beings(world).firstOrNull { it.alive && it.tier == DivineTier.GOD }?.id ?: -1
             beings(world).add(being)
@@ -138,7 +138,7 @@ object GodSystems {
         return gods.size
     }
 
-    fun summary(world: World): String {
+    private fun rankTitle(rank: Int): String = when (rank) {\n        1 -> "Awakened"\n        2 -> "Demigod"\n        3 -> "Lesser Deity"\n        4 -> "God"\n        5 -> "High God"\n        else -> "Primordial"\n    }\n\n    fun summary(world: World): String {
         val list = beings(world)
         if (list.isEmpty()) return "No gods have awakened yet. Use Awaken Pantheon in Godly Worldcraft to call the first pantheon."
         return list.sortedWith(compareBy<DivineBeing> { it.tier.ordinal }.thenBy { it.name }).joinToString("\n\n") { b ->
@@ -168,7 +168,7 @@ object GodSystems {
                 b.x = (b.x + (world.rnd.nextFloat() - 0.5f) * 1.44f).coerceIn(1f, world.w - 2f)
                 b.y = (b.y + (world.rnd.nextFloat() - 0.5f) * 1.44f).coerceIn(1f, world.h - 2f)
             }
-            val radius = if (b.tier == DivineTier.GOD) 18f else 9f
+            val radius = if (b.tier == DivineTier.GOD) 18f + b.divineRank * 1.4f else 9f + b.divineRank
             var nearby = 0
             for (c in world.creatures) if (c.alive && c.sp.kind == Kind.SAPIENT) {
                 val dx = c.x - b.x; val dy = c.y - b.y
@@ -191,9 +191,9 @@ object GodSystems {
             if (b.cooldown <= 0f && b.energy >= 18f && nearby > 0 && world.rnd.nextFloat() < 0.35f) {
                 val a = archetypes[b.archetypeId]
                 if (a != null && b.tier == DivineTier.GOD) {
-                    world.applyPower(a.signaturePower, b.x, b.y, 2)
+                    world.applyPower(a.signaturePower, b.x, b.y, 2 + b.divineRank / 2)
                     b.energy -= 18f
-                    b.cooldown = 35f + world.rnd.nextFloat() * 45f
+                    b.cooldown = max(25f, 80f - b.divineRank * 8f) + world.rnd.nextFloat() * 20f
                     world.log("${b.name} intervened for $nearby followers")
                 } else if (b.tier != DivineTier.GOD) {
                     world.forEachNear(b.x, b.y, 4f) {

@@ -1067,7 +1067,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val py = oy + being.y * s
             if (px < -60f * dp || px > width + 60f * dp || py < -60f * dp || py > height + 60f * dp) continue
             val god = being.tier == DivineTier.GOD
-            val radius = (if (god) 10f else if (being.tier == DivineTier.DEMIGOD) 7f else 5f) * dp
+            val radius = (if (god) 10f + being.divineRank * 0.55f else if (being.tier == DivineTier.DEMIGOD) 7f else 5f) * dp
             if (s < 2.5f) {
                 fill.color = being.color
                 canvas.drawCircle(px, py, if (god) 3f * dp else 2f * dp, fill)
