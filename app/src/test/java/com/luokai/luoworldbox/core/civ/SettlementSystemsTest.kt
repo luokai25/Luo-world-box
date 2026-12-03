@@ -71,4 +71,27 @@ class SettlementSystemsTest {
         )
         assertTrue(selected.isEmpty())
     }
+    @Test fun migrationFindsAValidCombinationWhenGreedyChoiceGetsTrapped() {
+        val selected = SettlementSystems.selectMigrationFamilies(
+            familyAdultCounts = linkedMapOf(1 to 5, 2 to 3, 3 to 3),
+            familyResidentCounts = linkedMapOf(1 to 20, 2 to 5, 3 to 5)
+        )
+        assertEquals(setOf(2, 3), selected)
+        assertEquals(6, selected.sumOf { mapOf(1 to 5, 2 to 3, 3 to 3)[it] ?: 0 })
+        assertEquals(10, selected.sumOf { mapOf(1 to 20, 2 to 5, 3 to 5)[it] ?: 0 })
+    }
+
+    @Test fun migrationFallbackStillHonorsBothHardLimits() {
+        val selected = SettlementSystems.selectMigrationFamilies(
+            familyAdultCounts = mapOf(1 to 5, 2 to 3, 3 to 3, 4 to 30),
+            familyResidentCounts = mapOf(1 to 20, 2 to 5, 3 to 5, 4 to 30),
+            minimumAdults = 6,
+            maximumAdults = 8,
+            maximumResidents = 12
+        )
+        assertEquals(setOf(2, 3), selected)
+        assertTrue(selected.sumOf { mapOf(1 to 5, 2 to 3, 3 to 3, 4 to 30)[it] ?: 0 } <= 8)
+        assertTrue(selected.sumOf { mapOf(1 to 20, 2 to 5, 3 to 5, 4 to 30)[it] ?: 0 } <= 12)
+    }
+
 }
