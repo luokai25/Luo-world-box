@@ -74,4 +74,18 @@ class GeologySystemsTest {
         }
     }
 
+    @Test
+    fun volcanicPotentialFollowsConvergentAndRiftBoundaries() {
+        val convergent = TectonicSample(0, 1, PlateBoundary.CONVERGENT, 0.8f, 0.8f)
+        val divergent = TectonicSample(0, 1, PlateBoundary.DIVERGENT, 0.8f, 0f)
+        val transform = TectonicSample(0, 1, PlateBoundary.TRANSFORM, 1f, 0f)
+        val quiet = TectonicSample(0, 1, PlateBoundary.NONE, 1f, 0f)
+        assertTrue(GeologySystems.volcanicPotential(convergent) >
+            GeologySystems.volcanicPotential(divergent))
+        assertTrue(GeologySystems.volcanicPotential(divergent) > 0f)
+        assertEquals(0f, GeologySystems.volcanicPotential(transform), 0f)
+        assertEquals(0f, GeologySystems.volcanicPotential(quiet), 0f)
+        assertTrue(GeologySystems.volcanicPotential(convergent) in 0f..1f)
+    }
+
 }
