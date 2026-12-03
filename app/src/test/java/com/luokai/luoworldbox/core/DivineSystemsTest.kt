@@ -72,10 +72,20 @@ class DivineSystemsTest {
         assertEquals(god.id, village.patronDeityId)
         assertTrue(village.faith > 0f)
         val mortal = world.spawn(Sp.HUMAN, 32f, 32f)!!
-        mortal.name = "Runeborn"\n        mortal.realm = 1
+        mortal.name = "Runeborn"
+        mortal.realm = 1
         assertEquals(1, GodSystems.ascendNearby(world, 32f, 32f, 2, DivineTier.NEAR_DEMIGOD))
         val ascendant = GodSystems.beings(world).first { it.linkedCreatureId == mortal.id }
         assertEquals(god.id, ascendant.parentGodId)
+    }
+
+    @Test
+    fun unawakenedCiviliansCannotBePromotedByTheNearDemigodRite() {
+        val world = World(64, 64, 205L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        world.spawn(Sp.HUMAN, 32f, 32f)
+        assertEquals(0, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.NEAR_DEMIGOD))
+        assertTrue(GodSystems.beings(world).isEmpty())
     }
 
     @Test
