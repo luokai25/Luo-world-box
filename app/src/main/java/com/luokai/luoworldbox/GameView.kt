@@ -623,12 +623,24 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val ts = s * 1.55f
             for (y in vy0..vy1) for (x in vx0..vx1) {
                 val i = y * w.w + x
-                if (w.tiles[i].toInt() == Tile.FOREST && w.fire[i].toInt() == 0) {
-                    val kind = when (TileRender.hash(x, y) and 3) { 0 -> 0; 3 -> 2; else -> 1 }
+                val biomeTile = w.tiles[i].toInt()
+                val treeKind = when (biomeTile) {
+                    Tile.FOREST -> when (TileRender.hash(x, y) and 3) { 0 -> 0; 3 -> 2; else -> 1 }
+                    Tile.JUNGLE -> 2
+                    Tile.MAPLE -> 1
+                    Tile.MUSHROOM -> 2
+                    Tile.ENCHANTED, Tile.CELESTIAL -> 0
+                    else -> -1
+                }
+                if (treeKind >= 0 && w.fire[i].toInt() == 0) {
                     val cx = ox + (x + 0.5f) * s
                     val bottom = oy + (y + 1f) * s
+                    if (biomeTile == Tile.ENCHANTED || biomeTile == Tile.CELESTIAL) {
+                        addPaint.color = if (biomeTile == Tile.CELESTIAL) 0x66FFE7A0 else 0x5558E8B0
+                        canvas.drawCircle(cx, bottom - ts * 0.48f, ts * 0.46f, addPaint)
+                    }
                     dst.set(cx - ts / 2, bottom - ts, cx + ts / 2, bottom)
-                    canvas.drawBitmap(sprites.tree(kind), null, dst, bmpPaint)
+                    canvas.drawBitmap(sprites.tree(treeKind), null, dst, bmpPaint)
                 }
             }
         }
