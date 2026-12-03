@@ -57,7 +57,7 @@ object BiomeSystems {
     fun herbivores(tile: Int): List<String> = when (tile) {
         Tile.JUNGLE -> listOf("monkey", "frog", "deer")
         Tile.SAVANNA -> listOf("buffalo", "deer", "goat")
-        Tile.SWAMP -> listOf("frog", "crab", "crocodile")
+        Tile.SWAMP -> listOf("frog", "crab")
         Tile.PERMAFROST -> listOf("penguin", "deer", "goat")
         Tile.MAPLE, Tile.BIRCH -> listOf("deer", "rabbit", "sheep")
         Tile.MUSHROOM -> listOf("frog", "sheep", "rabbit")
@@ -68,7 +68,7 @@ object BiomeSystems {
         Tile.FLOWER, Tile.CLOVER -> listOf("rabbit", "deer", "fairy")
         Tile.GARLIC, Tile.LEMON -> listOf("rabbit", "chicken", "goat")
         Tile.CANDY -> listOf("rabbit", "chicken", "frog")
-        Tile.PARADOX -> listOf("rabbit", "snake")
+        Tile.PARADOX -> listOf("rabbit", "deer")
         Tile.SINGULARITY -> listOf("frog", "crab")
         else -> listOf("sheep", "cow", "chicken", "rabbit", "deer", "goat")
     }
