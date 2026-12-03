@@ -54,6 +54,16 @@ class BiomeSystemsTest {
     }
 
     @Test
+    fun biomeSpreadUsesGrowthStrengthAndRareEqualStrengthFronts() {
+        assertTrue(BiomeSystems.winsSpread(Tile.JUNGLE, Tile.GRASS, 6, 4, 0.9f))
+        assertTrue(!BiomeSystems.winsSpread(Tile.JUNGLE, Tile.GRASS, 1, 5, 0.01f))
+        assertTrue(BiomeSystems.winsSpread(Tile.MAPLE, Tile.GRASS, 2, 2, 0.04f))
+        assertTrue(!BiomeSystems.winsSpread(Tile.MAPLE, Tile.GRASS, 2, 2, 0.5f))
+        assertTrue(!BiomeSystems.winsSpread(Tile.JUNGLE, Tile.DEEP, 6, 4, 0f))
+        assertTrue(!BiomeSystems.winsSpread(Tile.JUNGLE, Tile.MOUNTAIN, 6, 4, 0f))
+    }
+
+    @Test
     fun everyBiomeFaunaReferenceExistsAndLegacySpeciesIdsRemainStable() {
         assertEquals(0, Sp.HUMAN.id)
         assertEquals(18, Sp.DRAGON.id)
