@@ -19,6 +19,8 @@ import com.luokai.luoworldbox.core.Creature
 import com.luokai.luoworldbox.core.Fx
 import com.luokai.luoworldbox.core.Job
 import com.luokai.luoworldbox.core.Sp
+import com.luokai.luoworldbox.core.WorldClimateSystems
+import com.luokai.luoworldbox.core.WorldWeather
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.Items
 import com.luokai.luoworldbox.core.civ.STYLE_OF_SPECIES
@@ -1247,7 +1249,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             popCache = a; mobCache = b
         }
         // status
-        val line1 = (if (w.nightLevel() > 0.5f) "🌙 " else "☀ ") + "${w.age.name}  •  Year ${w.year}  •  ${w.monthName}  •  ${w.moonsLeft} moons left"
+        val climate = WorldClimateSystems.sampleAt(w, camX.toInt(), camY.toInt())
+        val line1 = (if (w.nightLevel() > 0.5f) "🌙 " else "☀ ") + "${w.age.name}  •  Year ${w.year}  •  ${w.monthName}  •  ${climate.season.displayName}  •  ${w.moonsLeft} moons left"
         val sel = selected
         val line2 = "Pop $popCache   Mobs $mobCache   " + (if (sel != null) "${sel.name}" else "Move mode") +
             (if (paused) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx]}"
