@@ -897,47 +897,47 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             "genesis" -> {
                 addPaint.color = 0x5578E6A0
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                line(0f, 11f, 0f, -4f, 0xFF9BE5A5)
-                line(0f, 2f, -8f, -5f, 0xFF9BE5A5)
-                line(0f, -1f, 8f, -9f, 0xFFB6F0A8)
-                orb(-8f, -5f, 3.5f, 0xFF70C97A); orb(8f, -9f, 4f, 0xFFB4E77A)
-                orb(0f, -5f, 2.5f, 0xFFFFE8A0)
+                line(0f, 11f, 0f, -4f, 0xFF9BE5A5.toInt())
+                line(0f, 2f, -8f, -5f, 0xFF9BE5A5.toInt())
+                line(0f, -1f, 8f, -9f, 0xFFB6F0A8.toInt())
+                orb(-8f, -5f, 3.5f, 0xFF70C97A.toInt()); orb(8f, -9f, 4f, 0xFFB4E77A.toInt())
+                orb(0f, -5f, 2.5f, 0xFFFFE8A0.toInt())
             }
             "worldheart" -> {
                 addPaint.color = 0x5558E8B0
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                stroke.color = 0xFF78E8C8; stroke.strokeWidth = 2f * u
+                stroke.color = 0xFF78E8C8.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawCircle(cx, cy, 11f * u, stroke)
-                orb(0f, 0f, 6f, 0xFF53CFAE)
-                line(-8f, -3f, -3f, 0f, 0xFFD4FFE9); line(3f, 0f, 8f, 4f, 0xFFD4FFE9)
-                line(0f, -10f, 0f, -5f, 0xFFD4FFE9); line(0f, 5f, 0f, 10f, 0xFFD4FFE9)
+                orb(0f, 0f, 6f, 0xFF53CFAE.toInt())
+                line(-8f, -3f, -3f, 0f, 0xFFD4FFE9.toInt()); line(3f, 0f, 8f, 4f, 0xFFD4FFE9.toInt())
+                line(0f, -10f, 0f, -5f, 0xFFD4FFE9.toInt()); line(0f, 5f, 0f, 10f, 0xFFD4FFE9.toInt())
             }
             "verdant_bloom" -> {
-                line(0f, 12f, 0f, -5f, 0xFF9B6B3B, 3f)
-                line(0f, 2f, -8f, -7f, 0xFF80D66F, 3f)
-                line(0f, -1f, 8f, -10f, 0xFF80D66F, 3f)
-                orb(-9f, -8f, 5f, 0xFF4EAA5B); orb(9f, -11f, 5f, 0xFF78D56C)
-                orb(0f, -7f, 4f, 0xFFB6EA78)
+                line(0f, 12f, 0f, -5f, 0xFF9B6B3B.toInt(), 3f)
+                line(0f, 2f, -8f, -7f, 0xFF80D66F.toInt(), 3f)
+                line(0f, -1f, 8f, -10f, 0xFF80D66F.toInt(), 3f)
+                orb(-9f, -8f, 5f, 0xFF4EAA5B.toInt()); orb(9f, -11f, 5f, 0xFF78D56C.toInt())
+                orb(0f, -7f, 4f, 0xFFB6EA78.toInt())
             }
             "celestial_blessing" -> {
                 addPaint.color = 0x55FFE7A0
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                stroke.color = 0xFFFFE7A0; stroke.strokeWidth = 2f * u
+                stroke.color = 0xFFFFE7A0.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawCircle(cx, cy, 8f * u, stroke)
-                line(0f, -15f, 0f, -8f, 0xFFFFF2C8, 2.5f)
-                line(0f, 8f, 0f, 15f, 0xFFFFF2C8, 2.5f)
-                line(-15f, 0f, -8f, 0f, 0xFFFFF2C8, 2.5f)
-                line(8f, 0f, 15f, 0f, 0xFFFFF2C8, 2.5f)
-                orb(0f, 0f, 4f, 0xFFFFD36A)
+                line(0f, -15f, 0f, -8f, 0xFFFFF2C8.toInt(), 2.5f)
+                line(0f, 8f, 0f, 15f, 0xFFFFF2C8.toInt(), 2.5f)
+                line(-15f, 0f, -8f, 0f, 0xFFFFF2C8.toInt(), 2.5f)
+                line(8f, 0f, 15f, 0f, 0xFFFFF2C8.toInt(), 2.5f)
+                orb(0f, 0f, 4f, 0xFFFFD36A.toInt())
             }
             "abyssal_rift" -> {
                 addPaint.color = 0x663A1C58
                 canvas.drawCircle(cx, cy, 15f * u, addPaint)
-                fill.color = 0xFF171022
+                fill.color = 0xFF171022.toInt()
                 canvas.drawCircle(cx, cy, 9f * u, fill)
-                stroke.color = 0xFFB17AE8; stroke.strokeWidth = 2f * u
+                stroke.color = 0xFFB17AE8.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawArc(RectF(cx - 13f * u, cy - 9f * u, cx + 13f * u, cy + 9f * u), 200f, 270f, false, stroke)
-                orb(-10f, -4f, 1.6f, 0xFFE0B8FF); orb(9f, 5f, 1.3f, 0xFFE0B8FF)
+                orb(-10f, -4f, 1.6f, 0xFFE0B8FF.toInt()); orb(9f, 5f, 1.3f, 0xFFE0B8FF.toInt())
             }
             "tide_surge" -> {
                 addPaint.color = 0x554A9DE8
@@ -953,27 +953,27 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             }
             "mountain_ascension" -> {
-                line(-14f, 11f, -4f, -7f, 0xFF9A9DAA, 2.5f)
-                line(-4f, -7f, 3f, 11f, 0xFFD9E0EA, 2.5f)
-                line(0f, 11f, 8f, -12f, 0xFFB7BEC9, 2.5f)
-                line(8f, -12f, 15f, 11f, 0xFFE5EDF8, 2.5f)
-                line(5f, -4f, 8f, -9f, 0xFFFFFFFF, 2f)
-                line(8f, -9f, 11f, -4f, 0xFFFFFFFF, 2f)
+                line(-14f, 11f, -4f, -7f, 0xFF9A9DAA.toInt(), 2.5f)
+                line(-4f, -7f, 3f, 11f, 0xFFD9E0EA.toInt(), 2.5f)
+                line(0f, 11f, 8f, -12f, 0xFFB7BEC9.toInt(), 2.5f)
+                line(8f, -12f, 15f, 11f, 0xFFE5EDF8.toInt(), 2.5f)
+                line(5f, -4f, 8f, -9f, 0xFFFFFFFF.toInt(), 2f)
+                line(8f, -9f, 11f, -4f, 0xFFFFFFFF.toInt(), 2f)
             }
             "time_weave" -> {
-                stroke.color = 0xFFB7A7F5; stroke.strokeWidth = 2f * u
+                stroke.color = 0xFFB7A7F5.toInt(); stroke.strokeWidth = 2f * u
                 canvas.drawCircle(cx, cy, 12f * u, stroke)
-                line(0f, 0f, 0f, -8f, 0xFFF1E8FF, 2.5f)
-                line(0f, 0f, 7f, 4f, 0xFFF1E8FF, 2.5f)
-                line(-8f, -13f, -12f, -9f, 0xFF9D8BFF); line(8f, 13f, 12f, 9f, 0xFF9D8BFF)
-                orb(0f, 0f, 2f, 0xFFFFD27A)
+                line(0f, 0f, 0f, -8f, 0xFFF1E8FF.toInt(), 2.5f)
+                line(0f, 0f, 7f, 4f, 0xFFF1E8FF.toInt(), 2.5f)
+                line(-8f, -13f, -12f, -9f, 0xFF9D8BFF.toInt()); line(8f, 13f, 12f, 9f, 0xFF9D8BFF.toInt())
+                orb(0f, 0f, 2f, 0xFFFFD27A.toInt())
             }
             "elemental_dominion" -> {
-                orb(-7f, -7f, 5f, 0xFFE66A4D)
-                orb(7f, -7f, 5f, 0xFF5C9DDF)
-                orb(-7f, 7f, 5f, 0xFF68C47A)
-                orb(7f, 7f, 5f, 0xFFB77AE0)
-                orb(0f, 0f, 3f, 0xFFFFE6A0)
+                orb(-7f, -7f, 5f, 0xFFE66A4D.toInt())
+                orb(7f, -7f, 5f, 0xFF5C9DDF.toInt())
+                orb(-7f, 7f, 5f, 0xFF68C47A.toInt())
+                orb(7f, 7f, 5f, 0xFFB77AE0.toInt())
+                orb(0f, 0f, 3f, 0xFFFFE6A0.toInt())
             }
         }
     }
