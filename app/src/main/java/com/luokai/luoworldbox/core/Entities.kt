@@ -109,6 +109,8 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
     var metal: Int = 0
     var gold: Int = 0
     var faith: Float = 0f
+    // Zero is treated as unassigned for compatibility with older serialized worlds.
+    var patronDeityId: Int = -1
     val buildings = ArrayList<Building>()
     val stock = ArrayList<Int>()
     var warlike: Float = 0.5f

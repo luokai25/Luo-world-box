@@ -61,6 +61,24 @@ class DivineSystemsTest {
     }
 
     @Test
+    fun godsGainWorshipFromSettlementsAndMortalAscendantsRecordLineage() {
+        val world = World(64, 64, 204L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        val god = GodSystems.summon(world, "odin", 32f, 32f)!!
+        val village = Village(1, "Runestone", Sp.HUMAN.id, 32f, 32f)
+        village.pop = 12
+        world.villages.add(village)
+        repeat(4) { GodSystems.tick(world, 8f) }
+        assertEquals(god.id, village.patronDeityId)
+        assertTrue(village.faith > 0f)
+        val mortal = world.spawn(Sp.HUMAN, 32f, 32f)!!
+        mortal.name = "Runeborn"
+        assertEquals(1, GodSystems.ascendNearby(world, 32f, 32f, 2, DivineTier.NEAR_DEMIGOD))
+        val ascendant = GodSystems.beings(world).first { it.linkedCreatureId == mortal.id }
+        assertEquals(god.id, ascendant.parentGodId)
+    }
+
+    @Test
     fun starfallAndStormCrownCreateDistinctWorldEvents() {
         val world = World(64, 64, 101L)
         world.tiles.fill(Tile.GRASS.toByte())

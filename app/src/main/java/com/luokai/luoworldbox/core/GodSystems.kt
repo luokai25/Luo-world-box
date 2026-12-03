@@ -26,6 +26,7 @@ class DivineBeing(
     var alive = true
     var color = 0xFFFFD27A.toInt()
     var temperament = "watchful"
+    var parentGodId = -1
 }
 
 object GodSystems {
@@ -109,6 +110,7 @@ object GodSystems {
                 c.name.ifBlank { "The Awakened" }, "Mortal-born divinity", actualTier, c.x, c.y, c.id)
             being.hp = if (actualTier == DivineTier.DEMIGOD) 500f else 180f
             being.color = if (actualTier == DivineTier.DEMIGOD) 0xFFFFD27A.toInt() else 0xFF9AD7FF.toInt()
+            being.parentGodId = beings(world).firstOrNull { it.alive && it.tier == DivineTier.GOD }?.id ?: -1
             beings(world).add(being)
             c.realm = max(c.realm, if (actualTier == DivineTier.DEMIGOD) 3 else 1)
             c.talent = max(c.talent, 0.25f)
@@ -145,7 +147,7 @@ object GodSystems {
                 DivineTier.DEMIGOD -> "DEMIGOD"
                 DivineTier.NEAR_DEMIGOD -> "NEAR-DEMIGOD"
             }
-            "$tier · ${b.name}\nDomain: ${b.domain}\nFollowers nearby: ${b.followers} · Worship: ${b.worship.toInt()} · Influence: ${b.influence.toInt()}\nTemperament: ${b.temperament}"
+            "$tier · ${b.name}\nDomain: ${b.domain}\nFollowers: ${b.followers} · Worship: ${b.worship.toInt()} · Influence: ${b.influence.toInt()}\nTemperament: ${b.temperament}"
         }
     }
 
@@ -172,6 +174,17 @@ object GodSystems {
                 val dx = c.x - b.x; val dy = c.y - b.y
                 if (dx * dx + dy * dy <= radius * radius) nearby++
             }
+            for (village in world.villages) {
+                val dx = village.cx - b.x
+                val dy = village.cy - b.y
+                if (dx * dx + dy * dy <= radius * radius) {
+                    if (village.patronDeityId <= 0 && b.tier == DivineTier.GOD) village.patronDeityId = b.id
+                    if (village.patronDeityId == b.id) {
+                        nearby = max(nearby, village.pop)
+                        village.faith = min(10000f, village.faith + dt * (0.02f + village.pop * 0.003f))
+                    }
+                }
+            }
             b.followers = nearby
             b.worship = min(10000f, b.worship + nearby * dt * 0.002f)
             b.influence = min(1000f, b.influence + dt * (0.02f + nearby * 0.001f))
@@ -191,6 +204,10 @@ object GodSystems {
                     b.cooldown = 28f
                 }
             }
+        }
+        val livingIds = all.filter { it.alive }.map { it.id }.toHashSet()
+        for (village in world.villages) {
+            if (village.patronDeityId > 0 && village.patronDeityId !in livingIds) village.patronDeityId = -1
         }
         all.removeAll { !it.alive }
     }
