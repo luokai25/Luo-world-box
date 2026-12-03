@@ -1,14 +1,13 @@
 package com.luokai.luoworldbox.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BiomeSystemsTest {
     @Test
     fun allFantasyBiomesHaveSafeTileColorsAndBoundedEcology() {
-        assertEquals(Tile.COLORS.size, Tile.CELESTIAL + 1)
+        assertEquals(Tile.COLORS.size, Tile.SINGULARITY + 1)
         for (biome in BiomeSystems.ALL) {
             assertTrue("invalid tile for ${biome.name}", biome.tile in Tile.COLORS.indices)
             assertTrue(biome.fertility in 0f..1.5f)
@@ -29,6 +28,15 @@ class BiomeSystemsTest {
         assertEquals(Tile.CORRUPTED, BiomeSystems.classify(0.5f, 0.2f, 0.04f, 0.5f))
         assertEquals(Tile.CRYSTAL, BiomeSystems.classify(0.6f, 0.5f, 0.07f, 0.5f))
         assertEquals(Tile.WASTELAND, BiomeSystems.classify(0.74f, 0.3f, 0.95f, 0.5f))
+        assertEquals(Tile.BIRCH, BiomeSystems.classify(0.3f, 0.6f, 0.5f, 0.5f))
+        assertEquals(Tile.FLOWER, BiomeSystems.classify(0.65f, 0.6f, 0.5f, 0.95f))
+        assertEquals(Tile.CLOVER, BiomeSystems.classify(0.6f, 0.5f, 0.9f, 0.5f))
+        assertEquals(Tile.GARLIC, BiomeSystems.classify(0.45f, 0.4f, 0.5f, 0.05f))
+        assertEquals(Tile.LEMON, BiomeSystems.classify(0.72f, 0.6f, 0.5f, 0.5f))
+        assertEquals(Tile.CANDY, BiomeSystems.classify(0.6f, 0.75f, 0.5f, 0.5f))
+        assertEquals(Tile.ROCKLANDS, BiomeSystems.classify(0.25f, 0.3f, 0.5f, 0.5f))
+        assertEquals(Tile.PARADOX, BiomeSystems.classify(0.5f, 0.5f, 0.015f, 0.5f))
+        assertEquals(Tile.SINGULARITY, BiomeSystems.classify(0.5f, 0.8f, 0.02f, 0.5f))
     }
 
     @Test
@@ -39,7 +47,7 @@ class BiomeSystemsTest {
         assertTrue(BiomeSystems.movementMultiplier(Tile.SWAMP) < BiomeSystems.movementMultiplier(Tile.GRASS))
         assertTrue(BiomeSystems.qiAffinity(Tile.CELESTIAL) > BiomeSystems.qiAffinity(Tile.GRASS))
         assertTrue(BiomeSystems.environmentalHazard(Tile.INFERNAL) > BiomeSystems.environmentalHazard(Tile.PERMAFROST))
-        assertNotEquals(-1, BiomeSystems.treeKind(Tile.JUNGLE))
+        assertTrue(BiomeSystems.treeKind(Tile.JUNGLE) >= 0)
     }
 
     @Test
