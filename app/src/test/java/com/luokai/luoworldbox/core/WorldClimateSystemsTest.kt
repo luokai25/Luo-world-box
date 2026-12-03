@@ -66,4 +66,42 @@ class WorldClimateSystemsTest {
         assertTrue(text.contains("Current weather"))
         assertTrue(text.contains("save/load"))
     }
+    @Test
+    fun regionalPhenomenaAreSeedStableAndUseKnownClimateStates() {
+        val a = world(445566L)
+        val b = world(445566L)
+        a.time = 81.0
+        b.time = 81.0
+        for (y in 0 until a.h step 4) {
+            for (x in 0 until a.w step 4) {
+                assertEquals(
+                    WorldClimateSystems.phenomenonAt(a, x, y),
+                    WorldClimateSystems.phenomenonAt(b, x, y)
+                )
+            }
+        }
+        assertTrue(ClimatePhenomenon.values().isNotEmpty())
+    }
+
+    @Test
+    fun regionalPhenomenaNeverPushHarvestOutsideSafeBounds() {
+        val w = world(998877L)
+        for (time in listOf(0.0, 36.0, 72.0, 144.0, 360.0)) {
+            w.time = time
+            for (y in 0 until w.h step 8) {
+                for (x in 0 until w.w step 8) {
+                    assertTrue(
+                        WorldClimateSystems.harvestMultiplier(w, x, y) in 0.5f..1.35f
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun atlasReportsRegionalPhenomena() {
+        val w = world()
+        assertTrue(WorldClimateSystems.atlasSummary(w).contains("Regional phenomenon"))
+    }
+
 }
