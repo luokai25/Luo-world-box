@@ -61,6 +61,7 @@ class BiomeSystemsTest {
         assertTrue(!BiomeSystems.winsSpread(Tile.MAPLE, Tile.GRASS, 2, 2, 0.5f))
         assertTrue(!BiomeSystems.winsSpread(Tile.JUNGLE, Tile.DEEP, 6, 4, 0f))
         assertTrue(!BiomeSystems.winsSpread(Tile.JUNGLE, Tile.MOUNTAIN, 6, 4, 0f))
+        assertTrue(!BiomeSystems.winsSpread(Tile.TUMOR, Tile.GRASS, 6, 4, 0f))
     }
 
     @Test
