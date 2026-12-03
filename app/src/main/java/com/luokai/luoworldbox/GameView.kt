@@ -144,6 +144,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38000000 }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val dimensionalVertexBuffer = FloatArray(64)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private var frame = 0
     private var popCache = 0
@@ -1696,7 +1697,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
 
         val angle = w.time.toFloat() * 0.34f + state.observerW * 0.075f + state.observerZ * 0.045f
-        for (item in DimensionalSystems.snapshot(w)) {
+        var renderedStructures = 0
+        for (item in state.structures) {
+            if (renderedStructures >= 96) break
             val deltaW = item.w - state.observerW
             val deltaZ = item.z - state.observerZ
             val distance = kotlin.math.hypot(deltaW, deltaZ)
@@ -1705,6 +1708,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val cx = ox + item.x * s + deltaW * 11f * dp
             val cy = oy + item.y * s - deltaZ * s - deltaW * 6f * dp
             if (cx < -160f * dp || cx > width + 160f * dp || cy < -160f * dp || cy > height + 160f * dp) continue
+            renderedStructures++
             val accent = when (item.form) {
                 "W-Gate" -> 0xFFCF8CFF.toInt()
                 "Hyper Habitat" -> 0xFF83E8B1.toInt()
@@ -1716,16 +1720,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 else -> 0xFF8CEBFF.toInt()
             }
             val rgb = accent and 0x00FFFFFF
-            val vertices = Array(16) { DimensionalSystems.projectVertex(it, angle + deltaW * 0.035f + deltaZ * 0.025f) }
+            DimensionalSystems.projectVertices(angle + deltaW * 0.035f + deltaZ * 0.025f, dimensionalVertexBuffer)
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue
                 val j = i or (1 shl axis)
-                val a = vertices[i]; val b = vertices[j]
+                val ai = i * 4
+                val bi = j * 4
                 val radius = 15f * dp * scale
-                val ax = cx + a[0] * radius + a[3] * deltaW * 1.2f * dp
-                val ay = cy + a[1] * radius - a[2] * radius * 0.55f
-                val bx = cx + b[0] * radius + b[3] * deltaW * 1.2f * dp
-                val by = cy + b[1] * radius - b[2] * radius * 0.55f
+                val ax = cx + dimensionalVertexBuffer[ai] * radius + dimensionalVertexBuffer[ai + 3] * deltaW * 1.2f * dp
+                val ay = cy + dimensionalVertexBuffer[ai + 1] * radius - dimensionalVertexBuffer[ai + 2] * radius * 0.55f
+                val bx = cx + dimensionalVertexBuffer[bi] * radius + dimensionalVertexBuffer[bi + 3] * deltaW * 1.2f * dp
+                val by = cy + dimensionalVertexBuffer[bi + 1] * radius - dimensionalVertexBuffer[bi + 2] * radius * 0.55f
                 stroke.color = when {
                     selectedDimensionalId == item.id -> (opacity shl 24) or 0x00FFD27A
                     axis == 3 -> (opacity shl 24) or rgb
@@ -1737,23 +1742,24 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             // Form-specific orbital signatures make gates, habitats and foundries readable at a glance.
             stroke.color = (min(210, opacity) shl 24) or rgb
             stroke.strokeWidth = 1.35f * dp
-            val orbit = RectF(cx - 28f * dp * scale, cy - 16f * dp * scale,
+            rect.set(cx - 28f * dp * scale, cy - 16f * dp * scale,
                 cx + 28f * dp * scale, cy + 16f * dp * scale)
             when (item.form) {
                 "W-Gate" -> {
-                    canvas.drawOval(orbit, stroke)
-                    canvas.drawArc(RectF(orbit.left - 5f * dp, orbit.top - 5f * dp,
-                        orbit.right + 5f * dp, orbit.bottom + 5f * dp), angle * 57f, 235f, false, stroke)
+                    canvas.drawOval(rect, stroke)
+                    dst.set(rect.left - 5f * dp, rect.top - 5f * dp, rect.right + 5f * dp, rect.bottom + 5f * dp)
+                    canvas.drawArc(dst, angle * 57f, 235f, false, stroke)
                 }
                 "Hyper Habitat", "Hyper Garden" -> {
-                    canvas.drawOval(orbit, stroke)
-                    canvas.drawOval(RectF(cx - 18f * dp, cy - 30f * dp, cx + 18f * dp, cy + 30f * dp), stroke)
+                    canvas.drawOval(rect, stroke)
+                    oval.set(cx - 18f * dp, cy - 30f * dp, cx + 18f * dp, cy + 30f * dp)
+                    canvas.drawOval(oval, stroke)
                 }
                 "Dimensional Foundry", "Foldspace Tower" -> {
                     canvas.drawLine(cx, cy - 34f * dp, cx, cy + 34f * dp, stroke)
-                    canvas.drawOval(orbit, stroke)
+                    canvas.drawOval(rect, stroke)
                 }
-                else -> canvas.drawArc(orbit, angle * 57f, 270f, false, stroke)
+                else -> canvas.drawArc(rect, angle * 57f, 270f, false, stroke)
             }
             addPaint.color = (min(105, opacity / 2) shl 24) or rgb
             canvas.drawCircle(cx, cy, 22f * dp * scale, addPaint)
@@ -1765,13 +1771,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 canvas.drawText(item.name, cx, cy - 31f * dp, text)
             }
         }
+
         // Authored 4D hypervoxels occupy exact integer Z/W slices and render as small tesseracts.
-        val visibleCells = DimensionalSystems.snapshotCells(w).asSequence()
-            .filter { kotlin.math.abs(it.z - state.observerZ) <= 12 && kotlin.math.abs(it.w - state.observerW) <= 12 }
-            .take(280)
-        for (cell in visibleCells) {
+        var renderedCells = 0
+        for (cellIndex in state.cells.size - 1 downTo 0) {
+            if (renderedCells >= 280) break
+            val cell = state.cells[cellIndex]
             val dz = cell.z - state.observerZ
             val dw = cell.w - state.observerW
+            if (kotlin.math.abs(dz) > 12 || kotlin.math.abs(dw) > 12) continue
             val distance = kotlin.math.hypot(dz.toFloat(), dw.toFloat())
             val alpha = (225f / (1f + distance * 0.22f)).toInt().coerceIn(24, 225)
             val color = when (cell.material) {
@@ -1785,16 +1793,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val cx = ox + (cell.x + 0.5f) * s + dw * 11f * dp
             val cy = oy + (cell.y + 0.5f) * s - dz * s - dw * 6f * dp
             if (cx < -60f * dp || cx > width + 60f * dp || cy < -60f * dp || cy > height + 60f * dp) continue
-            val vertices = Array(16) { DimensionalSystems.projectVertex(it, angle + dw * 0.035f + dz * 0.025f) }
+            renderedCells++
+            DimensionalSystems.projectVertices(angle + dw * 0.035f + dz * 0.025f, dimensionalVertexBuffer)
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue
                 val j = i or (1 shl axis)
-                val a = vertices[i]; val b = vertices[j]
+                val ai = i * 4
+                val bi = j * 4
                 val radius = 7f * dp
-                stroke.color = (alpha shl 24) or (if (axis == 3) color else (color and 0x00FFFFFF))
+                stroke.color = (alpha shl 24) or (color and 0x00FFFFFF)
                 stroke.strokeWidth = (if (axis == 3) 1.7f else 0.9f) * dp
-                canvas.drawLine(cx + a[0] * radius, cy + a[1] * radius - a[2] * radius * 0.5f,
-                    cx + b[0] * radius, cy + b[1] * radius - b[2] * radius * 0.5f, stroke)
+                canvas.drawLine(cx + dimensionalVertexBuffer[ai] * radius,
+                    cy + dimensionalVertexBuffer[ai + 1] * radius - dimensionalVertexBuffer[ai + 2] * radius * 0.5f,
+                    cx + dimensionalVertexBuffer[bi] * radius,
+                    cy + dimensionalVertexBuffer[bi + 1] * radius - dimensionalVertexBuffer[bi + 2] * radius * 0.5f, stroke)
             }
             addPaint.color = (min(75, alpha / 3) shl 24) or (color and 0x00FFFFFF)
             canvas.drawCircle(cx, cy, 10f * dp, addPaint)

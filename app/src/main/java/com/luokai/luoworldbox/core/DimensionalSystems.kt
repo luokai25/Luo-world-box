@@ -160,22 +160,35 @@ object DimensionalSystems {
     /** Perspective projection of one tesseract vertex into a 3D view volume. */
     fun projectVertex(index: Int, angle: Float): FloatArray {
         require(index in 0..15)
+        val result = FloatArray(4)
+        projectVertexInto(index, angle, result, 0)
+        return result
+    }
+
+    fun projectVertices(angle: Float, output: FloatArray) {
+        require(output.size >= 64)
+        for (index in 0..15) projectVertexInto(index, angle, output, index * 4)
+    }
+
+    private fun projectVertexInto(index: Int, angle: Float, output: FloatArray, offset: Int) {
         var x = if (index and 1 == 0) -1f else 1f
         var y = if (index and 2 == 0) -1f else 1f
         var z = if (index and 4 == 0) -1f else 1f
         var w = if (index and 8 == 0) -1f else 1f
-        val a = angle
-        var nx = x * cos(a) - w * sin(a)
-        var nw = x * sin(a) + w * cos(a)
+        var nx = x * cos(angle) - w * sin(angle)
+        var nw = x * sin(angle) + w * cos(angle)
         x = nx; w = nw
-        nx = y * cos(a * 0.73f) - w * sin(a * 0.73f)
-        nw = y * sin(a * 0.73f) + w * cos(a * 0.73f)
+        nx = y * cos(angle * 0.73f) - w * sin(angle * 0.73f)
+        nw = y * sin(angle * 0.73f) + w * cos(angle * 0.73f)
         y = nx; w = nw
-        val nz = z * cos(a * 0.51f) - w * sin(a * 0.51f)
-        nw = z * sin(a * 0.51f) + w * cos(a * 0.51f)
+        val nz = z * cos(angle * 0.51f) - w * sin(angle * 0.51f)
+        nw = z * sin(angle * 0.51f) + w * cos(angle * 0.51f)
         z = nz; w = nw
         val perspective = 3.6f / (3.6f - w * 0.62f).coerceAtLeast(0.8f)
-        return floatArrayOf(x * perspective, y * perspective, z * perspective, w)
+        output[offset] = x * perspective
+        output[offset + 1] = y * perspective
+        output[offset + 2] = z * perspective
+        output[offset + 3] = w
     }
 
     @Synchronized fun save(dir: File, slot: String, world: World) {
