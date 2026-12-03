@@ -28,6 +28,7 @@ import com.luokai.luoworldbox.core.civ.STYLE_OF_SPECIES
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
 import com.luokai.luoworldbox.core.DimensionalSystems
+import com.luokai.luoworldbox.core.DimensionalTerrain
 import com.luokai.luoworldbox.core.SaveStore
 import com.luokai.luoworldbox.core.TileRender
 import com.luokai.luoworldbox.core.STEP
@@ -820,9 +821,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawCreatures(canvas, w, s, ox, oy)
         fx.drawShapes(canvas, w, ox, oy)
         drawDayNight(canvas, w, s, ox, oy)
+        if (dimensionalView) drawDimensionalWorld(canvas, w, ox, oy, s)
         fx.drawParticles(canvas, ox, oy)
         fx.drawScreen(canvas)
-        if (dimensionalView) drawDimensionalWorld(canvas, w, ox, oy, s)
         drawBrush(canvas)
         drawHud(canvas, w)
     }
@@ -1709,6 +1710,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
         text.textAlign = Paint.Align.LEFT
         canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 366f * dp, text)
+        val biome = DimensionalTerrain.biomeAt(w.seed, camX, camY, state.observerZ, state.observerW)
+        text.textSize = 9f * dp
+        text.color = 0xFFD8E7FF.toInt()
+        canvas.drawText(if (kotlin.math.abs(state.observerZ) + kotlin.math.abs(state.observerW) < 0.01f) "ORIGIN WORLD SLICE" else biome.title.uppercase(), 64f * dp, 382f * dp, text)
         text.textAlign = Paint.Align.CENTER
     }
 
@@ -1716,6 +1721,34 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         applyPendingDimensionalRotation(w)
         val state = DimensionalSystems.state(w)
         val phase = w.time.toFloat() * 0.22f
+        val sliceDistance = kotlin.math.hypot(state.observerZ, state.observerW)
+        if (sliceDistance > 0.01f) {
+            val fade = (sliceDistance / 8f).coerceIn(0f, 1f)
+            val veilAlpha = (15f + fade * 118f).toInt().coerceIn(15, 133)
+            fill.color = (veilAlpha shl 24) or 0x00050B18
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+            val tileScale = s.coerceAtLeast(0.25f)
+            val startX = kotlin.math.floor((-ox) / tileScale).toInt().coerceIn(0, w.w - 1)
+            val endX = kotlin.math.ceil((width - ox) / tileScale).toInt().coerceIn(0, w.w - 1)
+            val startY = kotlin.math.floor((-oy) / tileScale).toInt().coerceIn(0, w.h - 1)
+            val endY = kotlin.math.ceil((height - oy) / tileScale).toInt().coerceIn(0, w.h - 1)
+            if (startX <= endX && startY <= endY) {
+                val columns = endX - startX + 1
+                val rows = endY - startY + 1
+                val stride = kotlin.math.ceil(kotlin.math.sqrt(columns.toDouble() * rows.toDouble() / 900.0)).toInt().coerceAtLeast(1)
+                val biomeAlpha = (55f + fade * 135f).toInt().coerceIn(55, 190)
+                val patch = stride * s + 1f
+                for (y in startY..endY step stride) for (x in startX..endX step stride) {
+                    val biome = DimensionalTerrain.biomeAt(
+                        w.seed, x + stride * 0.5f, y + stride * 0.5f, state.observerZ, state.observerW
+                    )
+                    fill.color = (biomeAlpha shl 24) or (biome.color and 0x00FFFFFF)
+                    val left = ox + x * s
+                    val top = oy + y * s
+                    canvas.drawRect(left, top, left + patch, top + patch, fill)
+                }
+            }
+        }
         stroke.style = Paint.Style.STROKE
         stroke.strokeWidth = 0.8f * dp
         // Parallel W-slice frames make the familiar map read as one section of a larger space.
