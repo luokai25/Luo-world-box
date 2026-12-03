@@ -207,14 +207,19 @@ object WorldGen {
                 }
                 world.tiles[i] = t.toByte()
                 if (cfg.spawnResources) {
-                    val chance = when (t) {
+                    val baseChance = when (t) {
                         Tile.CRYSTAL -> 0.28f
                         Tile.ARCANE_DESERT, Tile.ENCHANTED, Tile.CELESTIAL -> 0.12f
                         Tile.INFERNAL -> 0.09f
-                        Tile.MOUNTAIN, Tile.HILLS -> 0.05f
+                        Tile.MOUNTAIN -> 0.07f
+                        Tile.HILLS, Tile.ROCKLANDS -> 0.05f
                         else -> 0f
                     }
-                    if (chance > 0f && rand01(x, y, 3) < chance) world.ore[i] = 1
+                    if (baseChance > 0f) {
+                        val tectonics = GeologySystems.sampleAt(seed, w, h, x, y)
+                        val chance = (baseChance * GeologySystems.mineralRichnessMultiplier(tectonics)).coerceAtMost(0.38f)
+                        if (rand01(x, y, 3) < chance) world.ore[i] = 1
+                    }
                 }
             }
         }
