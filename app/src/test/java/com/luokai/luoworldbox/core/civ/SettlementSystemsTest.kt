@@ -117,4 +117,23 @@ class SettlementSystemsTest {
         assertEquals(baseline + 0.35f, sanitized, 0.0001f)
     }
 
+    @Test fun tradeRoutesPreferSaferAndMorePassableTerrain() {
+        val clear = SettlementSystems.tradeRouteCost(40f, 0f, 0f, 0f, false)
+        val rough = SettlementSystems.tradeRouteCost(40f, 0.6f, 0f, 0f, false)
+        val dangerous = SettlementSystems.tradeRouteCost(40f, 0f, 0.2f, 0f, false)
+        val waterBlocked = SettlementSystems.tradeRouteCost(40f, 0f, 0f, 0.5f, false)
+        val waterborne = SettlementSystems.tradeRouteCost(40f, 0f, 0f, 0.5f, true)
+        assertTrue(clear < rough)
+        assertTrue(rough < dangerous)
+        assertTrue(clear < waterBlocked)
+        assertTrue(waterborne < waterBlocked)
+    }
+
+    @Test fun tradeRouteCostSanitizesInvalidTerrainRatios() {
+        val baseline = SettlementSystems.tradeRouteCost(20f, 0f, 0f, 0f, false)
+        assertEquals(baseline, SettlementSystems.tradeRouteCost(-20f, -1f, -1f, -1f, false), 0.0001f)
+        assertEquals(20f * (1f + 0.45f + 2f + 1.5f),
+            SettlementSystems.tradeRouteCost(20f, 2f, 2f, 2f, false), 0.0001f)
+    }
+
 }

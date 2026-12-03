@@ -438,11 +438,43 @@ fun World.civStartJob(c: Creature, v: Village, job: Int): Boolean {
             tile = ti; standOnTile = false
         }
         Job.MERCHANT -> {
-            val dest = villages.filter { it !== v && (it.kingdomId == v.kingdomId || v.kingdomId < 0 || it.kingdomId < 0 || !atWar(v.kingdomId, it.kingdomId)) }
-                .filter { (it.cx - v.cx) * (it.cx - v.cx) + (it.cy - v.cy) * (it.cy - v.cy) < 160f * 160f }.let { l -> if (l.isEmpty()) null else l[rnd.nextInt(l.size)] } ?: return false
-            c.job = Job.MERCHANT; c.target = dest.id; c.workTile = dest.cy.toInt() * w + dest.cx.toInt()
+            // Choose a trading partner by estimated terrain cost, not straight-line distance alone.
+            // Sampling is bounded by the existing 160-tile trade radius.
+            val candidates = villages.filter {
+                it !== v && (it.kingdomId == v.kingdomId || v.kingdomId < 0 ||
+                    it.kingdomId < 0 || !atWar(v.kingdomId, it.kingdomId)) &&
+                    (it.cx - v.cx) * (it.cx - v.cx) + (it.cy - v.cy) * (it.cy - v.cy) < 160f * 160f
+            }
+            var dest: Village? = null
+            var bestCost = Float.MAX_VALUE
+            for (candidate in candidates) {
+                val dx = candidate.cx - v.cx
+                val dy = candidate.cy - v.cy
+                val distance = sqrt(dx * dx + dy * dy)
+                val steps = distance.toInt().coerceIn(1, 160)
+                var rough = 0
+                var hazards = 0
+                var water = 0
+                for (step in 1..steps) {
+                    val x = (v.cx + dx * (step.toFloat() / steps)).toInt().coerceIn(0, w - 1)
+                    val y = (v.cy + dy * (step.toFloat() / steps)).toInt().coerceIn(0, h - 1)
+                    val terrain = tileAt(x, y)
+                    if (terrain == Tile.FOREST || terrain == Tile.HILLS || terrain == Tile.MOUNTAIN ||
+                        terrain == Tile.SNOW || terrain == Tile.PERMAFROST || terrain == Tile.SWAMP) rough++
+                    if (terrain == Tile.LAVA || BiomeSystems.environmentalHazard(terrain) > 0f ||
+                        terrain == Tile.CRYSTAL) hazards++
+                    if (Tile.isWater(terrain)) water++
+                }
+                val cost = SettlementSystems.tradeRouteCost(
+                    distance, rough.toFloat() / steps, hazards.toFloat() / steps,
+                    water.toFloat() / steps, canCrossWater = c.sp.swims || c.flies
+                ) + rnd.nextFloat() * 3f
+                if (cost < bestCost) { bestCost = cost; dest = candidate }
+            }
+            val chosen = dest ?: return false
+            c.job = Job.MERCHANT; c.target = chosen.id; c.workTile = chosen.cy.toInt() * w + chosen.cx.toInt()
             c.act = Act.GOTO_WORK
-            setTarget(c, dest.cx, dest.cy)
+            setTarget(c, chosen.cx, chosen.cy)
             return true
         }
     }

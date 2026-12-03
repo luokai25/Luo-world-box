@@ -63,6 +63,22 @@ object SettlementSystems {
             variation.coerceIn(0f, 0.35f)
     }
 
+    /** Estimated overland trade cost from sampled terrain along a route corridor. */
+    fun tradeRouteCost(
+        distance: Float,
+        roughTerrainRatio: Float,
+        hazardRatio: Float,
+        waterRatio: Float,
+        canCrossWater: Boolean
+    ): Float {
+        val length = distance.coerceAtLeast(0f)
+        val rough = roughTerrainRatio.coerceIn(0f, 1f)
+        val hazards = hazardRatio.coerceIn(0f, 1f)
+        val water = waterRatio.coerceIn(0f, 1f)
+        val waterPenalty = if (canCrossWater) 0.25f else 1.5f
+        return length * (1f + rough * 0.45f + hazards * 2f + water * waterPenalty)
+    }
+
     /** Each household is capped by the design capacity of its home, with a safe global ceiling. */
     fun householdCapacity(buildingCapacity: Int): Int = buildingCapacity.coerceIn(1, 24)
 
