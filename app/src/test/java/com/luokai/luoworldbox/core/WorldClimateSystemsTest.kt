@@ -114,14 +114,18 @@ class WorldClimateSystemsTest {
 
     @Test
     fun volcanicSoilHarvestRemainsWithinGlobalBounds() {
-        val w = world(556677L)
-        w.time = 36.0
-        val ordinary = WorldClimateSystems.harvestMultiplier(w, 20, 20)
-        w.tiles[20 * w.w + 20] = Tile.SOIL.toByte()
-        w.tiles[20 * w.w + 19] = Tile.ROCKLANDS.toByte()
-        w.tiles[20 * w.w + 21] = Tile.MOUNTAIN.toByte()
-        val ashRich = WorldClimateSystems.harvestMultiplier(w, 20, 20)
-        assertTrue(ashRich > ordinary || ashRich in 0.5f..1.35f)
+        val ordinaryWorld = world(556677L)
+        val ashWorld = world(556677L)
+        ordinaryWorld.time = 36.0
+        ashWorld.time = 36.0
+        val center = 20 * ashWorld.w + 20
+        ordinaryWorld.tiles[center] = Tile.SOIL.toByte()
+        ashWorld.tiles[center] = Tile.SOIL.toByte()
+        ashWorld.tiles[center - 1] = Tile.ROCKLANDS.toByte()
+        ashWorld.tiles[center + 1] = Tile.MOUNTAIN.toByte()
+        val ordinary = WorldClimateSystems.harvestMultiplier(ordinaryWorld, 20, 20)
+        val ashRich = WorldClimateSystems.harvestMultiplier(ashWorld, 20, 20)
+        assertTrue(ashRich > ordinary)
         assertTrue(ashRich in 0.5f..1.35f)
     }
 
