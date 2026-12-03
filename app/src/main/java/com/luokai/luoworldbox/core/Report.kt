@@ -35,6 +35,8 @@ object Report {
             appendLine(a.name)
             appendLine(a.blurb)
             appendLine("Year ${w.year}, ${w.monthName} — ${w.moonsLeft} moons until the next age")
+            val climate = WorldClimateSystems.sampleAt(w, w.w / 2, w.h / 2)
+            appendLine("Climate  ${climate.season.displayName} · ${climate.weather.displayName}")
             appendLine()
             appendLine("Sapient population  $sap")
             appendLine("Mobs                $mobs")
