@@ -67,6 +67,14 @@ object TileRender {
             Tile.ROCKLANDS -> if (hsh % 3 == 0) c = mix(c, 0xFF4B4847.toInt(), 0.25f)
             Tile.PARADOX -> if (hsh % 5 == 0) c = mix(c, 0xFFE2B7F4.toInt(), 0.26f)
             Tile.SINGULARITY -> if (hsh % 4 == 0) c = mix(c, 0xFF171022.toInt(), 0.35f)
+            Tile.TUMOR -> if (hsh % 3 == 0) c = mix(c, 0xFFE45A88.toInt(), 0.3f)
+            Tile.BIOMASS -> if (hsh % 4 == 0) c = mix(c, 0xFF9DBB54.toInt(), 0.3f)
+            Tile.PUMPKIN -> if (hsh % 5 == 0) c = mix(c, 0xFFFFB34E.toInt(), 0.3f)
+            Tile.CYBER -> if (hsh % 3 == 0) c = mix(c, 0xFF9BE8F2.toInt(), 0.28f)
+            Tile.SPIRIT_GROVE -> {
+                f += 0.05f * (0.5f + 0.5f * kotlin.math.sin((frame + hsh) * 0.08f))
+                if (hsh % 7 == 0) c = mix(c, 0xFFFFFFFF.toInt(), 0.22f)
+            }
             Tile.DEEP -> {
                 val calm = rankAt(w, x - 1, y) == 0 && rankAt(w, x + 1, y) == 0 && rankAt(w, x, y - 1) == 0 && rankAt(w, x, y + 1) == 0
                 if (calm) f *= 0.9f
