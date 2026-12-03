@@ -1731,6 +1731,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.drawLine(x, 0f, x + 16f * dp, height.toFloat(), stroke)
         }
 
+        val camera = DimensionalSystems.camera(w)
         val angle = w.time.toFloat() * 0.34f + state.observerW * 0.075f + state.observerZ * 0.045f
         var renderedStructures = 0
         for (item in state.structures) {
@@ -1755,7 +1756,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 else -> 0xFF8CEBFF.toInt()
             }
             val rgb = accent and 0x00FFFFFF
-            DimensionalSystems.projectVertices(angle + state.cameraXW + deltaW * 0.035f, angle * 0.73f + state.cameraYW + deltaZ * 0.025f, angle * 0.51f + state.cameraZW, dimensionalVertexBuffer)
+            DimensionalSystems.projectVertices(angle + camera.xw + deltaW * 0.035f, angle * 0.73f + camera.yw + deltaZ * 0.025f, angle * 0.51f + camera.zw, dimensionalVertexBuffer)
             dimensionalPath.reset()
             dimensionalWPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
@@ -1835,7 +1836,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val cy = oy + (cell.y + 0.5f) * s - dz * s - dw * 6f * dp
             if (cx < -60f * dp || cx > width + 60f * dp || cy < -60f * dp || cy > height + 60f * dp) continue
             renderedCells++
-            DimensionalSystems.projectVertices(angle + state.cameraXW + dw * 0.035f, angle * 0.73f + state.cameraYW + dz * 0.025f, angle * 0.51f + state.cameraZW, dimensionalVertexBuffer)
+            DimensionalSystems.projectVertices(angle + camera.xw + dw * 0.035f, angle * 0.73f + camera.yw + dz * 0.025f, angle * 0.51f + camera.zw, dimensionalVertexBuffer)
             dimensionalPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue

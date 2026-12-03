@@ -16,9 +16,9 @@ class DimensionalSystemsTest {
             DimensionalSystems.save(dir, "camera", world)
             val restored = World(64, 64, 109L)
             DimensionalSystems.load(dir, "camera", restored)
-            assertEquals(0.8f, DimensionalSystems.state(restored).cameraXW, 0.0001f)
-            assertEquals(-0.45f, DimensionalSystems.state(restored).cameraYW, 0.0001f)
-            assertEquals(0.2f, DimensionalSystems.state(restored).cameraZW, 0.0001f)
+            assertEquals(0.8f, DimensionalSystems.camera(restored).xw, 0.0001f)
+            assertEquals(-0.45f, DimensionalSystems.camera(restored).yw, 0.0001f)
+            assertEquals(0.2f, DimensionalSystems.camera(restored).zw, 0.0001f)
         } finally { dir.deleteRecursively() }
     }
 

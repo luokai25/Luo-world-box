@@ -25,14 +25,17 @@ data class DimensionalCell(
 class DimensionalState : Serializable {
     var observerW: Float = 0f
     var observerZ: Float = 0f
-    var cameraXW: Float = 0f
-    var cameraYW: Float = 0f
-    var cameraZW: Float = 0f
     var nextId: Int = 1
     var nextForm: Int = 0
     val structures = ArrayList<DimensionalStructure>()
 
     companion object { private const val serialVersionUID: Long = 1612876068032573844L }
+}
+
+class DimensionalCameraState {
+    var xw: Float = 0f
+    var yw: Float = 0f
+    var zw: Float = 0f
 }
 
 /** Compatibility reader for the short-lived intermediate 4D save schema. */
@@ -93,6 +96,7 @@ object DimensionalSystems {
     private val states = WeakHashMap<World, DimensionalState>()
     private val cellsByWorld = WeakHashMap<World, ArrayList<DimensionalCell>>()
     private val nextMaterialByWorld = WeakHashMap<World, Int>()
+    private val camerasByWorld = WeakHashMap<World, DimensionalCameraState>()
     private val forms = arrayOf(
         "Tesseract Anchor", "W-Gate", "Hyper Habitat", "Axiom Observatory",
         "Dimensional Foundry", "Hyper Garden", "Foldspace Tower", "World Seed"
@@ -100,6 +104,7 @@ object DimensionalSystems {
     private val materials = arrayOf("Axiom Glass", "Voidsilver", "Chronal Crystal", "Lifeweave", "Stellar Bone", "Voidstone")
 
     @Synchronized fun state(world: World): DimensionalState = states.getOrPut(world) { DimensionalState() }
+    @Synchronized fun camera(world: World): DimensionalCameraState = camerasByWorld.getOrPut(world) { DimensionalCameraState() }
     @Synchronized fun snapshot(world: World): List<DimensionalStructure> = state(world).structures.map { it.copy() }
     @Synchronized fun cells(world: World): MutableList<DimensionalCell> = cellsByWorld.getOrPut(world) { ArrayList() }
     @Synchronized fun snapshotCells(world: World): List<DimensionalCell> = cells(world).toList()
@@ -155,12 +160,18 @@ object DimensionalSystems {
     }
 
     @Synchronized fun rotateCamera(world: World, deltaXW: Float, deltaYW: Float, deltaZW: Float) {
-        val s = state(world)
+        val c = camera(world)
         val fullTurn = (Math.PI * 2.0).toFloat()
-        fun wrap(value: Float): Float = ((value % fullTurn) + fullTurn) % fullTurn
-        s.cameraXW = wrap(s.cameraXW + deltaXW.coerceIn(-1f, 1f))
-        s.cameraYW = wrap(s.cameraYW + deltaYW.coerceIn(-1f, 1f))
-        s.cameraZW = wrap(s.cameraZW + deltaZW.coerceIn(-1f, 1f))
+        val halfTurn = (Math.PI).toFloat()
+        fun wrap(value: Float): Float {
+            var result = value % fullTurn
+            if (result > halfTurn) result -= fullTurn
+            if (result < -halfTurn) result += fullTurn
+            return result
+        }
+        c.xw = wrap(c.xw + deltaXW.coerceIn(-1f, 1f))
+        c.yw = wrap(c.yw + deltaYW.coerceIn(-1f, 1f))
+        c.zw = wrap(c.zw + deltaZW.coerceIn(-1f, 1f))
     }
 
     @Synchronized fun create(world: World, x: Float, y: Float, z: Float = 0f): DimensionalStructure? {
@@ -215,7 +226,8 @@ object DimensionalSystems {
             appendLine("FOUR-SPATIAL-DIMENSIONAL OBSERVATION")
             appendLine("Observer Z-coordinate: " + "%.2f".format(s.observerZ))
             appendLine("Observer W-coordinate: " + "%.2f".format(s.observerW))
-            appendLine("4D camera XW/YW/ZW: " + "%.2f".format(s.cameraXW) + " / " + "%.2f".format(s.cameraYW) + " / " + "%.2f".format(s.cameraZW))
+            val camera = camera(world)
+            appendLine("4D camera XW/YW/ZW: " + "%.2f".format(camera.xw) + " / " + "%.2f".format(camera.yw) + " / " + "%.2f".format(camera.zw))
             appendLine("Independent spatial axes: X, Y, Z, W")
             appendLine("Constructed 4D objects: " + s.structures.size + " / 2000")
             appendLine("Authored 4D hypervoxels: " + cells(world).size + " / 10000")
@@ -275,10 +287,11 @@ object DimensionalSystems {
         val temp = File(dir, "$slot.dim4.tmp")
         try {
             val current = state(world)
+            val camera = camera(world)
             val envelope = DimensionalSaveEnvelope(
                 2, current.observerW, current.observerZ, current.nextId, current.nextForm,
                 ArrayList(current.structures), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0,
-                current.cameraXW, current.cameraYW, current.cameraZW
+                camera.xw, camera.yw, camera.zw
             )
             ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(envelope) }
             if (target.exists()) {
@@ -303,6 +316,7 @@ object DimensionalSystems {
                 val raw = DimensionalObjectInputStream(source.inputStream().buffered()).use { it.readObject() }
                 val loaded: DimensionalState
                 val loadedCells: ArrayList<DimensionalCell>
+                val loadedCamera: DimensionalCameraState
                 val nextMaterial: Int
                 when (raw) {
                     is DimensionalSaveEnvelope -> {
@@ -319,6 +333,7 @@ object DimensionalSystems {
                         }
                         loadedCells = raw.cells
                         nextMaterial = raw.nextMaterial
+                        loadedCamera = DimensionalCameraState().apply { xw = raw.cameraXW; yw = raw.cameraYW; zw = raw.cameraZW }
                     }
                     is DimensionalStateLegacyCompat -> {
                         loaded = DimensionalState().apply {
@@ -330,6 +345,7 @@ object DimensionalSystems {
                         }
                         loadedCells = ArrayList()
                         nextMaterial = 0
+                        loadedCamera = DimensionalCameraState()
                     }
                     is DimensionalStateIntermediateCompat -> {
                         if (raw.version !in 0..1) continue
@@ -342,6 +358,7 @@ object DimensionalSystems {
                         }
                         loadedCells = raw.cells
                         nextMaterial = raw.nextMaterial
+                        loadedCamera = DimensionalCameraState()
                     }
                     else -> continue
                 }
@@ -357,12 +374,14 @@ object DimensionalSystems {
                 states[world] = loaded
                 cellsByWorld[world] = loadedCells
                 nextMaterialByWorld[world] = Math.floorMod(nextMaterial, materials.size)
+                camerasByWorld[world] = loadedCamera
                 return
             } catch (_: Exception) { /* Try the last known-good backup. */ }
         }
         states[world] = DimensionalState()
         cellsByWorld[world] = ArrayList()
         nextMaterialByWorld[world] = 0
+        camerasByWorld[world] = DimensionalCameraState()
     }
 
 }
