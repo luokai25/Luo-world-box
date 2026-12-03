@@ -405,7 +405,7 @@ class MainActivity : Activity(), GameView.Host {
                 .joinToString("\n") { it.arcName + " — floors " + it.number + "–" + (it.number + 8) }
             TowerSystems.summary(w) +
                 "\n\nTHE ELEVEN ARCS\n" + arcs +
-                "\n\nEach floor contains three encounters: Trial of Arrival, Core Trial and Guardian Trial. Creatures near the gate enter automatically. Victories grant permanent mastery; exhausting three attempts can mean death.\n\nTO PLANT\nChoose Tower of 99 Trials in the Godly Worldcraft power tab, then tap open solid land. The tower rises from the ground in a 14-second emergence sequence."
+                "\n\nEach floor contains three encounters: Trial of Arrival, Core Trial and Guardian Trial. Creatures near the gate enter automatically. Victories grant permanent mastery; exhausting three attempts can mean death.\n\nTO PLANT\nChoose Tower of 99 Trials in the Civilization, Magic and Cultivation power tab, then tap open solid land. The tower rises from the ground in a 14-second emergence sequence."
         }) { showAtlasText("TOWER OF 99 TRIALS", "11 ARCS · 99 FLOORS · 297 ENCOUNTER PHASES", it) }
     }
 
