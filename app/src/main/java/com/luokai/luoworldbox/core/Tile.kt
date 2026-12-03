@@ -28,6 +28,15 @@ object Tile {
     const val INFERNAL = 23
     const val CORRUPTED = 24
     const val CELESTIAL = 25
+    const val BIRCH = 26
+    const val FLOWER = 27
+    const val CLOVER = 28
+    const val GARLIC = 29
+    const val LEMON = 30
+    const val CANDY = 31
+    const val ROCKLANDS = 32
+    const val PARADOX = 33
+    const val SINGULARITY = 34
 
     private fun c(rgb: Int): Int = rgb or (0xFF shl 24)
 
@@ -57,9 +66,18 @@ object Tile {
         c(0x514B48), // ashen wastes
         c(0xA63A24), // infernal marches
         c(0x62435F), // blightmoor
-        c(0xF3D98B)  // celestial bloom
+        c(0xF3D98B), // celestial bloom
+        c(0xB7D4B1), // birchwood
+        c(0xD98BC3), // flower fields
+        c(0x6DAD58), // clover meadows
+        c(0x8C9A72), // garlic groves
+        c(0xD8D04C), // lemon orchards
+        c(0xF28CA8), // candy biome
+        c(0x77736D), // ancient rocklands
+        c(0x8D78C7), // paradox biome
+        c(0x3B274F)  // singularity swamp
     )
 
     fun isWater(t: Int) = t == DEEP || t == SHALLOW
-    fun isFlammable(t: Int) = t == GRASS || t == FOREST || t == FIELD || t == SAVANNA || t == JUNGLE || t == MAPLE || t == ENCHANTED || t == CELESTIAL
+    fun isFlammable(t: Int) = t == GRASS || t == FOREST || t == FIELD || t == SAVANNA || t == JUNGLE || t == MAPLE || t == ENCHANTED || t == CELESTIAL || t == BIRCH || t == FLOWER || t == CLOVER || t == GARLIC || t == LEMON || t == CANDY
 }
