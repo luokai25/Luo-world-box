@@ -81,6 +81,8 @@ class MainActivity : Activity(), GameView.Host {
         sfx.enabled = prefs.getBoolean("sound", true)
         setContentView(view)
         enterImmersive()
+        // Optional updates are checked quietly at startup and whenever connectivity returns.
+        AppUpdateManager(this).start()
 
         Thread {
             val saved = SaveStore.load(filesDir, SaveStore.AUTO)
