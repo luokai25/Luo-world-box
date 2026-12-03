@@ -362,6 +362,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⌛  Choose world age", "SEVEN WORLD AGES", "Immediately move the simulation into any age, from Hope to Wonders") { showCreatorAgePicker() },
             AtlasEntry("🏛  Civilization focus", "FIVE GLOBAL DIRECTIONS", "Guide all current settlements toward balanced, scholarly, spiritual, martial or mercantile priorities") { showCreatorFocusPicker() },
             AtlasEntry("🧬  Evolution surge", "WORLD-WIDE CREATURE BLESSING", "Awaken latent talent, assign elemental affinity to newly awakened creatures, restore qi and mana, and heal the living") { applyEvolutionSurge() },
+            AtlasEntry("🌊  Spirit Tide", "REPLENISH THE LEY NETWORK", "Restore the world's qi veins and strengthen every living cultivator") { applySpiritTide() },
             AtlasEntry("⚖️  World laws", "GLOBAL SIMULATION RULES", "Control aging, hunger, reproduction, fire, wars, immortality and explosive deaths") { showLaws() },
             AtlasEntry("🌌  Divine worldcraft", "17 DIVINE POWERS", "Reshape terrain, summon cosmic events, bless life, awaken magic and alter the world") { showPowerCatalogue() },
             AtlasEntry("🏯  Tower of 99 Trials", "LEGENDARY INHERITANCE GROUND", "Inspect towers, challengers, floor progress, deaths and ascensions") { showTowerStatus() }
@@ -396,6 +397,13 @@ class MainActivity : Activity(), GameView.Host {
         view.postGame { w ->
             val count = WorldCreatorSystems.evolutionSurge(w)
             runOnUiThread { toast("Evolution surge reached " + count + " living creatures") }
+        }
+    }
+
+    private fun applySpiritTide() {
+        view.postGame { w ->
+            val count = WorldCreatorSystems.spiritTide(w)
+            runOnUiThread { toast("Spirit Tide empowered " + count + " cultivators") }
         }
     }
 

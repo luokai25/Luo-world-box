@@ -1,6 +1,7 @@
 package com.luokai.luoworldbox.core
 
 import kotlin.math.min
+import com.luokai.luoworldbox.core.civ.ensureQi
 
 enum class CivilizationFocus {
     BALANCED, SCHOLARLY, SPIRITUAL, MARTIAL, MERCANTILE
@@ -31,6 +32,25 @@ object WorldCreatorSystems {
         }
         world.log("The World Creator guided every settlement toward " + focus.name.lowercase() + " priorities")
         return world.villages.size
+    }
+
+    /** Replenish the world's ley network and give existing cultivators a safe reserve boost. */
+    fun spiritTide(world: World): Int {
+        world.ensureQi()
+        for (index in world.qi.indices) {
+            val capacity = world.qiMax[index]
+            world.qi[index] = maxOf(world.qi[index], capacity * 0.88f).coerceAtMost(capacity)
+        }
+        var cultivators = 0
+        for (creature in world.creatures) {
+            if (!creature.alive || creature.realm <= 0) continue
+            creature.qi = min(creature.maxHp * 1.5f, creature.qi + creature.maxHp * 0.2f)
+            cultivators++
+        }
+        world.log("A Spirit Tide replenished the world's ley network and empowered " + cultivators + " cultivators")
+        world.sound("bless")
+        world.fxs().add(Fx(Fx.RING, world.w / 2f, world.h / 2f, 1.4f, min(world.w, world.h) * 0.34f, 0xFF8CEBFF.toInt()))
+        return cultivators
     }
 
     /** A bounded global blessing: awaken latent talent, restore reserves and heal living creatures. */

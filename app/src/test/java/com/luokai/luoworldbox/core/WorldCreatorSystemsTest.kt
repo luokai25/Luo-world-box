@@ -43,6 +43,25 @@ class WorldCreatorSystemsTest {
     }
 
     @Test
+    fun spiritTideReplenishesTheLeyNetworkAndCultivators() {
+        val w = world()
+        w.ensureQi()
+        w.qi.fill(0f)
+        val cultivator = Creature(41, 0, 10f, 10f, true).also {
+            it.realm = 2
+            it.qi = 0f
+        }
+        val nonCultivator = Creature(42, 0, 12f, 10f, true).also { it.realm = 0 }
+        w.creatures.add(cultivator)
+        w.creatures.add(nonCultivator)
+
+        assertEquals(1, WorldCreatorSystems.spiritTide(w))
+        assertTrue(w.qi.indices.all { w.qi[it] >= w.qiMax[it] * 0.87f })
+        assertTrue(cultivator.qi > 0f)
+        assertEquals(0f, nonCultivator.qi, 0.0001f)
+    }
+
+    @Test
     fun evolutionSurgeAwakensAndStrengthensLivingCreaturesOnly() {
         val w = world()
         val living = Creature(31, 0, 10f, 10f, true).also {
