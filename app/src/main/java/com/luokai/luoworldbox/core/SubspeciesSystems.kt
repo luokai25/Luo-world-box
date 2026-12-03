@@ -67,6 +67,32 @@ object SubspeciesSystems {
         Tile.FIELD -> "Farmlands"
         Tile.SPIRIT -> "Spirit Fields"
         Tile.CRYSTAL -> "Crystal Beds"
+        Tile.SAVANNA -> "Sunfire Savanna"
+        Tile.JUNGLE -> "Emerald Rainforest"
+        Tile.SWAMP -> "Mirefen Wetlands"
+        Tile.PERMAFROST -> "Everfrost"
+        Tile.MAPLE -> "Amberleaf Woods"
+        Tile.MUSHROOM -> "Mycelium Wilds"
+        Tile.ENCHANTED -> "Enchanted Glade"
+        Tile.ARCANE_DESERT -> "Runesand Expanse"
+        Tile.WASTELAND -> "Ashen Wastes"
+        Tile.INFERNAL -> "Infernal Marches"
+        Tile.CORRUPTED -> "Blightmoor"
+        Tile.CELESTIAL -> "Celestial Bloom"
+        Tile.BIRCH -> "Moonbirch Grove"
+        Tile.FLOWER -> "Bloomtide Fields"
+        Tile.CLOVER -> "Fortune Cloverlands"
+        Tile.GARLIC -> "Garlicwood Thicket"
+        Tile.LEMON -> "Citrus Sunfields"
+        Tile.CANDY -> "Sugarfall Expanse"
+        Tile.ROCKLANDS -> "Elderstone Barrens"
+        Tile.PARADOX -> "Paradox March"
+        Tile.SINGULARITY -> "Singularity Mire"
+        Tile.TUMOR -> "Tumor Bloom"
+        Tile.BIOMASS -> "Biomass Mire"
+        Tile.PUMPKIN -> "Harvest Haunt"
+        Tile.CYBER -> "Cybernetic Wastes"
+        Tile.SPIRIT_GROVE -> "Spirit Grove"
         else -> "Unknown Terrain"
     }
 
@@ -307,6 +333,11 @@ object SubspeciesSystems {
             Tile.DEEP -> 0.58f
             Tile.MOUNTAIN -> 0.52f
             Tile.CRYSTAL -> 0.58f
+            Tile.PERMAFROST, Tile.SWAMP -> 0.48f
+            Tile.JUNGLE, Tile.WASTELAND, Tile.ARCANE_DESERT -> 0.52f
+            Tile.INFERNAL, Tile.TUMOR, Tile.BIOMASS -> 0.72f
+            Tile.SINGULARITY -> 0.78f
+            Tile.CYBER -> 0.65f
             else -> 1.1f
         }
         return group.adaptationStrength >= threshold
@@ -324,7 +355,13 @@ object SubspeciesSystems {
             Tile.LAVA -> 0.95f
             Tile.DEEP -> 0.90f
             Tile.SNOW -> 0.20f
-            Tile.WASTE -> 0.25f
+            Tile.WASTE, Tile.WASTELAND, Tile.ARCANE_DESERT -> 0.45f
+            Tile.SNOW, Tile.PERMAFROST -> 0.55f
+            Tile.SWAMP, Tile.JUNGLE -> 0.5f
+            Tile.INFERNAL -> 0.85f
+            Tile.CORRUPTED, Tile.TUMOR, Tile.BIOMASS -> 0.75f
+            Tile.SINGULARITY -> 0.8f
+            Tile.CYBER -> 0.65f
             else -> 0.15f
         }
         return 1f - resistance * strength
@@ -338,9 +375,11 @@ object SubspeciesSystems {
         val group = s.groups[person.groupId] ?: return 1f
         if (group.terrainId != terrainId) return 1f
         val affinity = when (terrainId) {
-            Tile.SPIRIT, Tile.CRYSTAL -> 0.45f
-            Tile.MOUNTAIN -> 0.25f
-            Tile.HILLS, Tile.FOREST -> 0.15f
+            Tile.SPIRIT, Tile.CRYSTAL, Tile.CELESTIAL, Tile.SPIRIT_GROVE -> 0.45f
+            Tile.ENCHANTED, Tile.SINGULARITY, Tile.PARADOX, Tile.CYBER -> 0.38f
+            Tile.ARCANE_DESERT, Tile.INFERNAL, Tile.CORRUPTED -> 0.3f
+            Tile.MOUNTAIN, Tile.ROCKLANDS -> 0.25f
+            Tile.HILLS, Tile.FOREST, Tile.JUNGLE, Tile.MUSHROOM -> 0.15f
             else -> 0.05f
         }
         return 1f + affinity * group.adaptationStrength.coerceIn(0f, 1f)
