@@ -137,7 +137,7 @@ object DimensionalSystems {
         nextLifeIdByWorld[world] = id + 1
         val form = DimensionalLifeForm(id, chosen, px, py, pz, pw)
         inhabitants.add(form)
-        world.log("$chosen emerged in \${biome.title} at Z=\${pz.toInt()} W=\${pw.toInt()}")
+        world.log(chosen + " emerged in " + biome.title + " at Z=" + pz.toInt() + " W=" + pw.toInt())
         return form
     }
 
@@ -169,7 +169,7 @@ object DimensionalSystems {
             }
             if (life.health <= 0f) {
                 life.alive = false
-                world.log("\${life.species} faded from its four-dimensional habitat")
+                world.log(life.species + " faded from its four-dimensional habitat")
             }
         }
     }
