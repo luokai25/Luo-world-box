@@ -328,7 +328,6 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         Tile.MOUNTAIN -> 0.5f
         else -> 1f
     } * BiomeSystems.movementMultiplier(t)
-    }
 
     fun damage(c: Creature, amt: Float, by: Creature?) {
         if (!c.alive) return
@@ -1605,7 +1604,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                     if (!Tile.isWater(t) && rnd.nextFloat() < 0.5f) setTile(i, if (rnd.nextBoolean()) Tile.INFERNAL else Tile.PERMAFROST)
                 }
                 forEachNear(x, y, r + 2f) { if (rnd.nextBoolean()) it.burning = 5f else damage(it, it.maxHp * 0.12f, null) }
-                fxs().add(Fx(Fx.BURST, x, y, 1.1f, r + 3f, 0xFFE9A7FF.toInt(), element = 6))
+                fxs().add(Fx(Fx.BURST, x, y, 1.1f, r + 3f, 0xFFE9A7FF.toInt()).also { it.element = 6 })
                 log("The elements answered their sovereign")
             }
             "magnet" -> forEachNear(x, y, r + 5f) {
