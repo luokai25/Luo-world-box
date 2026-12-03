@@ -38,13 +38,13 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **Cultivation:** qi lives in the land (mountains, ancient forests, spirit veins). Any creature can follow the
   path through 10 realms of 9 stages each; from Core Formation upwards a breakthrough summons heavenly
   tribulation. Cultivators fly on swords, found sects, extend their lives and shine with an aura.
-- **29 biome and spawner profiles:** 24 ecological regions plus five special spawner regions (Tumor Bloom, Biomass Mire, Harvest Haunt, Cybernetic Wastes and Spirit Grove). Ecological regions range from birch, clover, flower, jungle and savanna to mushroom, crystal,
+- **31 biome and terrain profiles:** 24 ecological regions, foundational sand and highlands, plus five special spawner regions (Tumor Bloom, Biomass Mire, Harvest Haunt, Cybernetic Wastes and Spirit Grove). Ecological regions range from birch, clover, flower, jungle and savanna to mushroom, crystal,
   infernal, corrupted, celestial, paradox and singularity regions. Biomes are generated from seeded
   temperature, moisture and rarity fields; each has its own pixel-art palette, vegetation, fertility,
   movement, qi affinity, resource odds and environmental hazards. Native fauna tables add fifteen new
   animated species (monkeys, vipers, marsh frogs, buffalo, hyenas, penguins, unicorns, fairies,
   scorpions, crocodiles, tumor horrors, biomass horrors, pumpkin fiends, cyber sentinels and spirit wisps), with habitat-specific predator/prey placement and hazard resistance.
-  All 29 can also be painted directly, and special spawners periodically awaken their own creatures. Biome borders compete and spread over time through seeded
+  All 31 can also be painted directly, and special spawners periodically awaken their own creatures. Biome borders compete and spread over time through seeded
   growth-strength contests, with world-age rules that can halt expansion. Cultivation qi fields recalculate
   after terrain edits, making sacred and arcane biomes genuine spiritual-resource hotspots.
 - **Godly worldcraft:** nine high-impact divine powers across creation, restoration, judgment and cosmic
