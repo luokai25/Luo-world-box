@@ -76,6 +76,17 @@ object GeologySystems {
         return ((sample.stress - 0.68f) / 0.32f).coerceIn(0f, 1f)
     }
 
+    /** Tectonic faults concentrate ore; convergent belts are strongest mineral provinces. */
+    fun mineralRichnessMultiplier(sample: TectonicSample): Float {
+        val boundaryBonus = when (sample.boundary) {
+            PlateBoundary.CONVERGENT -> 0.35f
+            PlateBoundary.DIVERGENT -> 0.18f
+            PlateBoundary.TRANSFORM -> 0.12f
+            PlateBoundary.NONE -> 0f
+        }
+        return (1f + sample.stress * boundaryBonus).coerceIn(1f, 1.35f)
+    }
+
     private fun jitter(seed: Long, index: Int): Float {
         val value = positiveHash(seed, index)
         return ((value ushr 8) and 0xFFFF).toFloat() / 32767.5f - 1f
