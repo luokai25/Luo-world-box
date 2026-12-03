@@ -314,27 +314,30 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showCreatorAgePicker() {
-        val labels = WorldAges.ALL.map { it.name + " — " + it.blurb }.toTypedArray()
-        present(AlertDialog.Builder(this).setTitle("Choose the world's age")
-            .setItems(labels) { _, which ->
-                view.postGame { w ->
-                    val chosen = WorldCreatorSystems.setAge(w, which)
-                    runOnUiThread { toast("World age: " + WorldAges.ALL[chosen].name) }
+        view.showCanvasMenu("CHOOSE WORLD AGE", "Select an age to reshape the world's era and civilization potential",
+            WorldAges.ALL.mapIndexed { index, age ->
+                CanvasMenuEntry(age.name, "AGE ${index + 1} OF ${WorldAges.ALL.size}", age.blurb) {
+                    view.postGame { w ->
+                        val chosen = WorldCreatorSystems.setAge(w, index)
+                        runOnUiThread { toast("World age: " + WorldAges.ALL[chosen].name) }
+                    }
                 }
-            }.setNegativeButton("Cancel", null))
+            })
     }
 
     private fun showCreatorFocusPicker() {
         val labels = arrayOf("Balanced", "Scholarly", "Spiritual", "Martial", "Mercantile")
         val focuses = CivilizationFocus.values()
-        present(AlertDialog.Builder(this).setTitle("Set civilization focus")
-            .setItems(labels) { _, which ->
-                val focus = focuses[which]
-                view.postGame { w ->
-                    val count = WorldCreatorSystems.setCivilizationFocus(w, focus)
-                    runOnUiThread { toast(focus.name.lowercase() + " focus applied to " + count + " settlements") }
+        view.showCanvasMenu("CIVILIZATION FOCUS", "Choose the dominant direction for settlements across the world",
+            labels.mapIndexed { index, label ->
+                CanvasMenuEntry(label, "GLOBAL CIVILIZATION POLICY", "Guide settlement priorities toward $label development") {
+                    val focus = focuses[index]
+                    view.postGame { w ->
+                        val count = WorldCreatorSystems.setCivilizationFocus(w, focus)
+                        runOnUiThread { toast(focus.name.lowercase() + " focus applied to " + count + " settlements") }
+                    }
                 }
-            }.setNegativeButton("Cancel", null))
+            })
     }
 
     private fun applyEvolutionSurge() {
@@ -1167,12 +1170,11 @@ class MainActivity : Activity(), GameView.Host {
             "• Pick a power from the bar at the bottom and touch the world to use it.\n" +
             "• Drag with one finger to move the camera, pinch with two fingers to zoom.\n" +
             "• The red ↩ button puts your finger back into move mode.\n" +
-            "• Tap a creature or village in move mode to inspect it.\n" +
-            "• The round button at the top left changes the brush size.\n" +
-            "• Spawn humans, elves, orcs or dwarves and watch villages grow from the Stone Age to the Space Age, with their own tools, weapons, buildings, magic and cultivation.\n" +
-            "• The ☰ button opens statistics, history, world laws, ages, save slots and settings.\n• Tap the minimap (top right) to jump around the world.\n\n" +
+            "• Tap a creature, village, building or divine being in move mode to inspect it.\n" +
+            "• Opening an inspection or menu panel automatically pauses the simulation.\n" +
+            "• Spawn humans, elves, orcs or dwarves and watch villages grow from the Stone Age to the Space Age.\n\n" +
             "Everything is unlocked. There are no ads and no purchases. Your world is auto-saved when you leave."
-        present(AlertDialog.Builder(this).setTitle("Welcome").setMessage(msg).setPositiveButton("Let's play", null))
+        view.showPanel("WELCOME TO LUO WORLD BOX", msg)
     }
 
     private fun showAbout() {
@@ -1180,7 +1182,7 @@ class MainActivity : Activity(), GameView.Host {
         val msg = "Luo World Box $ver\n\nFree for everyone: no ads, no payments, no locked features.\n\n" +
             "An independent god-sim sandbox for Android. All code and art in this app were written for this project.\n\n" +
             "github.com/luokai25/Luo-world-box"
-        present(AlertDialog.Builder(this).setTitle("About").setMessage(msg).setPositiveButton("Close", null))
+        view.showPanel("ABOUT LUO WORLD BOX", msg)
     }
 
     // ------------------------------------------------------------------ graph
@@ -1218,10 +1220,14 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showGraph() {
-        view.queryGame({ w -> w.popHistory.joinToString(",") }) { s ->
-            val data = s.split(",").mapNotNull { it.toIntOrNull() }
-            val box = LinearLayout(this).apply { setPadding(dp(14), dp(10), dp(14), dp(4)); addView(GraphView(this@MainActivity, data)) }
-            present(AlertDialog.Builder(this).setTitle("Sapient population over time").setView(box).setPositiveButton("Close", null))
+        view.queryGame({ w -> w.popHistory.joinToString(",") }) { raw ->
+            val data = raw.split(",").mapNotNull { it.toIntOrNull() }.takeLast(36)
+            val peak = (data.maxOrNull() ?: 1).coerceAtLeast(1)
+            val chart = data.mapIndexed { index, value ->
+                val bars = "▰".repeat((value.toFloat() / peak * 18f).toInt().coerceIn(1, 18))
+                "${(index + 1).toString().padStart(2, '0')}  $bars  $value"
+            }.joinToString("\n")
+            view.showPanel("POPULATION HISTORY", "Sapient population over simulation time\nPeak recorded population: $peak\n\n$chart")
         }
     }
 
@@ -1232,42 +1238,55 @@ class MainActivity : Activity(), GameView.Host {
             listOf(l.aging, l.hunger, l.reproduction, l.fireSpread, l.wars, l.immortal, l.exploding)
                 .joinToString("") { if (it) "1" else "0" }
         }) { bits ->
-            val names = arrayOf(
-                "Aging", "Hunger", "Reproduction", "Fire spreads", "Kingdoms wage wars",
-                "Immortality (nobody dies of old age)", "Explosive creatures (they blow up when they die)"
+            val names = arrayOf("Aging", "Hunger", "Reproduction", "Fire spreads", "Kingdoms wage wars", "Immortality", "Explosive creatures")
+            val details = arrayOf(
+                "Creatures age through their life stages",
+                "Living creatures need food to survive",
+                "Populations can grow naturally",
+                "Fire can spread across the world",
+                "Kingdoms can declare and fight wars",
+                "Creatures do not die from old age",
+                "Explosive creatures detonate when they die"
             )
-            val checked = BooleanArray(names.size) { bits.getOrNull(it) == '1' }
-            present(AlertDialog.Builder(this).setTitle("World Laws")
-                .setMultiChoiceItems(names, checked) { _, which, isChecked ->
-                    view.postGame { w ->
-                        val l = w.laws
-                        when (which) {
-                            0 -> l.aging = isChecked
-                            1 -> l.hunger = isChecked
-                            2 -> l.reproduction = isChecked
-                            3 -> l.fireSpread = isChecked
-                            4 -> l.wars = isChecked
-                            5 -> l.immortal = isChecked
-                            6 -> l.exploding = isChecked
+            view.showCanvasMenu("WORLD LAWS", "Tap a law to switch it. Changes apply to the live simulation.",
+                names.mapIndexed { index, name ->
+                    val enabled = bits.getOrNull(index) == '1'
+                    CanvasMenuEntry(name, if (enabled) "ENABLED  •  TAP TO DISABLE" else "DISABLED  •  TAP TO ENABLE", details[index]) {
+                        view.postGame { w ->
+                            val l = w.laws
+                            when (index) {
+                                0 -> l.aging = !l.aging
+                                1 -> l.hunger = !l.hunger
+                                2 -> l.reproduction = !l.reproduction
+                                3 -> l.fireSpread = !l.fireSpread
+                                4 -> l.wars = !l.wars
+                                5 -> l.immortal = !l.immortal
+                                6 -> l.exploding = !l.exploding
+                            }
                         }
+                        showLaws()
                     }
-                }.setPositiveButton("Done", null))
+                })
         }
     }
 
     private fun showAges() {
-        view.queryGame({ w -> "${w.ageIdx}|${w.moonsLeft}" }) { s ->
-            val parts = s.split("|")
-            val cur = parts.getOrNull(0)?.toIntOrNull() ?: 0
-            val left = parts.getOrNull(1) ?: "?"
-            val sb = StringBuilder()
-            for ((i, a) in WorldAges.ALL.withIndex()) {
-                sb.append(if (i == cur) "▶ " else "   ").append(a.name).append("\n    ").append(a.blurb).append("\n\n")
+        view.queryGame({ w -> "${w.ageIdx}|${w.moonsLeft}" }) { raw ->
+            val parts = raw.split("|")
+            val current = parts.getOrNull(0)?.toIntOrNull() ?: 0
+            val moons = parts.getOrNull(1) ?: "?"
+            val entries = WorldAges.ALL.mapIndexed { index, age ->
+                CanvasMenuEntry(
+                    (if (index == current) "▶  " else "") + age.name,
+                    if (index == current) "CURRENT WORLD AGE" else "AGE ${index + 1}",
+                    age.blurb
+                ) {
+                    view.postGame { w -> WorldCreatorSystems.setAge(w, index) }
+                }
+            } + CanvasMenuEntry("Advance to next age", "WORLD PROGRESSION", "$moons moons remain before the natural transition") {
+                view.postGame { it.skipToNextAge() }
             }
-            sb.append("Moons until the next age: $left")
-            present(AlertDialog.Builder(this).setTitle("World Ages").setMessage(sb.toString())
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Skip to next age") { _, _ -> view.postGame { it.skipToNextAge() } })
+            view.showCanvasMenu("WORLD AGES", "Current age: ${WorldAges.ALL.getOrNull(current)?.name ?: "Unknown"} · $moons moons to transition", entries)
         }
     }
 
@@ -1275,34 +1294,42 @@ class MainActivity : Activity(), GameView.Host {
     private fun showSlots(saving: Boolean) {
         val slots = arrayOf("slot1", "slot2", "slot3")
         val fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-        val labels = Array(slots.size) { i ->
-            val h = SaveStore.header(filesDir, slots[i])
-            if (h == null) "Slot ${i + 1} — empty"
-            else "Slot ${i + 1} — year ${h.year}, ${h.pop} sapients, ${h.size}×${h.size} (${fmt.format(Date(h.savedAt))})"
-        }
-        present(AlertDialog.Builder(this).setTitle(if (saving) "Save World" else "Load World")
-            .setItems(labels) { _, which ->
-                val slot = slots[which]
+        val entries = slots.mapIndexed { index, slot ->
+            val header = SaveStore.header(filesDir, slot)
+            val detail = if (header == null) "Empty archive slot" else
+                "Year ${header.year} · ${header.pop} sapients · ${header.size}×${header.size} · ${fmt.format(Date(header.savedAt))}"
+            CanvasMenuEntry(
+                "Slot ${index + 1}",
+                if (header == null) "EMPTY" else if (saving) "OVERWRITE SAVED WORLD" else "SAVED WORLD AVAILABLE",
+                detail
+            ) {
                 if (saving) {
                     view.saveSlot(slot) { ok -> toast(if (ok) "World saved" else "Could not save") }
+                } else if (header == null) {
+                    toast("Nothing saved in that slot")
                 } else {
                     Thread {
-                        val w = SaveStore.load(filesDir, slot)
+                        val savedWorld = SaveStore.load(filesDir, slot)
                         runOnUiThread {
-                            if (w == null) toast("Nothing to load in that slot")
-                            else { view.loadWorld(w); toast("World loaded") }
+                            if (savedWorld == null) toast("Nothing to load in that slot")
+                            else { view.loadWorld(savedWorld); toast("World loaded") }
                         }
                     }.start()
                 }
-            }.setNegativeButton("Cancel", null))
+            }
+        }
+        view.showCanvasMenu(if (saving) "SAVE WORLD" else "LOAD WORLD",
+            "Three local archive slots · Auto-save remains separate", entries)
     }
 
     // ------------------------------------------------------------------ new world
     private fun showTemplates() {
-        val names = Templates.ALL.map { it.name }.toTypedArray()
-        present(AlertDialog.Builder(this).setTitle("New World — choose a template")
-            .setItems(names) { _, i -> showConfig(Templates.ALL[i]) }
-            .setNegativeButton("Cancel", null))
+        val entries = Templates.ALL.mapIndexed { index, template ->
+            CanvasMenuEntry(template.name, "WORLD PRESET ${index + 1}", "Generate a world using the ${template.name} terrain, climate and starting conditions") {
+                showConfig(template)
+            }
+        }
+        view.showCanvasMenu("CREATE A NEW WORLD", "Choose a world foundation. Detailed generation controls open next.", entries)
     }
 
     private fun showConfig(t: Template) {
