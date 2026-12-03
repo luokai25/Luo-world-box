@@ -25,6 +25,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
+import com.luokai.luoworldbox.core.BiomeSystems
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.civ.TechniqueSystems
@@ -311,6 +312,21 @@ class MainActivity : Activity(), GameView.Host {
     private fun showWorldAtlas() {
         val entries = listOf(
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
+            AtlasEntry("🌿  Biomes & ecology", "15 ECOLOGICAL REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
+                showAtlasText("Biomes & ecology", "15 living ecological regions", BiomeSystems.summary())
+            },
+            AtlasEntry("🌌  Godly worldcraft", "9 DIVINE POWERS", "Genesis, Worldheart, restoration, celestial blessing, abyssal rifts, tides, mountain raising, time and elemental dominion") {
+                showAtlasText("Godly worldcraft", "Creation · Restoration · Judgment · Cosmic control",
+                    "GENESIS — create a living cradle, restore nearby life and seed animal herds\n\n" +
+                    "WORLDHEART — awaken enchanted land and a spirit-vein network\n\n" +
+                    "VERDANT BLOOM — reclaim damaged soil and heal the ecosystem\n\n" +
+                    "CELESTIAL BLESSING — restore creatures and advance nearby sapient realms\n\n" +
+                    "ABYSSAL RIFT — corrupt terrain and summon a destructive singularity\n\n" +
+                    "DIVINE TIDE — reshape coastlines and call rain\n\n" +
+                    "MOUNTAIN ASCENSION — raise hills and mountain ranges\n\n" +
+                    "TIME WEAVE — advance local life and world time\n\n" +
+                    "ELEMENTAL DOMINION — impose infernal and frozen forces on the land")
+            },
             AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
             AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
