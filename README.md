@@ -62,6 +62,7 @@ An anime-inspired god-simulator sandbox for **Android**. Shape a living world, s
   They carry wood, crops, ore and meat home, **walk into their houses** to store it, eat and rest, and
   sleep inside at night while windows glow and chimneys smoke. Tools and carried goods are drawn on them.
   Mined ore improves a village's tools, so work gets faster.
+- **Living civilizations:** households keep family groups together and obey each home's capacity; hamlets, villages, towns, cities and metropolises have separate infrastructure-based population ceilings. Births stop at housing, settlement and kingdom limits. When a settlement approaches its limit, complete family groups can migrate together to a new site selected for fertile land, woodland, water access and nearby stone; the colony receives enough starter homes before anyone moves. Kingdoms at their population ceiling can see daughter settlements declare independence. Kingdom territory is drawn from the real building and farm footprint as an irregular boundary on both the world map and the minimap.
 - **Living world:** villages build houses and farm fields, kingdoms form, wage war and **capture villages**,
   fires spread, volcanoes erupt, zombies infect, dragons burn.
 - **71+ powers** in eight tabs, three brush-size steps, speed control, 7 world ages with events.
