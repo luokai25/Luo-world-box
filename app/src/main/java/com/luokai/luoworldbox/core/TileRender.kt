@@ -58,6 +58,15 @@ object TileRender {
             Tile.ARCANE_DESERT -> if (hsh % 8 == 0) c = mix(c, 0xFFFFE3A0.toInt(), 0.26f)
             Tile.WASTELAND, Tile.CORRUPTED -> if (hsh % 5 == 0) c = mix(c, 0xFF251D2A.toInt(), 0.25f)
             Tile.CRYSTAL -> if (hsh % 3 == 0) c = mix(c, 0xFFE8D9FF.toInt(), 0.24f)
+            Tile.BIRCH -> if (hsh % 4 == 0) c = mix(c, 0xFFEAF0DF.toInt(), 0.28f)
+            Tile.FLOWER -> if (hsh % 3 == 0) c = mix(c, 0xFFFFD0E8.toInt(), 0.32f)
+            Tile.CLOVER -> if (hsh % 5 == 0) c = mix(c, 0xFFB8D878.toInt(), 0.28f)
+            Tile.GARLIC -> if (hsh % 6 == 0) c = mix(c, 0xFFC6C9A2.toInt(), 0.24f)
+            Tile.LEMON -> if (hsh % 4 == 0) c = mix(c, 0xFFF2E96A.toInt(), 0.28f)
+            Tile.CANDY -> if (hsh % 4 == 0) c = mix(c, 0xFFFFB7D0.toInt(), 0.3f)
+            Tile.ROCKLANDS -> if (hsh % 3 == 0) c = mix(c, 0xFF4B4847.toInt(), 0.25f)
+            Tile.PARADOX -> if (hsh % 5 == 0) c = mix(c, 0xFFE2B7F4.toInt(), 0.26f)
+            Tile.SINGULARITY -> if (hsh % 4 == 0) c = mix(c, 0xFF171022.toInt(), 0.35f)
             Tile.DEEP -> {
                 val calm = rankAt(w, x - 1, y) == 0 && rankAt(w, x + 1, y) == 0 && rankAt(w, x, y - 1) == 0 && rankAt(w, x, y + 1) == 0
                 if (calm) f *= 0.9f
