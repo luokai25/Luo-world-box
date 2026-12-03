@@ -38,6 +38,13 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **Cultivation:** qi lives in the land (mountains, ancient forests, spirit veins). Any creature can follow the
   path through 10 realms of 9 stages each; from Core Formation upwards a breakthrough summons heavenly
   tribulation. Cultivators fly on swords, found sects, extend their lives and shine with an aura.
+- **24 living biome profiles:** from birch, clover, flower, jungle and savanna to mushroom, crystal,
+  infernal, corrupted, celestial, paradox and singularity regions. Biomes are generated from seeded
+  temperature, moisture and rarity fields; each has its own pixel-art palette, vegetation, fertility,
+  movement, qi affinity, resource odds and environmental hazards. All 24 can also be painted directly.
+- **Godly worldcraft:** nine high-impact divine powers across creation, restoration, judgment and cosmic
+  control: Genesis, Worldheart, Verdant Bloom, Celestial Blessing, Abyssal Rift, Divine Tide,
+  Mountain Ascension, Time Weave and Elemental Dominion.
 - **Cosmic worlds:** new worlds default to 2224×2224 tiles (about 5 million), ten times the area of the
   Titan size and about 300 times the standard size. Sizes go from Tiny 64 through Titan 704 and
   Gargantuan 1280 to Cosmic 2224. World generation uses every CPU core, and if a phone cannot hold a world
