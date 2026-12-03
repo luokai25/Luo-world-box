@@ -45,6 +45,16 @@ jobs:
           echo "version_name=0.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           cp "$APK" "LuoWorldBox-v0.1.${GITHUB_RUN_NUMBER}.apk"
 
+      - name: Generate release notes for the in-game updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.1.${{ github.run_number }}"
+          gh api --method POST "repos/${{ github.repository }}/releases/generate-notes" \
+            -f tag_name="$TAG" \
+            -f target_commitish="${{ github.sha }}" \
+            --jq .body > release-notes.md
+
       - name: Create update manifest
         env:
           APK_SHA256: ${{ steps.apk.outputs.sha256 }}
@@ -54,13 +64,15 @@ jobs:
           python3 - <<'PY'
           import json, os
           version = os.environ["VERSION_NAME"]
+          with open("release-notes.md", encoding="utf-8") as notes_file:
+              notes = notes_file.read().strip()
           manifest = {
               "versionName": version,
               "versionCode": int(os.environ["GITHUB_RUN_NUMBER"]),
               "apkAsset": f"LuoWorldBox-v{version}.apk",
               "apkUrl": f"https://github.com/{os.environ['REPOSITORY']}/releases/download/v{version}/LuoWorldBox-v{version}.apk",
               "sha256": os.environ["APK_SHA256"],
-              "releaseNotes": "Explore the latest Luo World Box improvements, new systems and fixes. See the release notes for details.",
+              "releaseNotes": notes or "Performance improvements and fixes.",
               "releaseUrl": f"https://github.com/{os.environ['REPOSITORY']}/releases/tag/v{version}"
           }
           with open("update-manifest.json", "w", encoding="utf-8") as file:
