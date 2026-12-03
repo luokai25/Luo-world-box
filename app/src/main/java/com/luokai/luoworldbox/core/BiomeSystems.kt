@@ -109,7 +109,7 @@ object BiomeSystems {
         Tile.CANDY -> listOf("rabbit", "chicken", "frog")
         Tile.PARADOX -> listOf("rabbit", "deer")
         Tile.SINGULARITY -> listOf("frog", "crab")
-        Tile.SPIRIT_GROVE -> listOf("fairy", "unicorn", "wisp")
+        Tile.SPIRIT_GROVE -> listOf("fairy", "unicorn")
         else -> listOf("sheep", "cow", "chicken", "rabbit", "deer", "goat")
     }
 
