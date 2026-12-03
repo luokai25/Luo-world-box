@@ -21,27 +21,27 @@ object BiomeSystems {
         BiomeDef(Tile.GRASS, "Verdant Grasslands", "Open fertile plains with abundant grazing and easy settlement.", 1.15f, 1f, 0.08f, 0f),
         BiomeDef(Tile.FOREST, "Ancient Forest", "Dense woodland rich in timber, herbs and hidden spirit paths.", 1.05f, 0.82f, 0.18f, 0f, 0),
         BiomeDef(Tile.SAVANNA, "Sunfire Savanna", "Warm golden grasslands where swift herds and great predators roam.", 0.92f, 0.96f, 0.05f, 0f),
-        BiomeDef(Tile.JUNGLE, "Emerald Rainforest", "A layered green wilderness of giant trees, rare herbs and venomous life.", 1.28f, 0.72f, 0.16f, 0.015f, 2),
-        BiomeDef(Tile.SWAMP, "Mirefen Wetlands", "Flooded peatlands with medicinal fungi, toxic pools and stubborn life.", 0.9f, 0.62f, 0.2f, 0.025f),
-        BiomeDef(Tile.PERMAFROST, "Everfrost", "A frozen frontier where only cold-adapted life thrives.", 0.42f, 0.68f, 0.12f, 0.012f),
+        BiomeDef(Tile.JUNGLE, "Emerald Rainforest", "A layered green wilderness of giant trees, rare herbs and venomous life.", 1.28f, 0.72f, 0.16f, 0.0025f, 2),
+        BiomeDef(Tile.SWAMP, "Mirefen Wetlands", "Flooded peatlands with medicinal fungi, toxic pools and stubborn life.", 0.9f, 0.62f, 0.2f, 0.004f),
+        BiomeDef(Tile.PERMAFROST, "Everfrost", "A frozen frontier where only cold-adapted life thrives.", 0.42f, 0.68f, 0.12f, 0.002f),
         BiomeDef(Tile.MAPLE, "Amberleaf Woods", "Autumn forests whose fallen leaves enrich the soil.", 1.12f, 0.86f, 0.14f, 0f, 1),
-        BiomeDef(Tile.MUSHROOM, "Mycelium Wilds", "A living fungal network that recycles death into extraordinary growth.", 1.18f, 0.76f, 0.3f, 0.008f, 2),
+        BiomeDef(Tile.MUSHROOM, "Mycelium Wilds", "A living fungal network that recycles death into extraordinary growth.", 1.18f, 0.76f, 0.3f, 0.001f, 2),
         BiomeDef(Tile.ENCHANTED, "Enchanted Glade", "A luminous sanctuary where plants absorb ambient magic.", 1.08f, 0.92f, 0.62f, 0f, 2),
-        BiomeDef(Tile.CRYSTAL, "Prismatic Reach", "Crystal outcrops channel qi and conceal valuable mineral seams.", 0.25f, 0.5f, 0.9f, 0.004f, -1),
-        BiomeDef(Tile.ARCANE_DESERT, "Runesand Expanse", "Golden dunes etched by ancient mana currents.", 0.34f, 0.74f, 0.72f, 0.008f),
-        BiomeDef(Tile.WASTELAND, "Ashen Wastes", "A scarred land with poor soil, dangerous dust and buried relics.", 0.18f, 0.78f, 0.04f, 0.035f),
-        BiomeDef(Tile.INFERNAL, "Infernal Marches", "Volcanic ground where fire-born creatures endure extreme heat.", 0.12f, 0.7f, 0.48f, 0.055f),
-        BiomeDef(Tile.CORRUPTED, "Blightmoor", "A diseased ecosystem that twists life and slowly consumes fertile ground.", 0.22f, 0.66f, 0.55f, 0.045f),
+        BiomeDef(Tile.CRYSTAL, "Prismatic Reach", "Crystal outcrops channel qi and conceal valuable mineral seams.", 0.25f, 0.5f, 0.9f, 0.001f, -1),
+        BiomeDef(Tile.ARCANE_DESERT, "Runesand Expanse", "Golden dunes etched by ancient mana currents.", 0.34f, 0.74f, 0.72f, 0.002f),
+        BiomeDef(Tile.WASTELAND, "Ashen Wastes", "A scarred land with poor soil, dangerous dust and buried relics.", 0.18f, 0.78f, 0.04f, 0.004f),
+        BiomeDef(Tile.INFERNAL, "Infernal Marches", "Volcanic ground where fire-born creatures endure extreme heat.", 0.12f, 0.7f, 0.48f, 0.008f),
+        BiomeDef(Tile.CORRUPTED, "Blightmoor", "A diseased ecosystem that twists life and slowly consumes fertile ground.", 0.22f, 0.66f, 0.55f, 0.001f),
         BiomeDef(Tile.CELESTIAL, "Celestial Bloom", "A rare sacred biome touched by the upper heavens.", 1.2f, 1.04f, 1.0f, 0f, 2, true),
         BiomeDef(Tile.BIRCH, "Moonbirch Grove", "Pale-barked woodland that shelters quiet spirits and old stories.", 1.02f, 0.88f, 0.22f, 0f, 0),
         BiomeDef(Tile.FLOWER, "Bloomtide Fields", "Flower-rich meadows that sustain pollinators and restorative herbs.", 1.22f, 0.98f, 0.2f, 0f, 2),
         BiomeDef(Tile.CLOVER, "Fortune Cloverlands", "Lucky meadows where rare herbs and precious finds emerge.", 1.15f, 1.02f, 0.32f, 0f, 2),
         BiomeDef(Tile.GARLIC, "Garlicwood Thicket", "A pungent medicinal grove that repels many parasites and curses.", 0.94f, 0.86f, 0.26f, 0f, 1),
         BiomeDef(Tile.LEMON, "Citrus Sunfields", "Bright warm orchards with acidic fruit and resilient wildlife.", 1.08f, 0.96f, 0.12f, 0f, 1),
-        BiomeDef(Tile.CANDY, "Sugarfall Expanse", "A strange sugary ecosystem whose edible growth attracts unusual creatures.", 0.98f, 0.9f, 0.08f, 0.006f, 2, true),
+        BiomeDef(Tile.CANDY, "Sugarfall Expanse", "A strange sugary ecosystem whose edible growth attracts unusual creatures.", 0.98f, 0.9f, 0.08f, 0.001f, 2, true),
         BiomeDef(Tile.ROCKLANDS, "Elderstone Barrens", "Ancient stone shelves with mineral veins and giant-beast nesting grounds.", 0.4f, 0.66f, 0.4f, 0.006f),
-        BiomeDef(Tile.PARADOX, "Paradox March", "A fractured region where time, memory and natural cycles behave strangely.", 0.62f, 0.78f, 0.78f, 0.012f, -1, true),
-        BiomeDef(Tile.SINGULARITY, "Singularity Mire", "A void-touched wetland that bends matter and draws life toward its center.", 0.5f, 0.58f, 1.0f, 0.028f, -1, true)
+        BiomeDef(Tile.PARADOX, "Paradox March", "A fractured region where time, memory and natural cycles behave strangely.", 0.62f, 0.78f, 0.78f, 0.002f, -1, true),
+        BiomeDef(Tile.SINGULARITY, "Singularity Mire", "A void-touched wetland that bends matter and draws life toward its center.", 0.5f, 0.58f, 1.0f, 0.006f, -1, true)
     )
 
     private val byTile = ALL.associateBy { it.tile }
@@ -51,6 +51,16 @@ object BiomeSystems {
     fun movementMultiplier(tile: Int): Float = get(tile)?.movement ?: 1f
     fun qiAffinity(tile: Int): Float = get(tile)?.qi ?: 0f
     fun environmentalHazard(tile: Int): Float = get(tile)?.hazard ?: 0f
+    fun hazardMultiplier(tile: Int, speciesKey: String): Float = when (tile) {
+        Tile.JUNGLE -> if (speciesKey in listOf("monkey", "snake", "hyena")) 0.25f else 1f
+        Tile.SWAMP -> if (speciesKey in listOf("frog", "crab", "crocodile")) 0.2f else 1f
+        Tile.PERMAFROST -> if (speciesKey == "penguin") 0.2f else if (speciesKey == "bear" || speciesKey == "wolf") 0.7f else 1f
+        Tile.INFERNAL -> if (speciesKey == "dragon") 0.1f else if (speciesKey == "scorpion") 0.6f else 1f
+        Tile.CORRUPTED -> if (speciesKey == "zombie") 0.1f else 1f
+        Tile.SINGULARITY -> if (speciesKey == "dragon") 0.35f else 1f
+        Tile.WASTELAND, Tile.ARCANE_DESERT -> if (speciesKey == "scorpion") 0.35f else if (speciesKey == "snake") 0.7f else 1f
+        else -> 1f
+    }
     fun treeKind(tile: Int): Int = get(tile)?.treeKind ?: -1
 
     /** Biome-native fauna tables. Keys are stable species IDs, selected by the world's seeded RNG. */
