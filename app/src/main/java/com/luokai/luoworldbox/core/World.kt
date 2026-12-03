@@ -820,7 +820,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val settlementLimit = SettlementSystems.populationLimit(v.era, v.buildings.size)
             if (v.pop >= min(v.capacity + 2, settlementLimit)) return
             if (c.homeIdx < 0 || bld.getOrNull(c.homeIdx) != v.id + 1) c.homeIdx = pickHome(v, c)
-            if (!hasHouseholdRoom(v, c.homeIdx)) return
+            if (!hasHouseholdRoom(v, c.homeIdx)) {
+                c.homeIdx = pickHome(v, c)
+                if (!hasHouseholdRoom(v, c.homeIdx)) return
+            }
         }
         val chance = 0.5f * ageFx.birth
         c.breedCd = (if (sp.kind == Kind.SAPIENT) 22f else 32f) / ageFx.birth
@@ -945,6 +948,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         log("New village ${v.name} has been founded")
         founder.villageId = v.id; founder.kingdomId = kd.id
         mate.villageId = v.id; mate.kingdomId = kd.id
+        MetaSystems.pairFounders(this, founder, mate)
         civInit(v)
         Content.buildingById["lean_to"]?.let { bt -> val sp = civFindSpot(v, bt); if (sp >= 0) civPlaceNow(v, bt, sp) }
     }

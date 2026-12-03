@@ -1132,7 +1132,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     val bt = building.bt
                     val bx = building.x + bt.w * 0.5f - v.cx
                     val by = building.y + bt.h * 0.5f - v.cy
-                    val half = kotlin.math.sqrt(bt.w * bt.w + bt.h * bt.h) * 0.5f + 1.8f
+                    val half = kotlin.math.sqrt((bt.w * bt.w + bt.h * bt.h).toFloat()) * 0.5f + 1.8f
                     val projection = bx * dx + by * dy
                     val lateral = kotlin.math.abs(bx * dy - by * dx)
                     if (projection > -half && lateral <= half + 2f) extent = max(extent, projection + half)
