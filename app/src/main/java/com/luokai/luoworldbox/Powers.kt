@@ -138,6 +138,7 @@ object Powers {
         add(Power("great_migration", "Great Migration", "🦬", Tab.DIVINE, 0, false))
         add(Power("tectonic_rift", "Tectonic Rift", "🌋", Tab.DIVINE, 0, false))
         add(Power("age_of_miracles", "Age of Miracles", "🌠", Tab.DIVINE, 0, false))
+        add(Power("tower_99", "Tower of 99 Trials", "🏯", Tab.DIVINE, 0, false))
     }
 
     fun forTab(t: Tab): List<Power> = ALL.filter { it.tab == t }

@@ -45,6 +45,9 @@ import com.luokai.luoworldbox.core.Tile
 import com.luokai.luoworldbox.core.Template
 import com.luokai.luoworldbox.core.Templates
 import com.luokai.luoworldbox.core.WorldAges
+import com.luokai.luoworldbox.core.CivilizationFocus
+import com.luokai.luoworldbox.core.WorldCreatorSystems
+import com.luokai.luoworldbox.core.TowerSystems
 import com.luokai.luoworldbox.core.WorldConfig
 import java.text.DateFormat
 import java.util.Date
@@ -314,6 +317,8 @@ class MainActivity : Activity(), GameView.Host {
     private fun showWorldAtlas() {
         val entries = listOf(
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
+            AtlasEntry("🌎  World Creator Studio", "DIRECT WORLD AUTHORITY", "Set the age, guide civilization priorities, awaken evolution and control global laws") { showWorldCreatorStudio() },
+            AtlasEntry("🏯  Tower of 99 Trials", "99 FLOORS · 11 ARCS · 3 PHASES EACH", "Plant a legendary tower where creatures risk their lives for permanent evolution") { showTowerStatus() },
             AtlasEntry("🌿  Biomes & ecology", "31 BIOME & TERRAIN REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
                 showAtlasText("Biomes & ecology", "31 regions including five special spawner and spirit biomes", BiomeSystems.summary())
             },
@@ -350,6 +355,58 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⚙️  Settings & help", "INTERFACE", "Map layers, minimap, sound, controls and project information") { showSettingsHub() }
         )
         showAtlasPanel("LUO WORLD ATLAS", "A living-world control room • Select a record or system to inspect", entries)
+    }
+
+    private fun showWorldCreatorStudio() {
+        showAtlasPanel("WORLD CREATOR STUDIO", "Direct authority over the living world", listOf(
+            AtlasEntry("⌛  Choose world age", "SEVEN WORLD AGES", "Immediately move the simulation into any age, from Hope to Wonders") { showCreatorAgePicker() },
+            AtlasEntry("🏛  Civilization focus", "FIVE GLOBAL DIRECTIONS", "Guide all current settlements toward balanced, scholarly, spiritual, martial or mercantile priorities") { showCreatorFocusPicker() },
+            AtlasEntry("🧬  Evolution surge", "WORLD-WIDE CREATURE BLESSING", "Awaken latent talent, assign elemental affinity to newly awakened creatures, restore qi and mana, and heal the living") { applyEvolutionSurge() },
+            AtlasEntry("⚖️  World laws", "GLOBAL SIMULATION RULES", "Control aging, hunger, reproduction, fire, wars, immortality and explosive deaths") { showLaws() },
+            AtlasEntry("🌌  Divine worldcraft", "17 DIVINE POWERS", "Reshape terrain, summon cosmic events, bless life, awaken magic and alter the world") { showPowerCatalogue() },
+            AtlasEntry("🏯  Tower of 99 Trials", "LEGENDARY INHERITANCE GROUND", "Inspect towers, challengers, floor progress, deaths and ascensions") { showTowerStatus() }
+        ))
+    }
+
+    private fun showCreatorAgePicker() {
+        val labels = WorldAges.ALL.map { it.name + " — " + it.blurb }.toTypedArray()
+        present(AlertDialog.Builder(this).setTitle("Choose the world's age")
+            .setItems(labels) { _, which ->
+                view.postGame { w ->
+                    val chosen = WorldCreatorSystems.setAge(w, which)
+                    runOnUiThread { toast("World age: " + WorldAges.ALL[chosen].name) }
+                }
+            }.setNegativeButton("Cancel", null))
+    }
+
+    private fun showCreatorFocusPicker() {
+        val labels = arrayOf("Balanced", "Scholarly", "Spiritual", "Martial", "Mercantile")
+        val focuses = CivilizationFocus.values()
+        present(AlertDialog.Builder(this).setTitle("Set civilization focus")
+            .setItems(labels) { _, which ->
+                val focus = focuses[which]
+                view.postGame { w ->
+                    val count = WorldCreatorSystems.setCivilizationFocus(w, focus)
+                    runOnUiThread { toast(focus.name.lowercase() + " focus applied to " + count + " settlements") }
+                }
+            }.setNegativeButton("Cancel", null))
+    }
+
+    private fun applyEvolutionSurge() {
+        view.postGame { w ->
+            val count = WorldCreatorSystems.evolutionSurge(w)
+            runOnUiThread { toast("Evolution surge reached " + count + " living creatures") }
+        }
+    }
+
+    private fun showTowerStatus() {
+        view.queryGame({ w ->
+            val arcs = TowerSystems.allFloors().filter { (it.number - 1) % 9 == 0 }
+                .joinToString("\n") { it.arcName + " — floors " + it.number + "–" + (it.number + 8) }
+            TowerSystems.summary(w) +
+                "\n\nTHE ELEVEN ARCS\n" + arcs +
+                "\n\nEach floor contains three encounters: Trial of Arrival, Core Trial and Guardian Trial. Creatures near the gate enter automatically. Victories grant permanent mastery; exhausting three attempts can mean death.\n\nTO PLANT\nChoose Tower of 99 Trials in the Godly Worldcraft power tab, then tap open solid land. The tower rises from the ground in a 14-second emergence sequence."
+        }) { showAtlasText("TOWER OF 99 TRIALS", "11 ARCS · 99 FLOORS · 297 ENCOUNTER PHASES", it) }
     }
 
     private fun showOverview() {

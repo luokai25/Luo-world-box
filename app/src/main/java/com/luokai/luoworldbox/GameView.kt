@@ -33,11 +33,13 @@ import com.luokai.luoworldbox.core.Tile
 import com.luokai.luoworldbox.core.World
 import com.luokai.luoworldbox.core.WorldConfig
 import com.luokai.luoworldbox.core.WorldGen
+import com.luokai.luoworldbox.core.TowerSystems
 import com.luokai.luoworldbox.core.Zone
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -511,6 +513,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     }
                 }
             }
+            if (title.isEmpty()) {
+                val tower = TowerSystems.nearest(w, wx, wy, max(8f, reach))
+                if (tower != null) {
+                    title = "Tower of 99 Trials"
+                    body = TowerSystems.describe(w, tower)
+                }
+            }
             if (title.isNotEmpty()) ui.post { host.showInfo(title, body) }
         })
     }
@@ -744,6 +753,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
         }
 
+        drawTowers(canvas, w, s, ox, oy)
         drawCreatures(canvas, w, s, ox, oy)
         fx.drawShapes(canvas, w, ox, oy)
         drawDayNight(canvas, w, s, ox, oy)
@@ -775,10 +785,132 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
     }
 
+    private fun drawTowers(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
+        for (tower in TowerSystems.towers(w)) {
+            val cx = ox + tower.x * s
+            val baseY = oy + tower.y * s
+            val rise = tower.riseProgress.coerceIn(0f, 1f)
+            val eased = 1f - (1f - rise) * (1f - rise) * (1f - rise)
+            val towerWidth = (34f + 22f * eased) * dp
+            val towerHeight = (18f + 222f * eased) * dp
+            val topY = baseY - towerHeight
+            if (cx + towerWidth * 1.5f < 0f || cx - towerWidth * 1.5f > width ||
+                baseY < -20f * dp || topY > height + 30f * dp) continue
+            val pulse = 0.86f + 0.14f * sin(w.time * 2.1 + tower.id).toFloat()
+
+            // Expanding ground sigil and fissures: the land reacts before the tower clears the earth.
+            fill.color = 0x2449DFFF
+            oval.set(cx - towerWidth * (0.95f + rise * 0.7f), baseY - 8f * dp,
+                cx + towerWidth * (0.95f + rise * 0.7f), baseY + 12f * dp)
+            canvas.drawOval(oval, fill)
+            stroke.style = Paint.Style.STROKE
+            stroke.color = 0xCC83E8FF.toInt()
+            stroke.strokeWidth = 1.5f * dp
+            canvas.drawOval(oval, stroke)
+            for (i in 0 until 12) {
+                val angle = i * 0.523599f + w.time.toFloat() * 0.035f
+                val inner = towerWidth * 0.22f
+                val outer = towerWidth * (0.45f + rise * 0.75f)
+                stroke.color = if (i % 2 == 0) 0xCC8CEBFF.toInt() else 0x99D9B7FF.toInt()
+                stroke.strokeWidth = (0.8f + rise) * dp
+                canvas.drawLine(cx + cos(angle) * inner, baseY,
+                    cx + cos(angle) * outer, baseY + sin(angle) * outer * 0.22f, stroke)
+            }
+
+            // Heavy foundation and a dark, stepped celestial shaft.
+            fill.color = 0xFF172A3D.toInt()
+            canvas.drawRoundRect(cx - towerWidth * 0.72f, baseY - 12f * dp,
+                cx + towerWidth * 0.72f, baseY + 4f * dp, 4f * dp, 4f * dp, fill)
+            fill.color = 0xFF263F5B.toInt()
+            canvas.drawRoundRect(cx - towerWidth * 0.50f, topY, cx + towerWidth * 0.50f,
+                baseY - 8f * dp, 5f * dp, 5f * dp, fill)
+            fill.color = 0xFF456987.toInt()
+            canvas.drawRect(cx - towerWidth * 0.37f, topY + 3f * dp,
+                cx + towerWidth * 0.37f, baseY - 8f * dp, fill)
+            fill.color = 0xFF172B43.toInt()
+            canvas.drawRect(cx - towerWidth * 0.11f, topY + 3f * dp,
+                cx + towerWidth * 0.11f, baseY - 8f * dp, fill)
+
+            // Ninety-nine individually drawn floor bands, grouped into eleven brighter arc thresholds.
+            for (floor in 1..99) {
+                val fy = baseY - 8f * dp - (towerHeight - 8f * dp) * floor / 99f
+                stroke.color = if (floor % 9 == 0) 0xFFFFD98A.toInt() else 0x887BCBEA.toInt()
+                stroke.strokeWidth = if (floor % 9 == 0) 1.35f * dp else 0.48f * dp
+                canvas.drawLine(cx - towerWidth * 0.39f, fy, cx + towerWidth * 0.39f, fy, stroke)
+            }
+            for (arc in 1..11) {
+                val fy = baseY - 8f * dp - (towerHeight - 8f * dp) * (arc * 9f / 99f)
+                oval.set(cx - towerWidth * 0.59f, fy - 1.5f * dp,
+                    cx + towerWidth * 0.59f, fy + 1.5f * dp)
+                stroke.color = 0xFFFFD98A.toInt()
+                stroke.strokeWidth = 1.5f * dp
+                canvas.drawOval(oval, stroke)
+            }
+
+            // Nine illuminated rune windows and the entrance gate.
+            for (row in 0..8) {
+                val wy = baseY - towerHeight * ((row + 0.5f) / 9f)
+                fill.color = if (row % 3 == 0) 0xFFFFD78A.toInt() else 0xFF79E6FF.toInt()
+                canvas.drawRoundRect(cx - towerWidth * 0.31f, wy - 2.2f * dp,
+                    cx - towerWidth * 0.19f, wy + 2.2f * dp, 1.5f * dp, 1.5f * dp, fill)
+                canvas.drawRoundRect(cx + towerWidth * 0.19f, wy - 2.2f * dp,
+                    cx + towerWidth * 0.31f, wy + 2.2f * dp, 1.5f * dp, 1.5f * dp, fill)
+            }
+            fill.color = 0xFF081827.toInt()
+            canvas.drawRoundRect(cx - towerWidth * 0.22f, baseY - 31f * dp,
+                cx + towerWidth * 0.22f, baseY - 8f * dp, towerWidth * 0.20f,
+                towerWidth * 0.20f, fill)
+            stroke.color = 0xFFFFD98A.toInt()
+            stroke.strokeWidth = 2f * dp
+            canvas.drawRoundRect(cx - towerWidth * 0.22f, baseY - 31f * dp,
+                cx + towerWidth * 0.22f, baseY - 8f * dp, towerWidth * 0.20f,
+                towerWidth * 0.20f, stroke)
+
+            // Summit crown and skyward beam.
+            stroke.color = 0xFFFFE7A6.toInt()
+            stroke.strokeWidth = 2f * dp
+            canvas.drawLine(cx, topY - 27f * dp, cx, topY + 8f * dp, stroke)
+            canvas.drawLine(cx - towerWidth * 0.24f, topY + 13f * dp, cx, topY - 15f * dp, stroke)
+            canvas.drawLine(cx + towerWidth * 0.24f, topY + 13f * dp, cx, topY - 15f * dp, stroke)
+            fill.color = (min(180, (90f + 80f * pulse).toInt()) shl 24) or 0x00A9E8FF
+            canvas.drawRect(cx - 1.2f * dp, topY - 28f * dp, cx + 1.2f * dp, topY - 5f * dp, fill)
+            addPaint.color = 0x66BDEFFF
+            canvas.drawCircle(cx, topY - 15f * dp, 5f * dp * pulse, addPaint)
+
+            // Nine orbiting spirit runes and drifting dust make the emergence feel alive.
+            for (rune in 0 until 9) {
+                val angle = w.time.toFloat() * 0.42f + rune * 0.698132f
+                val radius = towerWidth * (0.66f + 0.08f * sin(w.time * 0.7 + rune).toFloat())
+                val py = baseY - towerHeight * (0.16f + (rune % 6) * 0.12f)
+                addPaint.color = if (rune % 3 == 0) 0xD9FFE4A3.toInt() else 0xC47DDFFF.toInt()
+                canvas.drawCircle(cx + cos(angle) * radius, py, (1.4f + rune % 3) * dp, addPaint)
+            }
+            for (dust in 0 until 12) {
+                val angle = w.time.toFloat() * 0.28f + dust * 0.523599f
+                val radius = towerWidth * (0.8f + 0.25f * sin(w.time * 0.8 + dust).toFloat())
+                fill.color = 0x99D7F4FF.toInt()
+                canvas.drawCircle(cx + cos(angle) * radius, baseY + sin(angle) * 4f * dp,
+                    (0.7f + dust % 3 * 0.35f) * dp, fill)
+            }
+
+            text.style = Paint.Style.FILL
+            text.textAlign = Paint.Align.CENTER
+            text.color = 0xFFFFE6A5.toInt()
+            text.textSize = 10f * dp
+            canvas.drawText("99 FLOORS", cx, topY - 32f * dp, text)
+            text.color = 0xFFE0F5FF.toInt()
+            text.textSize = 8f * dp
+            canvas.drawText("TOWER OF TRIALS", cx, baseY + 19f * dp, text)
+        }
+        stroke.style = Paint.Style.STROKE
+        fill.style = Paint.Style.FILL
+    }
+
     private fun drawCreatures(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
         val size = max(s * 1.25f, 12f * dp).coerceAtMost(110f * dp)
+        val towerChallengers = TowerSystems.activeCreatureIds(w)
         for (c in w.creatures) {
-            if (!c.alive || c.inside) continue
+            if (!c.alive || c.inside || c.id in towerChallengers) continue
             val cx = ox + c.x * s
             val cy = oy + c.y * s
             if (cx < -80 || cx > width + 80 || cy < -80 || cy > height + 80) continue
