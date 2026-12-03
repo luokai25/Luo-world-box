@@ -132,6 +132,44 @@ class TowerSystemsTest {
     }
 
     @Test
+    fun divineArcBossFloorsAddAPatronLedFourthTrial() {
+        val w = world()
+        val odin = GodSystems.summon(w, "odin", 20f, 20f)!!
+        assertEquals(odin.id, GodSystems.trialPatron(w, 9)?.id)
+        assertEquals(4, TowerSystems.phasesForFloor(9, true))
+        assertEquals(3, TowerSystems.phasesForFloor(9, false))
+        assertEquals(3, TowerSystems.phasesForFloor(8, true))
+        assertEquals("Divine Trial", TowerSystems.phaseName(3))
+        assertTrue(TowerSystems.phasePressure(3) > TowerSystems.phasePressure(2))
+    }
+
+    @Test
+    fun divineTowerVictoryGrantsPermanentGodSpecificSkillsAndSpell() {
+        val w = world()
+        val thor = GodSystems.summon(w, "thor", 20f, 20f)!!
+        val creature = Creature(191, Sp.HUMAN.id, 24f, 24f, true)
+        val floor = TowerSystems.floor(9)!!
+        assertTrue(GodSystems.grantTowerBlessing(w, creature, thor, floor))
+        assertTrue(creature.divineBlessings != 0L)
+        assertTrue(creature.divineFavor > 0f)
+        assertTrue(creature.skill[Job.SOLDIER] >= 16f)
+        assertTrue(creature.skill[com.luokai.luoworldbox.core.civ.SkillTracks.TRIBULATION_WILL] >= 8f)
+        assertTrue(creature.spells != 0L)
+        assertFalse(GodSystems.grantTowerBlessing(w, creature, thor, floor))
+    }
+
+    @Test
+    fun eachGodTestsItsOwnDiscipline() {
+        val w = world()
+        val thor = GodSystems.summon(w, "thor", 20f, 20f)!!
+        val odin = GodSystems.summon(w, "odin", 30f, 30f)!!
+        val fighter = Creature(192, Sp.HUMAN.id, 24f, 24f, true).also {
+            it.skill[Job.SOLDIER] = 100f
+        }
+        assertTrue(GodSystems.trialAptitude(fighter, thor) > GodSystems.trialAptitude(fighter, odin))
+    }
+
+    @Test
     fun trialPhasesHaveDistinctNamesAndEscalatingPressure() {
         assertEquals("Trial of Arrival", TowerSystems.phaseName(0))
         assertEquals("Core Trial", TowerSystems.phaseName(1))
