@@ -261,6 +261,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             bitmap = bmp
             bmpWorld = w
             w.clearDirty()
+            terrainUndo.clear()
+            terrainRedo.clear()
+            activeTerrainBefore = null
+            activeTerrainOverflow = false
+            undoCount = 0
+            redoCount = 0
             world = w
             needFit = true
             loading = false
