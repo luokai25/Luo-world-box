@@ -144,6 +144,16 @@ fun World.castSpell(c: Creature, s: Spell, tx: Float, ty: Float, target: Creatur
             fxs().add(Fx(Fx.RING, c.x, c.y, 1.0f, 6f, 0xFF5AC84A.toInt()))
         }
         "rain" -> { zones.add(Zone(Zone.RAIN, c.x, c.y, 8f, 18f)); sound("pop") }
+        "ignite" -> {
+            boltFx(c, tx, ty, s)
+            val ix = tx.toInt().coerceIn(0, w - 1)
+            val iy = ty.toInt().coerceIn(0, h - 1)
+            val radius = (2.4f + p / 55f).coerceIn(2.4f, 5.5f)
+            igniteForce(iy * w + ix, (32f + p * 0.4f).toInt().coerceIn(32, 100))
+            burstFx(tx, ty, radius, s.element)
+            forEachNear(tx, ty, radius) { o -> if (isEnemy(c, o)) elementHit(c, o, s, p * 0.55f) }
+            sound("boom")
+        }
         "freeze" -> { boltFx(c, tx, ty, s); target?.let { elementHit(c, it, s, p * 0.5f); it.frozen = 2f + p / 25f } }
         "quake" -> {
             fxs().add(Fx(Fx.QUAKE, tx, ty, 1.4f, 5f))
@@ -176,7 +186,7 @@ fun World.civCombatCast(c: Creature, t: Creature): Boolean {
     var bp = 0f
     for (s in Content.SPELLS) {
         if (!c.knowsSpell(s) || c.mana < s.mana) continue
-        if (s.kind != "bolt" && s.kind != "aoe" && s.kind != "drain" && s.kind != "freeze" && s.kind != "quake") continue
+        if (!SpellSystems.isCombatKind(s.kind)) continue
         val sc = s.power * (if (s.kind == "aoe") 1.1f else 1f)
         if (sc > bp) { bp = sc; best = s }
     }

@@ -31,8 +31,8 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **District networks:** complementary knowledge, magic, cultivation, trade, industry, food and defense buildings form neighborhood links. Their bonuses feed research, specialist training, qi cultivation, spell power and mana efficiency.
 - **Research disciplines:** natural history, engineering, society, warfare, commerce, ecology, arcana, Dao and cosmic studies. Scholars gain field mastery from active research; matching institutions improve discovery and research output.
 - **Advanced knowledge institutions:** natural-history museums, botanical conservatories, arcane scholaria, spirit archives, ley observatories, dimensional atlases, cosmic archives and synthesis laboratories.
-- **Magic:** nine elements, 50 spells, mana, elemental bolts and bursts, healing, wards, blinks and tornadoes.
-- **Sect technique inheritance:** 14 research-gated arts passed from masters to disciples, with realm and skill requirements plus bounded cultivation, combat and spellcraft bonuses.
+- **Magic:** nine elements, 60 spells, mana, elemental bolts and bursts, firestorms, freezing prisons, protective wards, blinks, soul siphons and celestial-scale attacks.
+- **Sect technique inheritance:** 22 research-gated arts passed from masters to disciples, with realm and skill requirements, eight two-art path synergies and bounded cultivation, combat and spellcraft bonuses.
 - **Elemental reactions:** ten directional matchups and terrain affinities that change spell damage, burning, freezing and healing.
   Mages learn spells from study; spirit beasts and dragons are born with the magic of their element.
 - **Cultivation:** qi lives in the land (mountains, ancient forests, spirit veins). Any creature can follow the

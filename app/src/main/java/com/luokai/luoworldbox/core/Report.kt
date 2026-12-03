@@ -223,6 +223,20 @@ object Report {
             appendLine("  ${technique.description}")
         }
         appendLine("Masters teach only arts they have personally learned. Disciples must meet research, realm and skill requirements.")
+        appendLine()
+        appendLine("Cultivation path synergies")
+        for (synergy in TechniqueSystems.SYNERGIES) {
+            appendLine("${synergy.name} — ${synergy.requires.joinToString(" + ")}")
+            appendLine("  ${synergy.description}")
+        }
+        val active = w.creatures.filter { it.alive && TechniqueSystems.synergies(it).isNotEmpty() }
+        if (active.isNotEmpty()) {
+            appendLine()
+            appendLine("Awakened combinations")
+            for (cultivator in active.take(20)) {
+                appendLine("${cultivator.name}: ${TechniqueSystems.synergies(cultivator).joinToString { it.name }}")
+            }
+        }
     }
 
     fun knowledge(w: World): String = buildString {

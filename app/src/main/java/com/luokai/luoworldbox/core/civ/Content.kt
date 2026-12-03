@@ -544,6 +544,16 @@ verdant_guard|Verdant Guard|8|ward|20|58|spirit_ecology
 spirit_beacon|Spirit Beacon|6|heal|32|88|formation_geometry
 starfall|Starfall|4|aoe|58|120|cosmic_dao
 void_step|Void Step|7|blink|34|36|dimensional_weaving
+firestorm|Firestorm|0|ignite|34|58|arcane_scholarship
+tidal_prison|Tidal Prison|1|freeze|32|46|spirit_linguistics
+stone_bastion|Stone Bastion|2|ward|34|85|advanced_masonry
+tempest_step|Tempest Step|3|blink|28|32|ley_line_cartography
+storm_cage|Storm Cage|4|aoe|42|78|arcane_scholarship
+glacial_cataclysm|Glacial Cataclysm|5|aoe|48|84|cosmic_archives
+dawn_aegis|Dawn Aegis|6|ward|42|115|cosmic_archives
+soul_siphon|Soul Siphon|7|drain|44|68|soul_lore
+verdant_rebirth|Verdant Rebirth|8|heal|48|120|universal_synthesis
+astral_convergence|Astral Convergence|6|aoe|68|150|universal_synthesis
 """
 
     // ------------------------------------------------------------------ cultivation realms (9 stages each)
@@ -641,10 +651,10 @@ void_step|Void Step|7|blink|34|36|dimensional_weaving
         for (b in BUILDINGS) if (!techById.containsKey(b.tech)) bad.add("building ${b.id} tech ${b.tech}")
         for (s in SPELLS) if (!techById.containsKey(s.tech)) bad.add("spell ${s.id} tech ${s.tech}")
         if (SPELLS.size > 64) bad.add("spell catalogue exceeds Creature spell bitmask capacity")
+        if (spellById.size != SPELLS.size) bad.add("spell catalogue contains duplicate ids")
         if (TechniqueSystems.ALL.size > 64) bad.add("technique catalogue exceeds Creature technique bitmask capacity")
         for (t in TechniqueSystems.ALL) if (!techById.containsKey(t.requiredTech)) bad.add("technique ${t.id} needs ${t.requiredTech}")
-        val spellKinds = setOf("bolt", "aoe", "heal", "grow", "ward", "summon", "rain", "ignite", "freeze", "quake", "blink", "drain")
-        for (s in SPELLS) if (s.kind !in spellKinds) bad.add("spell ${s.id} has unsupported kind ${s.kind}")
+        for (s in SPELLS) if (!SpellSystems.isSupported(s.kind)) bad.add("spell ${s.id} has unsupported kind ${s.kind}")
         for (b in BUILDINGS) if (b.w !in 1..3 || b.h !in 1..3) bad.add("building ${b.id} has invalid footprint ${b.w}x${b.h}")
 
         return bad
