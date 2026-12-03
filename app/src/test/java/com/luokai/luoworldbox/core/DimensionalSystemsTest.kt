@@ -4,6 +4,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DimensionalSystemsTest {
+    @Test fun legacyDimensionalStateSerialUidRemainsStable() {
+        assertEquals(1612876068032573844L, java.io.ObjectStreamClass.lookup(DimensionalState::class.java).serialVersionUID)
+    }
+
     @Test fun observerMovesIndependentlyAlongFourthAxis() {
         val world = World(64, 64, 101L)
         assertEquals(0f, DimensionalSystems.state(world).observerW, 0.0001f)
