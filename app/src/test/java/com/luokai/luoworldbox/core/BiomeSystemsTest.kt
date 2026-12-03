@@ -7,6 +7,7 @@ import org.junit.Test
 class BiomeSystemsTest {
     @Test
     fun allFantasyBiomesHaveSafeTileColorsAndBoundedEcology() {
+        assertEquals(24, BiomeSystems.ALL.size)
         assertEquals(Tile.COLORS.size, Tile.SINGULARITY + 1)
         for (biome in BiomeSystems.ALL) {
             assertTrue("invalid tile for ${biome.name}", biome.tile in Tile.COLORS.indices)
@@ -47,6 +48,8 @@ class BiomeSystemsTest {
         assertTrue(BiomeSystems.movementMultiplier(Tile.SWAMP) < BiomeSystems.movementMultiplier(Tile.GRASS))
         assertTrue(BiomeSystems.qiAffinity(Tile.CELESTIAL) > BiomeSystems.qiAffinity(Tile.GRASS))
         assertTrue(BiomeSystems.environmentalHazard(Tile.INFERNAL) > BiomeSystems.environmentalHazard(Tile.PERMAFROST))
+        assertTrue(BiomeSystems.hazardMultiplier(Tile.SWAMP, "crocodile") < BiomeSystems.hazardMultiplier(Tile.SWAMP, "deer"))
+        assertTrue(BiomeSystems.hazardMultiplier(Tile.INFERNAL, "dragon") < BiomeSystems.hazardMultiplier(Tile.INFERNAL, "deer"))
         assertTrue(BiomeSystems.treeKind(Tile.JUNGLE) >= 0)
     }
 
