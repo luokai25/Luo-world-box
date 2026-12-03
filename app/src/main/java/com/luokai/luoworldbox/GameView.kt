@@ -50,6 +50,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
+data class CanvasMenuEntry(
+    val title: String,
+    val metric: String,
+    val detail: String,
+    val action: () -> Unit
+)
+
 class GameView(context: Context, private val host: Host) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
 
     interface Host {
@@ -109,6 +116,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var panelOpen = false
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
+    @Volatile private var panelSubtitle = ""
+    @Volatile private var panelMenu = false
+    private var panelMenuEntries: List<CanvasMenuEntry> = emptyList()
     @Volatile private var panelScroll = 0f
     private var panelLastY = 0f
     private var panelDragged = false
@@ -301,6 +311,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun showPanel(title: String, body: String) {
         panelTitle = title
         panelBody = body
+        panelSubtitle = ""
+        panelMenu = false
+        panelMenuEntries = emptyList()
+        panelScroll = 0f
+        panelOpen = true
+        mode = MODE_PANEL
+        invalidate()
+    }
+
+    fun showCanvasMenu(title: String, subtitle: String, entries: List<CanvasMenuEntry>) {
+        panelTitle = title
+        panelBody = ""
+        panelSubtitle = subtitle
+        panelMenu = true
+        panelMenuEntries = entries
         panelScroll = 0f
         panelOpen = true
         mode = MODE_PANEL
@@ -310,6 +335,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun closePanelIfOpen(): Boolean {
         if (!panelOpen) return false
         panelOpen = false
+        panelMenu = false
+        panelMenuEntries = emptyList()
         panelScroll = 0f
         mode = MODE_NONE
         return true
@@ -532,7 +559,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_PANEL -> if (!panelDragged && tap) {
                         val pr = panelRect()
                         val close = RectF(pr.right - 52f * dp, pr.top + 12f * dp, pr.right - 12f * dp, pr.top + 52f * dp)
-                        if (close.contains(ev.x, ev.y) || !pr.contains(ev.x, ev.y)) closePanelIfOpen()
+                        if (close.contains(ev.x, ev.y) || !pr.contains(ev.x, ev.y)) {
+                            closePanelIfOpen()
+                        } else if (panelMenu) {
+                            val bodyTop = pr.top + 80f * dp
+                            val bodyBottom = pr.bottom - 18f * dp
+                            val relative = ev.y - bodyTop - 8f * dp + panelScroll
+                            val step = 96f * dp
+                            val index = kotlin.math.floor(relative / step).toInt()
+                            val insideCard = relative >= 0f && relative - index * step <= 88f * dp &&
+                                ev.x >= pr.left + 17f * dp && ev.x <= pr.right - 17f * dp &&
+                                ev.y >= bodyTop && ev.y <= bodyBottom
+                            if (insideCard && index in panelMenuEntries.indices) {
+                                val action = panelMenuEntries[index].action
+                                closePanelIfOpen()
+                                action()
+                            }
+                        }
                     }
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
@@ -1848,11 +1891,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
         text.textSize = 9f * dp
         text.color = 0xFF9AC7A1.toInt()
-        canvas.drawText("LUO WORLD  /  FIELD INSPECTION", p.left + 18f * dp, p.top + 20f * dp, text)
+        canvas.drawText(if (panelMenu) "LUO WORLD  /  WORLD ATLAS" else "LUO WORLD  /  FIELD INSPECTION", p.left + 18f * dp, p.top + 20f * dp, text)
         text.textSize = 18f * dp
         text.color = 0xFFFFE5A8.toInt()
         val safeTitle = if (text.measureText(panelTitle) > p.width() - 92f * dp) panelTitle.take(28) + "…" else panelTitle
-        canvas.drawText(safeTitle, p.left + 18f * dp, p.top + 47f * dp, text)
+        canvas.drawText(safeTitle, p.left + 18f * dp, p.top + 45f * dp, text)
+        if (panelSubtitle.isNotBlank()) {
+            text.textSize = 8f * dp
+            text.color = 0xFFC2D3C4.toInt()
+            val sub = if (text.measureText(panelSubtitle) > p.width() - 40f * dp) panelSubtitle.take(64) + "…" else panelSubtitle
+            canvas.drawText(sub, p.left + 18f * dp, p.top + 61f * dp, text)
+        }
 
         val close = RectF(p.right - 52f * dp, p.top + 12f * dp, p.right - 12f * dp, p.top + 52f * dp)
         fill.color = 0xFF3B2926.toInt()
@@ -1866,6 +1915,60 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val body = RectF(p.left + 17f * dp, headerBottom + 12f * dp, p.right - 17f * dp, p.bottom - 18f * dp)
         fill.color = 0xFF17211E.toInt()
         canvas.drawRoundRect(body, 9f * dp, 9f * dp, fill)
+        if (panelMenu) {
+            val cardHeight = 88f * dp
+            val step = 96f * dp
+            val total = panelMenuEntries.size * step
+            val maxScroll = max(0f, total - body.height() + 8f * dp)
+            panelScroll = panelScroll.coerceIn(0f, maxScroll)
+            canvas.save()
+            canvas.clipRect(body.left, body.top, body.right, body.bottom)
+            for (i in panelMenuEntries.indices) {
+                val entry = panelMenuEntries[i]
+                val top = body.top + 8f * dp + i * step - panelScroll
+                val bottom = top + cardHeight
+                if (bottom < body.top || top > body.bottom) continue
+                fill.color = 0xFF29382F.toInt()
+                val card = RectF(body.left + 5f * dp, top, body.right - 5f * dp, bottom)
+                canvas.drawRoundRect(card, 9f * dp, 9f * dp, fill)
+                stroke.color = 0xFF607A5E.toInt()
+                stroke.strokeWidth = 1f * dp
+                canvas.drawRoundRect(card, 9f * dp, 9f * dp, stroke)
+                text.textAlign = Paint.Align.LEFT
+                text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                text.textSize = 13f * dp
+                text.color = 0xFFFFE5A8.toInt()
+                canvas.drawText(entry.title, card.left + 11f * dp, top + 19f * dp, text)
+                text.textSize = 9f * dp
+                text.color = 0xFF9FD29B.toInt()
+                canvas.drawText(entry.metric.take(70), card.left + 11f * dp, top + 36f * dp, text)
+                text.typeface = android.graphics.Typeface.DEFAULT
+                text.textSize = 10f * dp
+                text.color = 0xFFD7E1D6.toInt()
+                val detail = wrapPanelLines(entry.detail, card.width() - 22f * dp)
+                if (detail.isNotEmpty()) canvas.drawText(detail[0], card.left + 11f * dp, top + 55f * dp, text)
+                if (detail.size > 1) canvas.drawText(detail[1], card.left + 11f * dp, top + 69f * dp, text)
+            }
+            canvas.restore()
+            if (maxScroll > 0f) {
+                val track = RectF(p.right - 8f * dp, body.top + 10f * dp, p.right - 5f * dp, body.bottom - 10f * dp)
+                fill.color = 0xFF3C4B43.toInt()
+                canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
+                val thumbH = max(26f * dp, track.height() * body.height() / total)
+                val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / maxScroll)
+                fill.color = 0xFFFFD27A.toInt()
+                canvas.drawRoundRect(track.left, thumbTop, track.right, thumbTop + thumbH, 2f * dp, 2f * dp, fill)
+            }
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 9f * dp
+            text.color = 0xFF9BAF9F.toInt()
+            canvas.drawText("SELECT A SYSTEM  •  DRAG TO BROWSE", p.centerX(), p.bottom - 5f * dp, text)
+            canvas.restoreToCount(canvas.saveCount)
+            text.textAlign = Paint.Align.CENTER
+            fill.style = Paint.Style.FILL
+            stroke.style = Paint.Style.STROKE
+            return
+        }
         val lines = wrapPanelLines(panelBody, body.width() - 24f * dp)
         val lineHeight = 19f * dp
         val totalHeight = lines.size * lineHeight

@@ -229,81 +229,13 @@ class MainActivity : Activity(), GameView.Host {
         }
 
     private fun showAtlasPanel(title: String, subtitle: String, entries: List<AtlasEntry>) {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(10))
-            background = panelSurface(Color.rgb(30, 37, 31))
-        }
-        root.addView(AtlasBannerView(this, title, subtitle), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(88)
-        ).apply { bottomMargin = dp(12) })
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        lateinit var dialog: AlertDialog
-        entries.forEach { entry ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(13), dp(10), dp(13), dp(10))
-                background = panelSurface()
-                isClickable = true
-                isFocusable = true
-            }
-            card.addView(TextView(this).apply {
-                text = entry.title
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.rgb(247, 225, 174))
-            })
-            card.addView(TextView(this).apply {
-                text = entry.metric
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.rgb(151, 211, 151))
-                setPadding(0, dp(3), 0, dp(2))
-            })
-            card.addView(TextView(this).apply {
-                text = entry.detail
-                textSize = 12f
-                setTextColor(Color.rgb(216, 222, 208))
-            })
-            card.setOnClickListener {
-                dialog.dismiss()
-                entry.action()
-            }
-            list.addView(card, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) })
-        }
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(list)
-        }
-        root.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(470)
-        ))
-        dialog = present(AlertDialog.Builder(this).setView(root).setNegativeButton("Close", null))
+        view.showCanvasMenu(title, subtitle, entries.map {
+            CanvasMenuEntry(it.title, it.metric, it.detail, it.action)
+        })
     }
 
     private fun showAtlasText(title: String, subtitle: String, body: String) {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(12))
-            background = panelSurface(Color.rgb(30, 37, 31))
-        }
-        root.addView(AtlasBannerView(this, title, subtitle), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(88)
-        ).apply { bottomMargin = dp(12) })
-        val content = TextView(this).apply {
-            text = body
-            textSize = 13f
-            setTextColor(Color.rgb(229, 232, 220))
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            setLineSpacing(dp(3).toFloat(), 1f)
-            background = panelSurface()
-        }
-        root.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(470)
-        ))
-        present(AlertDialog.Builder(this).setView(root).setNegativeButton("Close", null))
+        view.showPanel(title, subtitle + "\n\n" + body)
     }
 
     override fun openMenu() {
