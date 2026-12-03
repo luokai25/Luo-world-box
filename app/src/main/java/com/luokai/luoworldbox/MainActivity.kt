@@ -996,7 +996,7 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showKnowledgeHub() {
-        showAtlasPanel("KNOWLEDGE ARCHIVE", "Explore the original Luo World Box content database", listOf(
+        showAtlasPanel("KNOWLEDGE ARCHIVE", "Explore the expanded Luo Micro Verse knowledge and invention database", listOf(
             AtlasEntry("🧠  Technology tree", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Prerequisites, research and civilization progression") { showCivilizations() },
             AtlasEntry("🌌  Micro Verse invention atlas", "${MicroVerseTechnology.profiles.size} FRONTIER INVENTIONS", "Hand-authored frontier technologies, their users, applications, requirements, limits and risks") { showFrontierTechnologyCatalogue() },
             AtlasEntry("🏗  Building catalogue", "${Content.BUILDINGS.size} BUILDING DEFINITIONS", "Categories, footprints, housing capacity, research requirements and effects") { showBuildingCatalogue() },
@@ -1020,10 +1020,10 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showFrontierTechnologyCatalogue() {
-        val body = MicroVerseTechnology.profiles.joinToString("\\n\\n") { profile ->
+        val body = MicroVerseTechnology.profiles.joinToString("\n\n") { profile ->
             val technology = Content.techById[profile.technologyId]
             val field = KnowledgeSystems.fieldOf(profile.technologyId).name.replace('_', ' ')
-            "${technology?.name ?: profile.technologyId}  •  ${field}\\n${profile.purpose}\\nUsers: ${profile.users}\\nApplications: ${profile.applications}\\nRequirements: ${profile.requirements}\\nLimitations: ${profile.limitations}\\nRisks: ${profile.risks}\\nScale: ${profile.scale}"
+            "${technology?.name ?: profile.technologyId}  •  ${field}\n${profile.purpose}\nUsers: ${profile.users}\nApplications: ${profile.applications}\nRequirements: ${profile.requirements}\nLimitations: ${profile.limitations}\nRisks: ${profile.risks}\nScale: ${profile.scale}"
         }
         showAtlasText("MICRO VERSE INVENTION ATLAS", "21 authored frontier inventions • users • applications • engineering limits", body)
     }
