@@ -307,7 +307,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     private fun stepBiomeSpawners() {
-        val attempts = (w * h / 9000).coerceIn(1, 240)
+        val attempts = (w * h / 1800).coerceIn(1, 2800)
         repeat(attempts) {
             val x = rnd.nextInt(w)
             val y = rnd.nextInt(h)
@@ -1494,11 +1494,14 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             "rocklands" -> terrain(x, y, r, Tile.ROCKLANDS, true)
             "paradox" -> terrain(x, y, r, Tile.PARADOX, true)
             "singularity" -> terrain(x, y, r, Tile.SINGULARITY, true)
-            "tumor" -> terrain(x, y, r, Tile.TUMOR, true)
-            "biomass" -> terrain(x, y, r, Tile.BIOMASS, true)
-            "pumpkin" -> terrain(x, y, r, Tile.PUMPKIN, true)
-            "cyber" -> terrain(x, y, r, Tile.CYBER, true)
-            "spirit_grove" -> terrain(x, y, r, Tile.SPIRIT_GROVE, true)
+            "tumor" -> { terrain(x, y, r, Tile.TUMOR, true); spawnAt("tumor", x, y, 1) }
+            "biomass" -> { terrain(x, y, r, Tile.BIOMASS, true); spawnAt("biomass", x, y, 1) }
+            "pumpkin" -> { terrain(x, y, r, Tile.PUMPKIN, true); spawnAt("pumpkin", x, y, 1) }
+            "cyber" -> { terrain(x, y, r, Tile.CYBER, true); spawnAt("cyborg", x, y, 1) }
+            "spirit_grove" -> {
+                terrain(x, y, r, Tile.SPIRIT_GROVE, true)
+                spawnAt("wisp", x, y, 1); spawnAt("fairy", x, y, 1)
+            }
             "pickaxe" -> paint(x, y, r) { i, t ->
                 val nt = when (t) {
                     Tile.MOUNTAIN, Tile.SNOW -> Tile.HILLS
