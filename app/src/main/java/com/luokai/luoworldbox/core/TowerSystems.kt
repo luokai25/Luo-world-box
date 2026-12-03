@@ -136,6 +136,27 @@ object TowerSystems {
         1 -> 1f
         else -> 1.18f
     }
+
+    fun phaseDescription(index: Int): String = when (index.coerceIn(0, PHASES_PER_FLOOR - 1)) {
+        0 -> "Cross the shifting approach, endure environmental hazards and reach the sealed arena"
+        1 -> "Stabilize your inner core against the floor's unique elemental, spiritual or dao pressure"
+        else -> "Face the floor guardian in a direct battle; victory opens the next floor"
+    }
+
+    /** Different phases deliberately reward different creature builds rather than one generic power score. */
+    fun phaseAptitude(creature: Creature, phase: Int): Float {
+        val soldier = creature.skill.getOrElse(Job.SOLDIER) { 0f }
+        val scholar = creature.skill.getOrElse(Job.SCHOLAR) { 0f }
+        val mage = creature.skill.getOrElse(Job.MAGE) { 0f }
+        return when (phase.coerceIn(0, PHASES_PER_FLOOR - 1)) {
+            0 -> creature.maxHp * 0.10f + creature.sp.speed * 2.2f +
+                if (creature.armor == 0) 0f else Items.defense(creature.armor) * 0.9f
+            1 -> creature.realm * 4f + creature.stage * 2.2f + creature.talent * 8f +
+                creature.qi * 0.06f + creature.mana * 0.035f + scholar * 0.06f
+            else -> creature.sp.dmg * 1.3f + soldier * 0.15f + mage * 0.08f +
+                if (creature.weapon == 0) 0f else Items.damage(creature.weapon) * 1.2f
+        }
+    }
     private val floors = List(99) { index ->
         val number = index + 1
         val arc = index / 9
@@ -245,11 +266,7 @@ object TowerSystems {
             (floor.number.toLong() * -4658895280553007687L) xor
             (phaseIndex.toLong() * -7723592293110705685L) xor attempt.toLong()
         val rng = Random(mixedSeed)
-        val phasePower = when (phaseIndex) {
-            0 -> creature.maxHp * 0.08f + creature.sp.speed * 2f
-            1 -> 0f
-            else -> creature.sp.dmg * 1.2f + creature.realm * 3f + creature.talent * 2f
-        }
+        val phasePower = phaseAptitude(creature, phaseIndex)
         val margin = (challengePower(creature, floor) + phasePower) *
             (0.92f + rng.nextFloat() * 0.16f) / (floor.threat * phasePressure(phaseIndex))
         val success = margin >= 1f
@@ -394,7 +411,15 @@ object TowerSystems {
                 appendLine("Tower #" + tower.id + " at " + tower.x.toInt() + ", " + tower.y.toInt())
                 appendLine("Emergence: " + (tower.riseProgress * 100f).toInt() + "%")
                 appendLine("Floors cleared: " + tower.floorsCleared + " / 99")
-                appendLine("Active challengers: " + s.runs.count { it.towerId == tower.id })
+                val active = s.runs.filter { it.towerId == tower.id }
+                appendLine("Active challengers: " + active.size + " / " + MAX_ACTIVE_PER_TOWER)
+                for (run in active) {
+                    val creature = world.creatures.firstOrNull { it.id == run.creatureId }
+                    appendLine("  " + (creature?.name?.ifBlank { creature.sp.name } ?: "Unknown") +
+                        " — floor " + run.floor + ", " + phaseName(run.phase) +
+                        ", attempt " + run.attempt + " (" +
+                        (run.elapsed / FLOOR_DURATION_SECONDS * 100f).toInt() + "%)")
+                }
                 appendLine("Deaths: " + tower.deaths + " • Ascensions: " + tower.ascensions)
             }
             if (s.records.isNotEmpty()) {
@@ -421,6 +446,7 @@ object TowerSystems {
                 val creature = world.creatures.firstOrNull { it.id == run.creatureId }
                 val floor = floor(run.floor)
                 appendLine((creature?.name?.ifBlank { creature.sp.name } ?: "Unknown") + " — floor " + run.floor + ", " + phaseName(run.phase) + " (attempt " + run.attempt + "): " + (floor?.title ?: "Unknown trial"))
+                if (floor != null) appendLine("    " + phaseDescription(run.phase) + ". " + floor.description)
             }
             appendLine("Deaths: " + tower.deaths + " • Ascensions: " + tower.ascensions)
             appendLine()

@@ -67,6 +67,33 @@ class TowerSystemsTest {
     }
 
     @Test
+    fun threeTrialPhasesRewardDifferentCreatureBuilds() {
+        val durable = Creature(81, 0, 20f, 20f, true).also {
+            it.maxHp = 240f
+            it.sp.speed = 3f
+            it.realm = 1
+            it.stage = 1
+            it.talent = 0.2f
+        }
+        val scholar = Creature(82, 0, 20f, 20f, true).also {
+            it.maxHp = 90f
+            it.realm = 8
+            it.stage = 9
+            it.talent = 0.9f
+            it.qi = 180f
+            it.mana = 100f
+            it.skill[Job.SCHOLAR] = 60f
+        }
+        val fighter = Creature(83, 0, 20f, 20f, true).also {
+            it.sp.dmg = 30f
+            it.skill[Job.SOLDIER] = 60f
+        }
+        assertTrue(TowerSystems.phaseAptitude(durable, 0) > TowerSystems.phaseAptitude(durable, 2))
+        assertTrue(TowerSystems.phaseAptitude(scholar, 1) > TowerSystems.phaseAptitude(scholar, 0))
+        assertTrue(TowerSystems.phaseAptitude(fighter, 2) > TowerSystems.phaseAptitude(fighter, 1))
+    }
+
+    @Test
     fun eachFloorRequiresThreeSuccessfulPhasesBeforeReward() {
         val w = world()
         val c = Creature(77, 0, 24.5f, 24.5f, true).also {
@@ -102,6 +129,9 @@ class TowerSystemsTest {
         assertNotEquals(TowerSystems.phaseName(0), TowerSystems.phaseName(2))
         assertTrue(TowerSystems.phasePressure(0) < TowerSystems.phasePressure(1))
         assertTrue(TowerSystems.phasePressure(1) < TowerSystems.phasePressure(2))
+        assertTrue(TowerSystems.phaseDescription(0).contains("approach"))
+        assertTrue(TowerSystems.phaseDescription(1).contains("inner core"))
+        assertTrue(TowerSystems.phaseDescription(2).contains("guardian"))
     }
 
     @Test
