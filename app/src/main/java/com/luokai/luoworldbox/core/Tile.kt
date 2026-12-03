@@ -16,6 +16,18 @@ object Tile {
     const val FIELD = 11
     const val SPIRIT = 12     // luminous spirit grass on floating islands
     const val CRYSTAL = 13    // qi crystal outcrops (impassable)
+    const val SAVANNA = 14
+    const val JUNGLE = 15
+    const val SWAMP = 16
+    const val PERMAFROST = 17
+    const val MAPLE = 18
+    const val MUSHROOM = 19
+    const val ENCHANTED = 20
+    const val ARCANE_DESERT = 21
+    const val WASTELAND = 22
+    const val INFERNAL = 23
+    const val CORRUPTED = 24
+    const val CELESTIAL = 25
 
     private fun c(rgb: Int): Int = rgb or (0xFF shl 24)
 
@@ -33,9 +45,21 @@ object Tile {
         c(0x4A4038), // wasteland (burnt)
         c(0xC9B24A), // farm field
         c(0x4AD8B0), // spirit grass
-        c(0x9A7AF0)  // qi crystal
+        c(0x9A7AF0), // qi crystal
+        c(0xC8A34A), // sunfire savanna
+        c(0x176B38), // emerald rainforest
+        c(0x496B52), // mirefen wetlands
+        c(0xB9D8E8), // everfrost
+        c(0xB66A35), // amberleaf woods
+        c(0x73508E), // mycelium wilds
+        c(0x56B98A), // enchanted glade
+        c(0xD8B65B), // runesand expanse
+        c(0x514B48), // ashen wastes
+        c(0xA63A24), // infernal marches
+        c(0x62435F), // blightmoor
+        c(0xF3D98B)  // celestial bloom
     )
 
     fun isWater(t: Int) = t == DEEP || t == SHALLOW
-    fun isFlammable(t: Int) = t == GRASS || t == FOREST || t == FIELD
+    fun isFlammable(t: Int) = t == GRASS || t == FOREST || t == FIELD || t == SAVANNA || t == JUNGLE || t == MAPLE || t == ENCHANTED || t == CELESTIAL
 }
