@@ -97,10 +97,12 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
     var site: Int = -1              // house under construction (tile index)
     var siteProgress: Int = 0
     var siteType: Int = -1
-    // civilization
+    // Civilization knowledge stays attached to each settlement. The first array is sized
+    // for the current catalogue; the legacy long and overflow array extend older saved worlds.
     val techs: BooleanArray = BooleanArray(Content.TECHS.size)
-    // Older saves have a 144-entry tech array; this bitset stores appended techs without losing them.
     var techsExtra: Long = 0L
+    // Nullable so Java-serialized saves written before this field existed remain compatible.
+    var techsBeyond: BooleanArray? = null
     var research: Float = 0f
     var curTech: Int = -1
     var stone: Int = 0
@@ -127,20 +129,38 @@ class Village(val id: Int, val name: String, val speciesId: Int, var cx: Float, 
         val t = Content.techById[id] ?: return false
         if (t.index < techs.size) return techs[t.index]
         val bit = t.index - techs.size
-        return bit in 0..63 && ((techsExtra ushr bit) and 1L) != 0L
+        if (bit in 0..63) return ((techsExtra ushr bit) and 1L) != 0L
+        val overflowIndex = bit - 64
+        val overflow = techsBeyond ?: return false
+        return overflowIndex in overflow.indices && overflow[overflowIndex]
     }
+
     fun setTech(index: Int, known: Boolean = true) {
         if (index < 0) return
         if (index < techs.size) { techs[index] = known; return }
         val bit = index - techs.size
-        if (bit !in 0..63) return
-        val mask = 1L shl bit
-        techsExtra = if (known) techsExtra or mask else techsExtra and mask.inv()
+        if (bit in 0..63) {
+            val mask = 1L shl bit
+            techsExtra = if (known) techsExtra or mask else techsExtra and mask.inv()
+            return
+        }
+        val overflowIndex = bit - 64
+        if (overflowIndex < 0) return
+        var overflow = techsBeyond
+        if (overflow == null || overflowIndex >= overflow.size) {
+            if (!known) return
+            val expanded = BooleanArray(maxOf(overflowIndex + 1, overflow?.size?.times(2) ?: 16))
+            overflow?.copyInto(expanded)
+            techsBeyond = expanded
+            overflow = expanded
+        }
+        overflow[overflowIndex] = known
     }
+
     fun techCount(): Int {
         var n = 0
         for (b in techs) if (b) n++
-        return n + java.lang.Long.bitCount(techsExtra)
+        return n + java.lang.Long.bitCount(techsExtra) + (techsBeyond?.count { it } ?: 0)
     }
     companion object {
         // Pinned to the original Village class UID so saves written before the extra bitset still load.

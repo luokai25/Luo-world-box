@@ -50,6 +50,24 @@ class VillageTechCompatibilityTest {
     }
 
     @Test
+    fun legacyTechStorageExpandsBeyondTheOriginalSixtyFourBitExtension() {
+        val village = Village(3, "Far-future village", 0, 2f, 3f)
+        replaceTechArray(village, BooleanArray(144))
+        val futureIndex = village.techs.size + 64 + 23
+        village.setTech(futureIndex)
+        assertEquals(1, village.techCount())
+
+        val bytes = ByteArrayOutputStream()
+        ObjectOutputStream(bytes).use { it.writeObject(village) }
+        val restored = ObjectInputStream(ByteArrayInputStream(bytes.toByteArray())).use { it.readObject() as Village }
+
+        assertEquals(1, restored.techCount())
+        assertTrue(restored.techsBeyond!![23])
+        restored.setTech(futureIndex, false)
+        assertEquals(0, restored.techCount())
+    }
+
+    @Test
     fun villageSerialVersionUidRemainsCompatibleWithExistingSaves() {
         assertEquals(-1280351550988699679L, ObjectStreamClass.lookup(Village::class.java).serialVersionUID)
     }

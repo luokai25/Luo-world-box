@@ -280,6 +280,11 @@ ceramic_alloy|Ceramic Alloy|semiconductors|6.5|E8E0D0|FFFFFF|M
 spirit_iron|Spirit Iron|golden_core_method|7.5|5AD8B8|C8FFF0|R
 plasma_alloy|Plasma Alloy|plasma_weapons|9.0|C86AF0|F0C8FF|M
 star_metal|Star Metal|star_magic|12.0|FFD86A|FFFFFF|R
+axiom_glass|Axiom Glass|axiom_cartography|8.5|4A3A78|A8A0FF|R
+voidsilver|Voidsilver|void_mining|10.5|25243A|8B82C8|R
+chronal_crystal|Chronal Crystal|chronal_navigation|11.0|46A8C8|C8F8FF|R
+stellar_bone|Stellar Bone|stellar_biology|9.5|A87840|FFE0A0|R
+lifeweave|Lifeweave|living_worldcraft|8.8|3A8058|A0F0A8|R
 """
 
     // ------------------------------------------------------------------ item kinds
@@ -370,6 +375,14 @@ foundation_pill|Foundation Pill|P|12|sect_formation|pill|wood|3.0
 core_pill|Golden Core Pill|P|12|golden_core_method|pill|wood|8.0
 nascent_pill|Nascent Soul Pill|P|12|dao_comprehension|pill|wood|22.0
 dao_pill|Dao Pill|P|12|immortal_ascension|pill|wood|60.0
+powered_exoskeleton|Powered Exoskeleton|A|8|powered_exoskeletons|armor|titanium,carbon_fiber,ceramic_alloy|9.2
+axiom_compass|Axiom Compass|T|7|axiom_cartography|transit|silver,axiom_glass,star_metal|9.0
+chronal_lens|Chronal Lens|T|7|chronal_navigation|transit|chronal_crystal,ceramic_alloy|9.5
+void_harvester|Void Harvester|T|3|void_mining|drill|voidsilver,plasma_alloy|10.0
+starforge_hammer|Starforge Hammer|T|6|star_forging|hammer|star_metal,stellar_bone|11.0
+soul_archive|Soul Archive Vessel|M|11|soul_computation|orb|spirit_iron,axiom_glass,star_metal|10.0
+worldseed_vial|World-Seed Vessel|X|12|world_seed_engineering|gourd|lifeweave,star_metal|10.0
+possibility_console|Possibility Console|T|7|possibility_engines|terminal|axiom_glass,chronal_crystal|12.0
 """
 
     // ------------------------------------------------------------------ buildings
@@ -511,6 +524,14 @@ dimensional_atlas|Dimensional Atlas|knowledge|dimensional_cartography|2|2|0|s10,
 cosmic_archive|Cosmic Archive|knowledge|cosmic_archives|3|2|0|s14,m6,i4|hall:books|58
 tribulation_observatory|Tribulation Observatory|cultivation|heavenly_tribulation|3|2|0|q8,d4,i3|dome:obs|48
 universal_synthesis_lab|Universal Synthesis Laboratory|knowledge|universal_synthesis|3|3|0|s20,m8,i5|lab:quantum|72
+quantum_cognition_lab|Quantum Cognition Lab|knowledge|autonomous_cognition|2|2|0|s18,i5|lab:quantum|58
+axiom_observatory|Axiom Observatory|knowledge|axiom_cartography|2|2|0|s18,m6,i5|dome:obs|64
+reality_foundry|Reality Foundry|industry|law_sculpting|3|2|0|o10,c12,s8,i4|factory:nano|84
+dimensional_foundry|Dimensional Foundry|industry|dimensional_architecture|3|2|0|o10,c12,m8|factory:foundry|80
+world_seed_vault|World Seed Vault|food|world_seed_engineering|2|2|0|f6,q8,i4|dome:white|82
+stellar_biogenesis_lab|Stellar Biogenesis Lab|knowledge|stellar_biology|3|2|0|s16,f5,m6,i4|lab:campus|78
+causality_observatory|Causality Observatory|knowledge|causality_engineering|2|2|0|s18,i6|dome:obs|72
+possibility_engine_plant|Possibility Engine Plant|industry|possibility_engines|3|2|0|s10,o10,c10|factory:nano|90
 """
 
     // ------------------------------------------------------------------ spells (element: 0 fire 1 water 2 earth 3 wind 4 lightning 5 ice 6 light 7 dark 8 nature)
@@ -661,7 +682,6 @@ astral_convergence|Astral Convergence|6|aoe|68|150|universal_synthesis
     /** All content ids referencing a tech that does not exist (should always be empty). */
     fun validate(): List<String> {
         val bad = ArrayList<String>()
-        if (TECHS.size > 208) bad.add("technology catalogue exceeds legacy array plus extension bitmask capacity")
         if (techById.size != TECHS.size) bad.add("technology catalogue contains duplicate ids")
         if (buildingById.size != BUILDINGS.size) bad.add("building catalogue contains duplicate ids")
         for (t in TECHS) {

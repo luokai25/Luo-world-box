@@ -38,9 +38,18 @@ class KnowledgeSystemsTest {
             assertTrue("building $id needs insight", building!!.effect('i') > 0f)
             assertTrue("building $id has missing tech", Content.techById.containsKey(building.tech))
         }
-        assertTrue(Content.TECHS.size <= 208)
+        assertTrue(Content.TECHS.size >= 195)
         assertTrue(Content.validate().isEmpty())
         assertTrue(KnowledgeSystems.validateTechGraph().isEmpty())
+        val frontierBuildings = listOf("quantum_cognition_lab", "axiom_observatory", "reality_foundry",
+            "dimensional_foundry", "world_seed_vault", "stellar_biogenesis_lab", "causality_observatory",
+            "possibility_engine_plant")
+        for (id in frontierBuildings) assertTrue("missing frontier building $id", Content.buildingById.containsKey(id))
+        val frontierMaterials = listOf("axiom_glass", "voidsilver", "chronal_crystal", "stellar_bone", "lifeweave")
+        for (id in frontierMaterials) assertTrue("missing frontier material $id", Content.matById.containsKey(id))
+        val frontierItems = listOf("powered_exoskeleton", "axiom_compass", "chronal_lens", "void_harvester",
+            "starforge_hammer", "soul_archive", "worldseed_vial", "possibility_console")
+        for (id in frontierItems) assertTrue("missing frontier equipment $id", Content.kindById.containsKey(id))
     }
 
     @Test
