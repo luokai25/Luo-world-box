@@ -1,7 +1,6 @@
 name: Build and release APK
 
-# Every push to main builds the game. If (and only if) the build succeeds,
-# the signed APK is published straight to a new GitHub Release.
+# Every push to main builds the game. Only a successful, verified build is published.
 on:
   push:
     branches: [main]
@@ -36,19 +35,45 @@ jobs:
       - name: Build signed release APK
         run: gradle --no-daemon --stacktrace assembleRelease
 
-      - name: Verify APK exists
+      - name: Verify APK exists and calculate checksum
+        id: apk
         run: |
-          ls -l app/build/outputs/apk/release/
-          test -f app/build/outputs/apk/release/app-release.apk
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          SHA256="$(sha256sum "$APK" | cut -d ' ' -f 1)"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "version_name=0.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          cp "$APK" "LuoWorldBox-v0.1.${GITHUB_RUN_NUMBER}.apk"
 
-      - name: Publish release
+      - name: Create update manifest
+        env:
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+          VERSION_NAME: ${{ steps.apk.outputs.version_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          version = os.environ["VERSION_NAME"]
+          manifest = {
+              "versionName": version,
+              "versionCode": int(os.environ["GITHUB_RUN_NUMBER"]),
+              "apkAsset": f"LuoWorldBox-v{version}.apk",
+              "apkUrl": f"https://github.com/{os.environ['REPOSITORY']}/releases/download/v{version}/LuoWorldBox-v{version}.apk",
+              "sha256": os.environ["APK_SHA256"],
+              "releaseNotes": "Explore the latest Luo World Box improvements, new systems and fixes. See the release notes for details.",
+              "releaseUrl": f"https://github.com/{os.environ['REPOSITORY']}/releases/tag/v{version}"
+          }
+          with open("update-manifest.json", "w", encoding="utf-8") as file:
+              json.dump(manifest, file, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Publish verified release and update manifest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v0.1.${{ github.run_number }}"
-          cp app/build/outputs/apk/release/app-release.apk "LuoWorldBox-${TAG}.apk"
-          gh release create "$TAG" "LuoWorldBox-${TAG}.apk" \
+          gh release create "$TAG" "LuoWorldBox-$TAG.apk" update-manifest.json \
             --target "${{ github.sha }}" \
-            --title "Luo World Box ${TAG}" \
+            --title "Luo World Box $TAG" \
             --generate-notes \
-            --notes "Free build of Luo World Box. No ads, no purchases, nothing locked. Install the attached APK on Android 8.0+."
+            --notes "Free build of Luo World Box. No ads, no purchases, nothing locked. Install the attached APK on Android 8.0+. The update manifest includes the APK SHA-256 checksum."
