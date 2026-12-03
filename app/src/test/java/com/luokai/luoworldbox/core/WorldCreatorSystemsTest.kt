@@ -1,5 +1,7 @@
 package com.luokai.luoworldbox.core
 
+import com.luokai.luoworldbox.core.civ.ensureQi
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
