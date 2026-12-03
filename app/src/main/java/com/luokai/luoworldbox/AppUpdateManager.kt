@@ -50,6 +50,17 @@ class AppUpdateManager(private val activity: Activity) {
     fun start() {
         // Let the world finish opening before any optional update dialog can appear.
         activity.window.decorView.postDelayed(startupCheck, 12_000L)
+        registerPendingDownloadReceiver()
+    }
+
+    fun onResume() {
+        val pending = prefs.getString(KEY_VERIFIED_URI, null) ?: return
+        if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) return
+        launchInstaller(Uri.parse(pending))
+    }
+
+    private fun registerPendingDownloadReceiver() {
+        if (prefs.getLong(KEY_DOWNLOAD_ID, -1L) > 0L) registerDownloadReceiver()
     }
 
     private fun registerNetworkMonitoring() {
@@ -188,7 +199,7 @@ class AppUpdateManager(private val activity: Activity) {
         if (receiverRegistered) return
         val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) {
-            activity.registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            activity.registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
             activity.registerReceiver(downloadReceiver, filter)
@@ -257,6 +268,7 @@ class AppUpdateManager(private val activity: Activity) {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            prefs.edit().remove(KEY_VERIFIED_URI).apply()
             activity.startActivity(intent)
         } catch (_: Exception) {
             Toast.makeText(activity, "Open the downloaded Luo World Box APK from your Downloads to install it.", Toast.LENGTH_LONG).show()
