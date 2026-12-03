@@ -62,7 +62,7 @@ kingdoms that trade, fight and burn. Free for everyone:
   Mined ore improves a village's tools, so work gets faster.
 - **Living world:** villages build houses and farm fields, kingdoms form, wage war and **capture villages**,
   fires spread, volcanoes erupt, zombies infect, dragons burn.
-- **70+ powers** in eight tabs, three brush-size steps, speed control, 7 world ages with events.
+- **71+ powers** in eight tabs, three brush-size steps, speed control, 7 world ages with events.
 - **Minimap**, event toasts, world history, population graph, three save slots plus autosave.
 - **Synthesised sound effects** (no audio files shipped) and saved settings.
 

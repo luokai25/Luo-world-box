@@ -100,6 +100,8 @@ class TowerSystemsTest {
         assertEquals("Core Trial", TowerSystems.phaseName(1))
         assertEquals("Guardian Trial", TowerSystems.phaseName(2))
         assertNotEquals(TowerSystems.phaseName(0), TowerSystems.phaseName(2))
+        assertTrue(TowerSystems.phasePressure(0) < TowerSystems.phasePressure(1))
+        assertTrue(TowerSystems.phasePressure(1) < TowerSystems.phasePressure(2))
     }
 
     @Test

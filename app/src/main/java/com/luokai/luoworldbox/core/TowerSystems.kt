@@ -130,6 +130,12 @@ object TowerSystems {
     private val phaseNames = listOf("Trial of Arrival", "Core Trial", "Guardian Trial")
 
     fun phaseName(index: Int): String = phaseNames.getOrElse(index) { "Unknown Trial Phase" }
+
+    fun phasePressure(index: Int): Float = when (index.coerceIn(0, PHASES_PER_FLOOR - 1)) {
+        0 -> 0.88f
+        1 -> 1f
+        else -> 1.18f
+    }
     private val floors = List(99) { index ->
         val number = index + 1
         val arc = index / 9
@@ -244,9 +250,8 @@ object TowerSystems {
             1 -> 0f
             else -> creature.sp.dmg * 1.2f + creature.realm * 3f + creature.talent * 2f
         }
-        val phasePressure = when (phaseIndex) { 0 -> 0.88f; 1 -> 1f; else -> 1.18f }
         val margin = (challengePower(creature, floor) + phasePower) *
-            (0.92f + rng.nextFloat() * 0.16f) / (floor.threat * phasePressure)
+            (0.92f + rng.nextFloat() * 0.16f) / (floor.threat * phasePressure(phaseIndex))
         val success = margin >= 1f
         val damage = (0.14f + (1f - min(1f, margin)) * 0.44f).coerceIn(0.14f, 0.62f)
         val reward = (0.10f + floor.number * 0.0015f +
@@ -293,7 +298,7 @@ object TowerSystems {
                     finishRun(world, s, tower, run, creature, ascended = false, died = false)
                     continue
                 }
-                val outcome = resolveTrial(creature, challenge, run.seed, run.attempt)
+                val outcome = resolveTrial(creature, challenge, run.seed, run.attempt, run.phase)
                 if (outcome.success) {
                     run.phase++
                     run.attempt = 1

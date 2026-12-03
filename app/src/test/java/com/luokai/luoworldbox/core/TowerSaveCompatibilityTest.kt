@@ -29,6 +29,27 @@ class TowerSaveCompatibilityTest {
     }
 
     @Test
+    fun normalSaveStoreRoundTripPreservesActiveTowerChallengers() {
+        val dir = Files.createTempDirectory("luo-tower-slot").toFile()
+        try {
+            val original = world(9193L)
+            val challenger = Creature(91, 0, 24.5f, 24.5f, true)
+            original.creatures.add(challenger)
+            assertTrue(TowerSystems.plant(original, 24f, 24f))
+            TowerSystems.tick(original, 1f)
+            assertTrue(TowerSystems.isChallenging(original, challenger.id))
+
+            SaveStore.save(dir, "slot2", original)
+            val restored = SaveStore.load(dir, "slot2")!!
+            assertEquals(1, TowerSystems.towers(restored).size)
+            assertEquals(1, TowerSystems.runs(restored).size)
+            assertTrue(TowerSystems.isChallenging(restored, challenger.id))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun oldSaveWithoutTowerSidecarLoadsAnEmptyTowerState() {
         val dir = Files.createTempDirectory("luo-tower-empty").toFile()
         try {
