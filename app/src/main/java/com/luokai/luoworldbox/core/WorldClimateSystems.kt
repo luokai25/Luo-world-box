@@ -41,12 +41,8 @@ object WorldClimateSystems {
         }
     }
 
-    fun sampleAt(world: World, x: Int, y: Int): ClimateSample {
-        val cx = x.coerceIn(0, world.w - 1)
-        val cy = y.coerceIn(0, world.h - 1)
-        val tile = world.tileAt(cx, cy)
-        val season = seasonAt(world, cy)
-        val latitude = kotlin.math.abs(cy / world.h.toFloat() - 0.5f) * 2f
+    private fun temperatureAt(tile: Int, season: WorldSeason, y: Int, height: Int): Float {
+        val latitude = kotlin.math.abs(y / height.toFloat() - 0.5f) * 2f
         val seasonTemp = when (season) {
             WorldSeason.SPRING -> 0.08f
             WorldSeason.SUMMER -> 0.25f
@@ -59,18 +55,24 @@ object WorldClimateSystems {
             Tile.JUNGLE, Tile.SWAMP -> 0.12f
             else -> 0f
         }
-        val temperature = (0.52f + seasonTemp - latitude * 0.16f + biomeTemp).coerceIn(0f, 1f)
-        val moisture = when (tile) {
-            Tile.SWAMP, Tile.JUNGLE, Tile.MUSHROOM, Tile.SPIRIT_GROVE -> 0.88f
-            Tile.FOREST, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER -> 0.68f
-            Tile.SAND, Tile.ARCANE_DESERT, Tile.WASTELAND, Tile.INFERNAL -> 0.16f
-            Tile.SAVANNA, Tile.GRASS, Tile.CLOVER -> 0.42f
-            Tile.PERMAFROST, Tile.SNOW -> 0.34f
-            else -> 0.5f
-        }
+        return (0.52f + seasonTemp - latitude * 0.16f + biomeTemp).coerceIn(0f, 1f)
+    }
+
+    private fun moistureAt(tile: Int): Float = when (tile) {
+        Tile.SWAMP, Tile.JUNGLE, Tile.MUSHROOM, Tile.SPIRIT_GROVE -> 0.88f
+        Tile.FOREST, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER -> 0.68f
+        Tile.SAND, Tile.ARCANE_DESERT, Tile.WASTELAND, Tile.INFERNAL -> 0.16f
+        Tile.SAVANNA, Tile.GRASS, Tile.CLOVER -> 0.42f
+        Tile.PERMAFROST, Tile.SNOW -> 0.34f
+        else -> 0.5f
+    }
+
+    private fun weatherAt(
+        world: World, x: Int, y: Int, season: WorldSeason, temperature: Float, moisture: Float
+    ): WorldWeather {
         val epoch = floor(world.time / WEATHER_PERIOD).toInt()
-        val roll = random01(world.seed, cx / CHUNK, cy / CHUNK, epoch)
-        val weather = when {
+        val roll = random01(world.seed, x / CHUNK, y / CHUNK, epoch)
+        return when {
             temperature < 0.25f && moisture > 0.22f && roll < 0.42f -> WorldWeather.SNOW
             moisture > 0.72f && roll < 0.16f -> WorldWeather.STORM
             moisture > 0.48f && roll < 0.43f -> WorldWeather.RAIN
@@ -78,6 +80,16 @@ object WorldClimateSystems {
             temperature > 0.72f && moisture < 0.32f && roll < 0.34f -> WorldWeather.DROUGHT
             else -> WorldWeather.CLEAR
         }
+    }
+
+    fun sampleAt(world: World, x: Int, y: Int): ClimateSample {
+        val cx = x.coerceIn(0, world.w - 1)
+        val cy = y.coerceIn(0, world.h - 1)
+        val tile = world.tileAt(cx, cy)
+        val season = seasonAt(world, cy)
+        val temperature = temperatureAt(tile, season, cy, world.h)
+        val moisture = moistureAt(tile)
+        val weather = weatherAt(world, cx, cy, season, temperature, moisture)
         return ClimateSample(season, weather, temperature, moisture)
     }
 
@@ -106,20 +118,28 @@ object WorldClimateSystems {
     }
 
     fun creatureHazard(world: World, tile: Int, speciesKey: String, x: Int, y: Int): Float {
-        val sample = sampleAt(world, x, y)
         val coldAdapted = speciesKey == "penguin" || speciesKey == "bear" ||
             speciesKey == "wolf" || speciesKey == "dragon" || speciesKey == "wisp"
         val heatAdapted = speciesKey == "scorpion" || speciesKey == "snake" ||
             speciesKey == "dragon" || speciesKey == "buffalo"
-        var hazard = 0f
         val coldHabitat = tile == Tile.SAVANNA || tile == Tile.JUNGLE || tile == Tile.SWAMP ||
             tile == Tile.GRASS || tile == Tile.FOREST || tile == Tile.FLOWER
         val hotHabitat = tile == Tile.SAND || tile == Tile.SAVANNA ||
             tile == Tile.ARCANE_DESERT || tile == Tile.WASTELAND
-        if (sample.season == WorldSeason.WINTER && !coldAdapted && coldHabitat) hazard += 0.00045f
-        if (sample.temperature > 0.78f && !heatAdapted && hotHabitat) hazard += 0.00035f
-        if (sample.weather == WorldWeather.DROUGHT && !heatAdapted) hazard += 0.0002f
-        if (sample.weather == WorldWeather.SNOW && !coldAdapted) hazard += 0.00015f
+        if (!coldHabitat && !hotHabitat) return 0f
+
+        val cx = x.coerceIn(0, world.w - 1)
+        val cy = y.coerceIn(0, world.h - 1)
+        val season = seasonAt(world, cy)
+        val temperature = temperatureAt(tile, season, cy, world.h)
+        var hazard = 0f
+        if (season == WorldSeason.WINTER && !coldAdapted && coldHabitat) hazard += 0.00045f
+        if (temperature > 0.78f && !heatAdapted && hotHabitat) hazard += 0.00035f
+        if ((!heatAdapted || !coldAdapted) && (hotHabitat || coldHabitat)) {
+            val weather = weatherAt(world, cx, cy, season, temperature, moistureAt(tile))
+            if (weather == WorldWeather.DROUGHT && !heatAdapted) hazard += 0.0002f
+            if (weather == WorldWeather.SNOW && !coldAdapted) hazard += 0.00015f
+        }
         return hazard.coerceAtMost(0.001f)
     }
 
