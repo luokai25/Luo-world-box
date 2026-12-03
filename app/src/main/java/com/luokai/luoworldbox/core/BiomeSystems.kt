@@ -41,7 +41,12 @@ object BiomeSystems {
         BiomeDef(Tile.CANDY, "Sugarfall Expanse", "A strange sugary ecosystem whose edible growth attracts unusual creatures.", 0.98f, 0.9f, 0.08f, 0.001f, 2, true),
         BiomeDef(Tile.ROCKLANDS, "Elderstone Barrens", "Ancient stone shelves with mineral veins and giant-beast nesting grounds.", 0.4f, 0.66f, 0.4f, 0.006f),
         BiomeDef(Tile.PARADOX, "Paradox March", "A fractured region where time, memory and natural cycles behave strangely.", 0.62f, 0.78f, 0.78f, 0.002f, -1, true),
-        BiomeDef(Tile.SINGULARITY, "Singularity Mire", "A void-touched wetland that bends matter and draws life toward its center.", 0.5f, 0.58f, 1.0f, 0.006f, -1, true)
+        BiomeDef(Tile.SINGULARITY, "Singularity Mire", "A void-touched wetland that bends matter and draws life toward its center.", 0.5f, 0.58f, 1.0f, 0.006f, -1, true),
+        BiomeDef(Tile.TUMOR, "Tumor Bloom", "A hostile living growth that seeds malignant creatures into the surrounding world.", 0.08f, 0.55f, 0.45f, 0.03f, -1, true),
+        BiomeDef(Tile.BIOMASS, "Biomass Mire", "A pulsing organic mass that recycles corpses into new hostile life.", 0.16f, 0.68f, 0.38f, 0.012f, -1, true),
+        BiomeDef(Tile.PUMPKIN, "Harvest Haunt", "An uncanny harvest ground where animated gourds awaken after dusk.", 0.78f, 0.9f, 0.12f, 0.002f, 2, true),
+        BiomeDef(Tile.CYBER, "Cybernetic Wastes", "A machine-grown biome of metallic roots and self-repairing circuitry.", 0.12f, 0.82f, 0.88f, 0.006f, -1, true),
+        BiomeDef(Tile.SPIRIT_GROVE, "Spirit Grove", "A sacred woodland where gentle wisps and celestial beasts gather.", 1.25f, 0.98f, 0.88f, 0f, 0, true)
     )
 
     private val byTile = ALL.associateBy { it.tile }
@@ -62,6 +67,14 @@ object BiomeSystems {
         else -> 1f
     }
     fun treeKind(tile: Int): Int = get(tile)?.treeKind ?: -1
+    fun spawnerCreature(tile: Int): String? = when (tile) {
+        Tile.TUMOR -> "tumor"
+        Tile.BIOMASS -> "biomass"
+        Tile.PUMPKIN -> "pumpkin"
+        Tile.CYBER -> "cyborg"
+        Tile.SPIRIT_GROVE -> "wisp"
+        else -> null
+    }
     fun growStrength(tile: Int): Int = when (tile) {
         Tile.BIRCH, Tile.CELESTIAL, Tile.CLOVER, Tile.FLOWER, Tile.GARLIC,
         Tile.GRASS, Tile.MAPLE, Tile.PARADOX, Tile.ROCKLANDS, Tile.SINGULARITY -> 5
@@ -94,6 +107,7 @@ object BiomeSystems {
         Tile.CANDY -> listOf("rabbit", "chicken", "frog")
         Tile.PARADOX -> listOf("rabbit", "deer")
         Tile.SINGULARITY -> listOf("frog", "crab")
+        Tile.SPIRIT_GROVE -> listOf("fairy", "unicorn", "wisp")
         else -> listOf("sheep", "cow", "chicken", "rabbit", "deer", "goat")
     }
 
@@ -110,6 +124,11 @@ object BiomeSystems {
         Tile.INFERNAL -> listOf("dragon", "scorpion")
         Tile.CORRUPTED -> listOf("zombie", "snake")
         Tile.GARLIC -> listOf("wolf", "fox")
+        Tile.TUMOR -> listOf("tumor")
+        Tile.BIOMASS -> listOf("biomass")
+        Tile.PUMPKIN -> listOf("pumpkin")
+        Tile.CYBER -> listOf("cyborg")
+        Tile.SPIRIT_GROVE -> listOf("wisp")
         else -> listOf("wolf", "fox", "bear", "cat")
     }
 
