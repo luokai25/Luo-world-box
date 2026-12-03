@@ -61,7 +61,7 @@ object GeologySystems {
         }
 
         val pair = minOf(firstId, secondId) * 31 + maxOf(firstId, secondId)
-        val boundary = when (positiveHash(seed, pair) % 3) {
+        val boundary = when ((positiveHash(seed, pair) % 3).toInt()) {
             0 -> PlateBoundary.CONVERGENT
             1 -> PlateBoundary.DIVERGENT
             else -> PlateBoundary.TRANSFORM
