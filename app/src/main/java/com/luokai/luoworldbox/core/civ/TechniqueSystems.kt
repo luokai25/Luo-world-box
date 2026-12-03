@@ -88,7 +88,7 @@ object TechniqueSystems {
     fun spellPowerMultiplier(c: Creature) = 1f + minOf(0.36f,sum(c){it.spellPowerBonus} + synergySum(c){it.spellPowerBonus})
     fun manaCostMultiplier(c: Creature) = 1f - minOf(0.30f,sum(c){it.manaDiscount} + synergySum(c){it.manaDiscount})
     fun attackMultiplier(c: Creature) = 1f + minOf(0.36f,sum(c){it.attackBonus} + synergySum(c){it.attackBonus})
-    fun defenseMultiplier(c: Creature) = 1f + minOf(0.36f,sum(c){it.defenseBonus} + synergySum(c){it.defenseBonus})
+    fun defenseMultiplier(c: Creature) = 1f + minOf(0.32f,sum(c){it.defenseBonus} + synergySum(c){it.defenseBonus})
     fun teachingChance(masterDao: Float, insight: Float) =
         (0.035f + minOf(0.05f,masterDao.coerceAtLeast(0f)*0.00017f) + minOf(0.05f,insight.coerceAtLeast(0f)*0.01f)).coerceAtMost(0.14f)
     fun discoveryChance(dao: Float, talent: Float, insight: Float) =
