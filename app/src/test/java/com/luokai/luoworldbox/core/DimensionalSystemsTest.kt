@@ -31,6 +31,12 @@ class DimensionalSystemsTest {
         assertEquals(16, vertices.size)
         assertTrue(vertices.all { it.size == 4 && it.all { value -> value.isFinite() } })
         assertTrue(vertices.distinctBy { it.joinToString(",") }.size > 8)
+        val packed = FloatArray(64)
+        DimensionalSystems.projectVertices(0.7f, packed)
+        for (i in 0..15) {
+            val reference = DimensionalSystems.projectVertex(i, 0.7f)
+            for (axis in 0..3) assertEquals(reference[axis], packed[i * 4 + axis], 0.00001f)
+        }
     }
 
     @Test fun fourDimensionalCellsCanBePaintedReplacedAndErasedAtDifferentSlices() {

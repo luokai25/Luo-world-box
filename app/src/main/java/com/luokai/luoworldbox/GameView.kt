@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
@@ -145,6 +146,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val dimensionalVertexBuffer = FloatArray(64)
+    private val dimensionalPath = Path()
+    private val dimensionalWPath = Path()
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private var frame = 0
     private var popCache = 0
@@ -1721,6 +1724,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             val rgb = accent and 0x00FFFFFF
             DimensionalSystems.projectVertices(angle + deltaW * 0.035f + deltaZ * 0.025f, dimensionalVertexBuffer)
+            dimensionalPath.reset()
+            dimensionalWPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue
                 val j = i or (1 shl axis)
@@ -1731,14 +1736,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val ay = cy + dimensionalVertexBuffer[ai + 1] * radius - dimensionalVertexBuffer[ai + 2] * radius * 0.55f
                 val bx = cx + dimensionalVertexBuffer[bi] * radius + dimensionalVertexBuffer[bi + 3] * deltaW * 1.2f * dp
                 val by = cy + dimensionalVertexBuffer[bi + 1] * radius - dimensionalVertexBuffer[bi + 2] * radius * 0.55f
-                stroke.color = when {
-                    selectedDimensionalId == item.id -> (opacity shl 24) or 0x00FFD27A
-                    axis == 3 -> (opacity shl 24) or rgb
-                    else -> ((opacity * 0.64f).toInt() shl 24) or rgb
-                }
-                stroke.strokeWidth = (if (axis == 3) 2.2f else 1.15f) * dp
-                canvas.drawLine(ax, ay, bx, by, stroke)
+                val path = if (axis == 3) dimensionalWPath else dimensionalPath
+                path.moveTo(ax, ay)
+                path.lineTo(bx, by)
             }
+            stroke.color = if (selectedDimensionalId == item.id) (opacity shl 24) or 0x00FFD27A
+                else ((opacity * 0.64f).toInt() shl 24) or rgb
+            stroke.strokeWidth = 1.15f * dp
+            canvas.drawPath(dimensionalPath, stroke)
+            stroke.color = (opacity shl 24) or rgb
+            stroke.strokeWidth = 2.2f * dp
+            canvas.drawPath(dimensionalWPath, stroke)
             // Form-specific orbital signatures make gates, habitats and foundries readable at a glance.
             stroke.color = (min(210, opacity) shl 24) or rgb
             stroke.strokeWidth = 1.35f * dp
@@ -1795,19 +1803,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (cx < -60f * dp || cx > width + 60f * dp || cy < -60f * dp || cy > height + 60f * dp) continue
             renderedCells++
             DimensionalSystems.projectVertices(angle + dw * 0.035f + dz * 0.025f, dimensionalVertexBuffer)
+            dimensionalPath.reset()
             for (i in 0 until 16) for (axis in 0..3) {
                 if (i and (1 shl axis) != 0) continue
                 val j = i or (1 shl axis)
                 val ai = i * 4
                 val bi = j * 4
                 val radius = 7f * dp
-                stroke.color = (alpha shl 24) or (color and 0x00FFFFFF)
-                stroke.strokeWidth = (if (axis == 3) 1.7f else 0.9f) * dp
-                canvas.drawLine(cx + dimensionalVertexBuffer[ai] * radius,
-                    cy + dimensionalVertexBuffer[ai + 1] * radius - dimensionalVertexBuffer[ai + 2] * radius * 0.5f,
-                    cx + dimensionalVertexBuffer[bi] * radius,
-                    cy + dimensionalVertexBuffer[bi + 1] * radius - dimensionalVertexBuffer[bi + 2] * radius * 0.5f, stroke)
+                dimensionalPath.moveTo(cx + dimensionalVertexBuffer[ai] * radius,
+                    cy + dimensionalVertexBuffer[ai + 1] * radius - dimensionalVertexBuffer[ai + 2] * radius * 0.5f)
+                dimensionalPath.lineTo(cx + dimensionalVertexBuffer[bi] * radius,
+                    cy + dimensionalVertexBuffer[bi + 1] * radius - dimensionalVertexBuffer[bi + 2] * radius * 0.5f)
             }
+            stroke.color = (alpha shl 24) or (color and 0x00FFFFFF)
+            stroke.strokeWidth = 1f * dp
+            canvas.drawPath(dimensionalPath, stroke)
             addPaint.color = (min(75, alpha / 3) shl 24) or (color and 0x00FFFFFF)
             canvas.drawCircle(cx, cy, 10f * dp, addPaint)
         }
