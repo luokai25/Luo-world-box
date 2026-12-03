@@ -57,6 +57,7 @@ class TowerRun(
     val creatureId: Int,
     val seed: Long,
     var floor: Int = 1,
+    var phase: Int = 0,
     var attempt: Int = 1,
     var elapsed: Float = 0f
 ) : Serializable {
@@ -92,6 +93,7 @@ object TowerSystems {
     const val MAX_TOWERS = 12
     const val MAX_ACTIVE_PER_TOWER = 8
     const val MAX_ATTEMPTS = 3
+    const val PHASES_PER_FLOOR = 3
     const val FLOOR_DURATION_SECONDS = 3.2f
     const val RISE_DURATION_SECONDS = 14f
     const val GATE_RADIUS = 5.5f
@@ -125,6 +127,9 @@ object TowerSystems {
         "Overcome the arc's final law and claim a step toward the summit."
     )
     private val kinds = TowerTrialKind.values().toList()
+    private val phaseNames = listOf("Trial of Arrival", "Core Trial", "Guardian Trial")
+
+    fun phaseName(index: Int): String = phaseNames.getOrElse(index) { "Unknown Trial Phase" }
     private val floors = List(99) { index ->
         val number = index + 1
         val arc = index / 9
@@ -154,8 +159,12 @@ object TowerSystems {
     fun activeRunCount(world: World, towerId: Int): Int =
         state(world).runs.count { it.towerId == towerId }
 
+    fun activeCreatureIds(world: World): Set<Int> = synchronized(states) {
+        states[world]?.activeCreatureIds ?: emptySet()
+    }
+
     fun isChallenging(world: World, creatureId: Int): Boolean =
-        state(world).activeCreatureIds.contains(creatureId)
+        activeCreatureIds(world).contains(creatureId)
 
     fun plant(world: World, x: Float, y: Float): Boolean {
         if (x < 8f || y < 8f || x >= world.w - 8f || y >= world.h - 8f) return false
@@ -224,11 +233,20 @@ object TowerSystems {
     }
 
     /** Pure, reproducible trial roll; unrelated world RNG calls cannot change this result. */
-    fun resolveTrial(creature: Creature, floor: TowerFloor, seed: Long, attempt: Int): TowerTrialOutcome {
+    fun resolveTrial(creature: Creature, floor: TowerFloor, seed: Long, attempt: Int, phase: Int = 0): TowerTrialOutcome {
+        val phaseIndex = phase.coerceIn(0, PHASES_PER_FLOOR - 1)
         val mixedSeed = seed xor (creature.id.toLong() * -7046029254386353131L) xor
-            (floor.number.toLong() * -4658895280553007687L) xor attempt.toLong()
+            (floor.number.toLong() * -4658895280553007687L) xor
+            (phaseIndex.toLong() * -7723592293110705685L) xor attempt.toLong()
         val rng = Random(mixedSeed)
-        val margin = challengePower(creature, floor) * (0.92f + rng.nextFloat() * 0.16f) / floor.threat
+        val phasePower = when (phaseIndex) {
+            0 -> creature.maxHp * 0.08f + creature.sp.speed * 2f
+            1 -> 0f
+            else -> creature.sp.dmg * 1.2f + creature.realm * 3f + creature.talent * 2f
+        }
+        val phasePressure = when (phaseIndex) { 0 -> 0.88f; 1 -> 1f; else -> 1.18f }
+        val margin = (challengePower(creature, floor) + phasePower) *
+            (0.92f + rng.nextFloat() * 0.16f) / (floor.threat * phasePressure)
         val success = margin >= 1f
         val damage = (0.14f + (1f - min(1f, margin)) * 0.44f).coerceIn(0.14f, 0.62f)
         val reward = (0.10f + floor.number * 0.0015f +
@@ -256,7 +274,8 @@ object TowerSystems {
             tower.riseProgress = (tower.riseProgress + dt / RISE_DURATION_SECONDS).coerceAtMost(1f)
         }
 
-        val byId = world.creatures.associateBy { it.id }
+        if (s.towers.isEmpty()) return
+        val byId: Map<Int, Creature> = if (s.runs.isEmpty()) emptyMap() else world.creatures.associateBy { it.id }
         var index = 0
         while (index < s.runs.size) {
             val run = s.runs[index]
@@ -276,17 +295,21 @@ object TowerSystems {
                 }
                 val outcome = resolveTrial(creature, challenge, run.seed, run.attempt)
                 if (outcome.success) {
-                    grantVictory(creature, challenge)
-                    tower.floorsCleared++
-                    if (run.floor % 9 == 0) world.log(creature.name.ifBlank { creature.sp.name } + " conquered " + challenge.arcName)
-                    if (run.floor >= 99) {
-                        tower.ascensions++
-                        world.log(creature.name.ifBlank { creature.sp.name } + " ascended the 99 floors of the tower")
-                        finishRun(world, s, tower, run, creature, ascended = true, died = false)
-                        continue
-                    }
-                    run.floor++
+                    run.phase++
                     run.attempt = 1
+                    if (run.phase >= PHASES_PER_FLOOR) {
+                        run.phase = 0
+                        grantVictory(creature, challenge)
+                        tower.floorsCleared++
+                        if (run.floor % 9 == 0) world.log(creature.name.ifBlank { creature.sp.name } + " conquered " + challenge.arcName)
+                        if (run.floor >= 99) {
+                            tower.ascensions++
+                            world.log(creature.name.ifBlank { creature.sp.name } + " ascended the 99 floors of the tower")
+                            finishRun(world, s, tower, run, creature, ascended = true, died = false)
+                            continue
+                        }
+                        run.floor++
+                    }
                 } else {
                     world.damage(creature, creature.maxHp * outcome.damageFraction * run.attempt, null)
                     if (!creature.alive || run.attempt >= MAX_ATTEMPTS) {
@@ -392,7 +415,7 @@ object TowerSystems {
             for (run in active) {
                 val creature = world.creatures.firstOrNull { it.id == run.creatureId }
                 val floor = floor(run.floor)
-                appendLine((creature?.name?.ifBlank { creature.sp.name } ?: "Unknown") + " — floor " + run.floor + ": " + (floor?.title ?: "Unknown trial") + " (attempt " + run.attempt + ")")
+                appendLine((creature?.name?.ifBlank { creature.sp.name } ?: "Unknown") + " — floor " + run.floor + ", " + phaseName(run.phase) + " (attempt " + run.attempt + "): " + (floor?.title ?: "Unknown trial"))
             }
             appendLine("Deaths: " + tower.deaths + " • Ascensions: " + tower.ascensions)
             appendLine()

@@ -410,11 +410,12 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
     private fun stepCreatures(dt: Float) {
         val ageFx = age
+        val towerChallengers = TowerSystems.activeCreatureIds(this)
         val n = creatures.size
         for (idx in 0 until n) {
             val c = creatures[idx]
             if (!c.alive) continue
-            if (TowerSystems.isChallenging(this, c.id)) continue
+            if (c.id in towerChallengers) continue
             val sp = c.sp
             val ix = c.x.toInt().coerceIn(0, w - 1)
             val iy = c.y.toInt().coerceIn(0, h - 1)
