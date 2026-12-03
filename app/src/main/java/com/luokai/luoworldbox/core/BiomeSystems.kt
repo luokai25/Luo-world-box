@@ -62,6 +62,11 @@ object BiomeSystems {
         Tile.PERMAFROST -> if (speciesKey == "penguin") 0.2f else if (speciesKey == "bear" || speciesKey == "wolf") 0.7f else 1f
         Tile.INFERNAL -> if (speciesKey == "dragon") 0.1f else if (speciesKey == "scorpion") 0.6f else 1f
         Tile.CORRUPTED -> if (speciesKey == "zombie") 0.1f else 1f
+        Tile.TUMOR -> if (speciesKey == "tumor") 0.15f else 1f
+        Tile.BIOMASS -> if (speciesKey == "biomass") 0.2f else 1f
+        Tile.PUMPKIN -> if (speciesKey == "pumpkin") 0.25f else 1f
+        Tile.CYBER -> if (speciesKey == "cyborg") 0.2f else 1f
+        Tile.SPIRIT_GROVE -> if (speciesKey == "wisp") 0.2f else 1f
         Tile.SINGULARITY -> if (speciesKey == "dragon") 0.35f else 1f
         Tile.WASTELAND, Tile.ARCANE_DESERT -> if (speciesKey == "scorpion") 0.35f else if (speciesKey == "snake") 0.7f else 1f
         else -> 1f
