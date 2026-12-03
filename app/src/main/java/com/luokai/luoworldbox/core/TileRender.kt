@@ -43,7 +43,21 @@ object TileRender {
             Tile.GRASS -> if (hsh < 22) f *= 1.12f else if (hsh > 235) f *= 0.88f
             Tile.FOREST -> f *= if (hsh and 1 == 0) 0.92f else 1.06f
             Tile.FIELD -> c = if (y and 1 == 0) 0xFFC9B24A.toInt() else 0xFFA8923A.toInt()
-            Tile.LAVA -> f = 0.85f + ((hsh + frame * 5) and 63) / 63f * 0.5f
+            Tile.LAVA, Tile.INFERNAL -> f = 0.82f + ((hsh + frame * 5) and 63) / 63f * 0.5f
+            Tile.SAVANNA -> if (hsh % 5 == 0) c = mix(c, 0xFFE8D17A.toInt(), 0.24f)
+            Tile.JUNGLE -> if (hsh % 4 == 0) c = mix(c, 0xFF0B482C.toInt(), 0.3f)
+            Tile.SWAMP -> if (hsh % 6 == 0) c = mix(c, 0xFF243E35.toInt(), 0.28f)
+            Tile.PERMAFROST -> if (hsh % 7 == 0) c = mix(c, 0xFFFFFFFF.toInt(), 0.34f)
+            Tile.MAPLE -> if (hsh % 4 == 0) c = mix(c, 0xFFE78B3D.toInt(), 0.25f)
+            Tile.MUSHROOM -> if (hsh % 5 == 0) c = mix(c, 0xFFB58ACD.toInt(), 0.28f)
+            Tile.ENCHANTED, Tile.CELESTIAL -> {
+                val pulse = if (t == Tile.CELESTIAL) 0.06f else 0.035f
+                f += pulse * (0.5f + 0.5f * kotlin.math.sin((frame + hsh) * 0.08f))
+                if (hsh % 9 == 0) c = mix(c, 0xFFFFFFFF.toInt(), 0.18f)
+            }
+            Tile.ARCANE_DESERT -> if (hsh % 8 == 0) c = mix(c, 0xFFFFE3A0.toInt(), 0.26f)
+            Tile.WASTELAND, Tile.CORRUPTED -> if (hsh % 5 == 0) c = mix(c, 0xFF251D2A.toInt(), 0.25f)
+            Tile.CRYSTAL -> if (hsh % 3 == 0) c = mix(c, 0xFFE8D9FF.toInt(), 0.24f)
             Tile.DEEP -> {
                 val calm = rankAt(w, x - 1, y) == 0 && rankAt(w, x + 1, y) == 0 && rankAt(w, x, y - 1) == 0 && rankAt(w, x, y + 1) == 0
                 if (calm) f *= 0.9f
