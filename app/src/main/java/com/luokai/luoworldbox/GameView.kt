@@ -2132,38 +2132,45 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             fill.color = (cloudAlpha shl 24) or bodyRgb
             if (storm || rain) {
                 // Deep cumulonimbus profile: a heavy flat base with stacked turbulent towers.
-                canvas.drawOval(RectF(cx - radius * 1.95f, cy - radius * 0.05f,
-                    cx + radius * 1.95f, cy + radius * 0.62f), fill)
+                rect.set(cx - radius * 1.95f, cy - radius * 0.05f,
+                    cx + radius * 1.95f, cy + radius * 0.62f)
+                canvas.drawOval(rect, fill)
                 canvas.drawCircle(cx - radius * 1.05f, cy - radius * 0.12f, radius * 0.72f, fill)
                 canvas.drawCircle(cx - radius * 0.38f, cy - radius * 0.48f, radius * 0.88f, fill)
                 canvas.drawCircle(cx + radius * 0.48f, cy - radius * 0.42f, radius * 0.96f, fill)
                 canvas.drawCircle(cx + radius * 1.18f, cy - radius * 0.08f, radius * 0.68f, fill)
                 fill.color = (max(8, cloudAlpha - 10) shl 24) or 0x002F4056
-                canvas.drawOval(RectF(cx - radius * 1.55f, cy + radius * 0.18f,
-                    cx + radius * 1.55f, cy + radius * 0.56f), fill)
+                rect.set(cx - radius * 1.55f, cy + radius * 0.18f,
+                    cx + radius * 1.55f, cy + radius * 0.56f)
+                canvas.drawOval(rect, fill)
             } else if (mist) {
                 // Mist banks are low, broad and soft rather than discrete storm towers.
-                canvas.drawOval(RectF(cx - radius * 2.2f, cy - radius * 0.12f,
-                    cx + radius * 2.2f, cy + radius * 0.58f), fill)
+                rect.set(cx - radius * 2.2f, cy - radius * 0.12f,
+                    cx + radius * 2.2f, cy + radius * 0.58f)
+                canvas.drawOval(rect, fill)
                 canvas.drawCircle(cx - radius * 0.8f, cy, radius * 0.62f, fill)
                 canvas.drawCircle(cx + radius * 0.55f, cy - radius * 0.08f, radius * 0.72f, fill)
             } else if (cloudStyle == 0) {
                 // High cirrus streaks break up the fair-weather sky.
-                canvas.drawOval(RectF(cx - radius * 2.5f, cy - radius * 0.06f,
-                    cx + radius * 2.5f, cy + radius * 0.18f), fill)
-                canvas.drawOval(RectF(cx - radius * 1.4f, cy - radius * 0.3f,
-                    cx + radius * 1.6f, cy + radius * 0.02f), fill)
+                rect.set(cx - radius * 2.5f, cy - radius * 0.06f,
+                    cx + radius * 2.5f, cy + radius * 0.18f)
+                canvas.drawOval(rect, fill)
+                rect.set(cx - radius * 1.4f, cy - radius * 0.3f,
+                    cx + radius * 1.6f, cy + radius * 0.02f)
+                canvas.drawOval(rect, fill)
                 canvas.drawCircle(cx - radius * 0.85f, cy - radius * 0.1f, radius * 0.25f, fill)
             } else {
                 // Layered fair-weather cumulus with a sunlit crown and a shaded underside.
-                canvas.drawOval(RectF(cx - radius * 1.8f, cy - radius * 0.04f,
-                    cx + radius * 1.8f, cy + radius * 0.48f), fill)
+                rect.set(cx - radius * 1.8f, cy - radius * 0.04f,
+                    cx + radius * 1.8f, cy + radius * 0.48f)
+                canvas.drawOval(rect, fill)
                 canvas.drawCircle(cx - radius * 0.68f, cy, radius * 0.62f, fill)
                 canvas.drawCircle(cx, cy - radius * 0.28f, radius * 0.82f, fill)
                 canvas.drawCircle(cx + radius * 0.72f, cy + radius * 0.02f, radius * 0.58f, fill)
                 fill.color = (max(5, cloudAlpha / 2) shl 24) or 0x00FFFFFF
-                canvas.drawOval(RectF(cx - radius * 0.9f, cy - radius * 0.43f,
-                    cx + radius * 0.45f, cy - radius * 0.2f), fill)
+                rect.set(cx - radius * 0.9f, cy - radius * 0.43f,
+                    cx + radius * 0.45f, cy - radius * 0.2f)
+                canvas.drawOval(rect, fill)
             }
         }
         if (storm) {
