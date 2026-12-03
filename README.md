@@ -41,7 +41,10 @@ kingdoms that trade, fight and burn. Free for everyone:
 - **24 living biome profiles:** from birch, clover, flower, jungle and savanna to mushroom, crystal,
   infernal, corrupted, celestial, paradox and singularity regions. Biomes are generated from seeded
   temperature, moisture and rarity fields; each has its own pixel-art palette, vegetation, fertility,
-  movement, qi affinity, resource odds and environmental hazards. All 24 can also be painted directly.
+  movement, qi affinity, resource odds and environmental hazards. Native fauna tables add ten new
+  animated species (monkeys, vipers, marsh frogs, buffalo, hyenas, penguins, unicorns, fairies,
+  scorpions and crocodiles), with habitat-specific predator/prey placement and hazard resistance.
+  All 24 can also be painted directly.
 - **Godly worldcraft:** nine high-impact divine powers across creation, restoration, judgment and cosmic
   control: Genesis, Worldheart, Verdant Bloom, Celestial Blessing, Abyssal Rift, Divine Tide,
   Mountain Ascension, Time Weave and Elemental Dominion.
