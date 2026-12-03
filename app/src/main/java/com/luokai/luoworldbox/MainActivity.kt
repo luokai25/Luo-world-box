@@ -101,6 +101,7 @@ class MainActivity : Activity(), GameView.Host {
         super.onResume()
         enterImmersive()
         view.appPaused = openDialogs > 0
+        if (::appUpdateManager.isInitialized) appUpdateManager.onResume()
     }
 
     override fun onPause() {
