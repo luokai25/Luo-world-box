@@ -36,6 +36,7 @@ import com.luokai.luoworldbox.core.TileRender
 import com.luokai.luoworldbox.core.STEP
 import com.luokai.luoworldbox.core.Tile
 import com.luokai.luoworldbox.core.World
+import com.luokai.luoworldbox.core.Village
 import com.luokai.luoworldbox.core.WorldConfig
 import com.luokai.luoworldbox.core.WorldGen
 import com.luokai.luoworldbox.core.TowerSystems
