@@ -880,7 +880,107 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawText(e, cx, cy - (fm.ascent + fm.descent) / 2f, text)
     }
 
+
+    /** Small original vector emblems for the divine powers; crisp at phone HUD scale. */
+    private fun divineIcon(canvas: Canvas, id: String, cx: Float, cy: Float) {
+        val u = dp
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, width: Float = 2.2f) {
+            stroke.color = color
+            stroke.strokeWidth = width * u
+            canvas.drawLine(cx + x1 * u, cy + y1 * u, cx + x2 * u, cy + y2 * u, stroke)
+        }
+        fun orb(x: Float, y: Float, radius: Float, color: Int) {
+            fill.color = color
+            canvas.drawCircle(cx + x * u, cy + y * u, radius * u, fill)
+        }
+        when (id) {
+            "genesis" -> {
+                addPaint.color = 0x5578E6A0
+                canvas.drawCircle(cx, cy, 15f * u, addPaint)
+                line(0f, 11f, 0f, -4f, 0xFF9BE5A5)
+                line(0f, 2f, -8f, -5f, 0xFF9BE5A5)
+                line(0f, -1f, 8f, -9f, 0xFFB6F0A8)
+                orb(-8f, -5f, 3.5f, 0xFF70C97A); orb(8f, -9f, 4f, 0xFFB4E77A)
+                orb(0f, -5f, 2.5f, 0xFFFFE8A0)
+            }
+            "worldheart" -> {
+                addPaint.color = 0x5558E8B0
+                canvas.drawCircle(cx, cy, 15f * u, addPaint)
+                stroke.color = 0xFF78E8C8; stroke.strokeWidth = 2f * u
+                canvas.drawCircle(cx, cy, 11f * u, stroke)
+                orb(0f, 0f, 6f, 0xFF53CFAE)
+                line(-8f, -3f, -3f, 0f, 0xFFD4FFE9); line(3f, 0f, 8f, 4f, 0xFFD4FFE9)
+                line(0f, -10f, 0f, -5f, 0xFFD4FFE9); line(0f, 5f, 0f, 10f, 0xFFD4FFE9)
+            }
+            "verdant_bloom" -> {
+                line(0f, 12f, 0f, -5f, 0xFF9B6B3B, 3f)
+                line(0f, 2f, -8f, -7f, 0xFF80D66F, 3f)
+                line(0f, -1f, 8f, -10f, 0xFF80D66F, 3f)
+                orb(-9f, -8f, 5f, 0xFF4EAA5B); orb(9f, -11f, 5f, 0xFF78D56C)
+                orb(0f, -7f, 4f, 0xFFB6EA78)
+            }
+            "celestial_blessing" -> {
+                addPaint.color = 0x55FFE7A0
+                canvas.drawCircle(cx, cy, 15f * u, addPaint)
+                stroke.color = 0xFFFFE7A0; stroke.strokeWidth = 2f * u
+                canvas.drawCircle(cx, cy, 8f * u, stroke)
+                line(0f, -15f, 0f, -8f, 0xFFFFF2C8, 2.5f)
+                line(0f, 8f, 0f, 15f, 0xFFFFF2C8, 2.5f)
+                line(-15f, 0f, -8f, 0f, 0xFFFFF2C8, 2.5f)
+                line(8f, 0f, 15f, 0f, 0xFFFFF2C8, 2.5f)
+                orb(0f, 0f, 4f, 0xFFFFD36A)
+            }
+            "abyssal_rift" -> {
+                addPaint.color = 0x663A1C58
+                canvas.drawCircle(cx, cy, 15f * u, addPaint)
+                fill.color = 0xFF171022
+                canvas.drawCircle(cx, cy, 9f * u, fill)
+                stroke.color = 0xFFB17AE8; stroke.strokeWidth = 2f * u
+                canvas.drawArc(RectF(cx - 13f * u, cy - 9f * u, cx + 13f * u, cy + 9f * u), 200f, 270f, false, stroke)
+                orb(-10f, -4f, 1.6f, 0xFFE0B8FF); orb(9f, 5f, 1.3f, 0xFFE0B8FF)
+            }
+            "tide_surge" -> {
+                addPaint.color = 0x554A9DE8
+                canvas.drawCircle(cx, cy, 15f * u, addPaint)
+                for (row in 0..2) {
+                    val yy = (row * 6 - 6) * u
+                    stroke.color = intArrayOf(0xFFB8E8FF.toInt(), 0xFF6EB9F0.toInt(), 0xFF3E83D0.toInt())[row]
+                    stroke.strokeWidth = 2.4f * u
+                    val rr = RectF(cx - 13f * u, cy + yy - 4f * u, cx - 1f * u, cy + yy + 4f * u)
+                    canvas.drawArc(rr, 190f, 160f, false, stroke)
+                    val rr2 = RectF(cx + 1f * u, cy + yy - 4f * u, cx + 13f * u, cy + yy + 4f * u)
+                    canvas.drawArc(rr2, 190f, 160f, false, stroke)
+                }
+            }
+            "mountain_ascension" -> {
+                line(-14f, 11f, -4f, -7f, 0xFF9A9DAA, 2.5f)
+                line(-4f, -7f, 3f, 11f, 0xFFD9E0EA, 2.5f)
+                line(0f, 11f, 8f, -12f, 0xFFB7BEC9, 2.5f)
+                line(8f, -12f, 15f, 11f, 0xFFE5EDF8, 2.5f)
+                line(5f, -4f, 8f, -9f, 0xFFFFFFFF, 2f)
+                line(8f, -9f, 11f, -4f, 0xFFFFFFFF, 2f)
+            }
+            "time_weave" -> {
+                stroke.color = 0xFFB7A7F5; stroke.strokeWidth = 2f * u
+                canvas.drawCircle(cx, cy, 12f * u, stroke)
+                line(0f, 0f, 0f, -8f, 0xFFF1E8FF, 2.5f)
+                line(0f, 0f, 7f, 4f, 0xFFF1E8FF, 2.5f)
+                line(-8f, -13f, -12f, -9f, 0xFF9D8BFF); line(8f, 13f, 12f, 9f, 0xFF9D8BFF)
+                orb(0f, 0f, 2f, 0xFFFFD27A)
+            }
+            "elemental_dominion" -> {
+                orb(-7f, -7f, 5f, 0xFFE66A4D)
+                orb(7f, -7f, 5f, 0xFF5C9DDF)
+                orb(-7f, 7f, 5f, 0xFF68C47A)
+                orb(7f, 7f, 5f, 0xFFB77AE0)
+                orb(0f, 0f, 3f, 0xFFFFE6A0)
+            }
+        }
+    }
+
     private fun drawPowerIcon(canvas: Canvas, p: Power, cx: Float, cy: Float) {
+        if (p.tab == Tab.DIVINE) { divineIcon(canvas, p.id, cx, cy); return }
+
         if (p.id.startsWith("spawn:")) {
             val sp = com.luokai.luoworldbox.core.Sp.byKey(p.id.substring(6))
             if (sp != null) {
