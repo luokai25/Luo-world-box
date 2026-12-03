@@ -143,6 +143,18 @@ class DivineSystemsTest {
     }
 
     @Test
+    fun mortalApotheosisCannotSkipTheDemigodStage() {
+        val world = World(64, 64, 209L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        val mortal = world.spawn(Sp.HUMAN, 32f, 32f)!!
+        mortal.realm = 8
+        mortal.talent = 1f
+        mortal.towerWins = 10
+        assertEquals(0, GodSystems.ascendNearby(world, 32f, 32f, 3, DivineTier.GOD))
+        assertTrue(GodSystems.beings(world).isEmpty())
+    }
+
+    @Test
     fun starfallAndStormCrownCreateDistinctWorldEvents() {
         val world = World(64, 64, 101L)
         world.tiles.fill(Tile.GRASS.toByte())

@@ -99,6 +99,7 @@ object GodSystems {
         val limit = if (tier == DivineTier.NEAR_DEMIGOD) 5 else if (tier == DivineTier.GOD) 1 else 2
         for (c in candidates) {
             val old = beings(world).firstOrNull { it.alive && it.linkedCreatureId == c.id }
+            if (tier == DivineTier.GOD && old == null) continue
             if (old != null) {
                 if (tier == DivineTier.GOD && old.tier == DivineTier.DEMIGOD &&
                     c.realm >= 6 && c.talent >= 0.75f && c.towerWins >= 5) {
