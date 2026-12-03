@@ -53,6 +53,42 @@ object BiomeSystems {
     fun environmentalHazard(tile: Int): Float = get(tile)?.hazard ?: 0f
     fun treeKind(tile: Int): Int = get(tile)?.treeKind ?: -1
 
+    /** Biome-native fauna tables. Keys are stable species IDs, selected by the world's seeded RNG. */
+    fun herbivores(tile: Int): List<String> = when (tile) {
+        Tile.JUNGLE -> listOf("monkey", "frog", "deer")
+        Tile.SAVANNA -> listOf("buffalo", "deer", "goat")
+        Tile.SWAMP -> listOf("frog", "crab", "crocodile")
+        Tile.PERMAFROST -> listOf("penguin", "deer", "goat")
+        Tile.MAPLE, Tile.BIRCH -> listOf("deer", "rabbit", "sheep")
+        Tile.MUSHROOM -> listOf("frog", "sheep", "rabbit")
+        Tile.ENCHANTED, Tile.CELESTIAL -> listOf("fairy", "unicorn", "rabbit")
+        Tile.CRYSTAL, Tile.ROCKLANDS -> listOf("goat", "buffalo")
+        Tile.ARCANE_DESERT -> listOf("crab", "rabbit")
+        Tile.WASTELAND, Tile.CORRUPTED -> listOf("rabbit", "crab")
+        Tile.FLOWER, Tile.CLOVER -> listOf("rabbit", "deer", "fairy")
+        Tile.GARLIC, Tile.LEMON -> listOf("rabbit", "chicken", "goat")
+        Tile.CANDY -> listOf("rabbit", "chicken", "frog")
+        Tile.PARADOX -> listOf("rabbit", "snake")
+        Tile.SINGULARITY -> listOf("frog", "crab")
+        else -> listOf("sheep", "cow", "chicken", "rabbit", "deer", "goat")
+    }
+
+    fun predators(tile: Int): List<String> = when (tile) {
+        Tile.JUNGLE -> listOf("snake", "hyena", "bear")
+        Tile.SAVANNA -> listOf("hyena", "wolf", "bear")
+        Tile.SWAMP, Tile.SINGULARITY -> listOf("crocodile", "snake", "scorpion")
+        Tile.PERMAFROST -> listOf("bear", "wolf")
+        Tile.MAPLE, Tile.BIRCH, Tile.FLOWER, Tile.CLOVER, Tile.LEMON -> listOf("fox", "wolf")
+        Tile.MUSHROOM, Tile.CANDY, Tile.PARADOX -> listOf("snake", "fox")
+        Tile.ENCHANTED, Tile.CELESTIAL -> listOf("wolf", "bear")
+        Tile.CRYSTAL, Tile.ROCKLANDS -> listOf("bear", "scorpion")
+        Tile.ARCANE_DESERT, Tile.WASTELAND -> listOf("scorpion", "snake")
+        Tile.INFERNAL -> listOf("dragon", "scorpion")
+        Tile.CORRUPTED -> listOf("zombie", "snake")
+        Tile.GARLIC -> listOf("wolf", "fox")
+        else -> listOf("wolf", "fox", "bear", "cat")
+    }
+
     /** Deterministic climate classification; callers supply seeded noise, never global RNG. */
     fun classify(temp: Float, moisture: Float, rarity: Float, flora: Float): Int {
         if (rarity < 0.012f && temp in 0.32f..0.78f) return Tile.CELESTIAL
