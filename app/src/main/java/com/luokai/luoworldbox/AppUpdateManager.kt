@@ -31,6 +31,12 @@ class AppUpdateManager(private val activity: Activity) {
     private val downloadManager = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var receiverRegistered = false
+    private val startupCheck = Runnable {
+        if (!activity.isFinishing && !activity.isDestroyed) {
+            checkForUpdates()
+            registerNetworkMonitoring()
+        }
+    }
 
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -42,7 +48,11 @@ class AppUpdateManager(private val activity: Activity) {
     }
 
     fun start() {
-        checkForUpdates()
+        // Let the world finish opening before any optional update dialog can appear.
+        activity.window.decorView.postDelayed(startupCheck, 12_000L)
+    }
+
+    private fun registerNetworkMonitoring() {
         val cm = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
@@ -58,6 +68,7 @@ class AppUpdateManager(private val activity: Activity) {
     }
 
     fun stop() {
+        activity.window.decorView.removeCallbacks(startupCheck)
         networkCallback?.let { callback ->
             try {
                 (activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
