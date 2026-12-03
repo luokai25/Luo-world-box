@@ -327,6 +327,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         Tile.SNOW -> 0.75f
         Tile.MOUNTAIN -> 0.5f
         else -> 1f
+    } * BiomeSystems.movementMultiplier(t)
     }
 
     fun damage(c: Creature, amt: Float, by: Creature?) {
@@ -397,6 +398,12 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 if (t == Tile.LAVA) {
                     val hazard = SubspeciesSystems.hazardMultiplier(this, c.id, t)
                     damage(c, 200f * dt * hazard, null)
+                    if (!c.alive) continue
+                }
+                val biomeHazard = BiomeSystems.environmentalHazard(t)
+                if (biomeHazard > 0f) {
+                    val adaptation = SubspeciesSystems.hazardMultiplier(this, c.id, t)
+                    damage(c, sp.hp * biomeHazard * dt * adaptation, null)
                     if (!c.alive) continue
                 }
             }
@@ -504,7 +511,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val ix = c.x.toInt(); val iy = c.y.toInt()
         if (c.hunger < 0.7f) {
             val t = tileAt(ix.coerceIn(0, w - 1), iy.coerceIn(0, h - 1))
-            if (t == Tile.GRASS) {
+            if (BiomeSystems.isFertile(t)) {
                 c.hunger = min(1f, c.hunger + 0.35f)
                 if (rnd.nextFloat() < 0.25f) setTile(iy.coerceIn(0, h - 1) * w + ix.coerceIn(0, w - 1), Tile.SOIL)
                 return
@@ -513,7 +520,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             repeat(6) {
                 val nx = ix + rnd.nextInt(13) - 6
                 val ny = iy + rnd.nextInt(13) - 6
-                if (inBounds(nx, ny) && tileAt(nx, ny) == Tile.GRASS) { setTarget(c, nx + 0.5f, ny + 0.5f); return }
+                if (inBounds(nx, ny) && BiomeSystems.isFertile(tileAt(nx, ny))) { setTarget(c, nx + 0.5f, ny + 0.5f); return }
             }
         }
         wander(c, 6f)
@@ -560,7 +567,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 val prey = nearest(c.x, c.y, 12f, c) { it.sp.kind == Kind.HERBIVORE && it.sp !== Sp.DOG }
                 if (prey != null) { c.chase = prey; c.job = Job.HUNT; return }
                 val t = tileAt(c.x.toInt().coerceIn(0, w - 1), c.y.toInt().coerceIn(0, h - 1))
-                if (t == Tile.FOREST || t == Tile.GRASS) c.hunger = min(1f, c.hunger + 0.12f)
+                if (BiomeSystems.isFertile(t)) c.hunger = min(1f, c.hunger + 0.12f)
             }
             val job = pickJob(c, v)
             if (startJob(c, v, job) || startJob(c, v, Job.WOOD) || startJob(c, v, Job.FARM)) return
@@ -572,7 +579,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val prey = nearest(c.x, c.y, 10f, c) { it.sp.kind == Kind.HERBIVORE && it.sp !== Sp.DOG }
             if (prey != null && c.isAdult) { c.chase = prey; return }
             val t = tileAt(c.x.toInt().coerceIn(0, w - 1), c.y.toInt().coerceIn(0, h - 1))
-            if (t == Tile.FOREST || t == Tile.GRASS) c.hunger = min(1f, c.hunger + 0.12f)
+            if (BiomeSystems.isFertile(t)) c.hunger = min(1f, c.hunger + 0.12f)
         }
         if (c.isAdult) {
             var near: Village? = null
@@ -1425,6 +1432,18 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             "mountain" -> terrain(x, y, r, Tile.MOUNTAIN, false)
             "snow" -> terrain(x, y, r, Tile.SNOW, true)
             "lava" -> terrain(x, y, r, Tile.LAVA, false)
+            "savanna" -> terrain(x, y, r, Tile.SAVANNA, true)
+            "jungle" -> terrain(x, y, r, Tile.JUNGLE, true)
+            "swamp" -> terrain(x, y, r, Tile.SWAMP, true)
+            "permafrost" -> terrain(x, y, r, Tile.PERMAFROST, true)
+            "maple" -> terrain(x, y, r, Tile.MAPLE, true)
+            "mushroom" -> terrain(x, y, r, Tile.MUSHROOM, true)
+            "enchanted" -> terrain(x, y, r, Tile.ENCHANTED, true)
+            "arcane_desert" -> terrain(x, y, r, Tile.ARCANE_DESERT, true)
+            "wasteland" -> terrain(x, y, r, Tile.WASTELAND, true)
+            "infernal" -> terrain(x, y, r, Tile.INFERNAL, true)
+            "corrupted" -> terrain(x, y, r, Tile.CORRUPTED, true)
+            "celestial" -> terrain(x, y, r, Tile.CELESTIAL, true)
             "pickaxe" -> paint(x, y, r) { i, t ->
                 val nt = when (t) {
                     Tile.MOUNTAIN, Tile.SNOW -> Tile.HILLS
@@ -1513,6 +1532,82 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             "blackhole" -> zones.add(Zone(Zone.BLACKHOLE, x, y, 2f, 8f))
             // ---- other
             "gift_tech", "era_leap", "divine_tool", "awaken", "spirit_vein", "teach_spell", "boost_realm" -> civPower(id, x, y, r)
+            // ---- godly worldcraft: large-scale powers with ecological consequences
+            "genesis" -> {
+                paint(x, y, r + 2) { i, t ->
+                    if (!Tile.isWater(t) && t != Tile.MOUNTAIN && t != Tile.LAVA) {
+                        setTile(i, if (rnd.nextFloat() < 0.38f) Tile.FOREST else Tile.GRASS)
+                        fire[i] = 0
+                    }
+                }
+                forEachNear(x, y, r + 4f) { it.hp = it.maxHp; it.hunger = 1f; it.burning = 0f }
+                repeat(4) { spawnAt(if (it and 1 == 0) "deer" else "rabbit", x, y, r + 2) }
+                fxs().add(Fx(Fx.RING, x, y, 1.2f, r + 4f, 0xFF8BE7A0.toInt()))
+                log("A new cradle of life blossomed")
+                sound("bless")
+            }
+            "worldheart" -> {
+                terrain(x, y, r + 1, Tile.ENCHANTED, true)
+                civPower("spirit_vein", x, y, r + 1)
+                forEachNear(x, y, r + 3f) { if (it.realm > 0) it.hp = min(it.maxHp, it.hp + it.maxHp * 0.25f) }
+                log("A Worldheart awakened beneath the land")
+            }
+            "verdant_bloom" -> {
+                paint(x, y, r + 2) { i, t ->
+                    if (t == Tile.SOIL || t == Tile.WASTE || t == Tile.SAVANNA || t == Tile.GRASS) {
+                        setTile(i, if (rnd.nextFloat() < 0.32f) Tile.JUNGLE else Tile.GRASS)
+                        fire[i] = 0
+                    }
+                }
+                forEachNear(x, y, r + 4f) { it.hp = it.maxHp; it.hunger = min(1f, it.hunger + 0.55f); it.infected = -1f }
+                fxs().add(Fx(Fx.RING, x, y, 1f, r + 4f, 0xFF58D68D.toInt()))
+            }
+            "celestial_blessing" -> {
+                forEachNear(x, y, r + 4f) {
+                    it.hp = it.maxHp; it.hunger = 1f; it.burning = 0f; it.infected = -1f; it.mad = 0f
+                    if (it.sp.kind == Kind.SAPIENT) it.realm = (it.realm + 1).coerceAtMost(10)
+                }
+                paint(x, y, r) { i, t -> if (!Tile.isWater(t) && t != Tile.MOUNTAIN) setTile(i, Tile.CELESTIAL) }
+                fxs().add(Fx(Fx.RING, x, y, 1.4f, r + 5f, 0xFFFFE6A0.toInt()))
+                log("Celestial light descended upon the chosen")
+            }
+            "abyssal_rift" -> {
+                paint(x, y, r) { i, t -> if (!Tile.isWater(t) && t != Tile.MOUNTAIN) setTile(i, Tile.CORRUPTED) }
+                forEachNear(x, y, r + 3f) { damage(it, it.maxHp * 0.22f, null); it.mad = 12f }
+                zones.add(Zone(Zone.BLACKHOLE, x, y, 1.8f, 6f))
+                fxs().add(Fx(Fx.CURSE, x, y, 1.2f, r + 4f))
+                log("An abyssal rift tore through the world")
+            }
+            "tide_surge" -> {
+                terrain(x, y, r + 1, Tile.SHALLOW, false)
+                zones.add(Zone(Zone.RAIN, x, y, r + 3f, 20f))
+                forEachNear(x, y, r + 2f) { it.burning = 0f }
+                log("A divine tide reshaped the coast")
+            }
+            "mountain_ascension" -> {
+                paint(x, y, r + 1) { i, t ->
+                    if (!Tile.isWater(t) && t != Tile.LAVA && rnd.nextFloat() < 0.7f) {
+                        setTile(i, if (rnd.nextFloat() < 0.24f) Tile.MOUNTAIN else Tile.HILLS)
+                        removeBuildingChance(i, 0.9f)
+                    }
+                }
+                fxs().add(Fx(Fx.QUAKE, x, y, 1.4f, r + 2f))
+                log("The mountains rose at a god's command")
+            }
+            "time_weave" -> {
+                time += 90.0
+                forEachNear(x, y, r + 3f) { if (it.alive) { it.breedCd = 0f; it.think = 0f } }
+                fxs().add(Fx(Fx.RING, x, y, 1.1f, r + 4f, 0xFF9D8BFF.toInt()))
+                log("Time folded around this place")
+            }
+            "elemental_dominion" -> {
+                paint(x, y, r) { i, t ->
+                    if (!Tile.isWater(t) && rnd.nextFloat() < 0.5f) setTile(i, if (rnd.nextBoolean()) Tile.INFERNAL else Tile.PERMAFROST)
+                }
+                forEachNear(x, y, r + 2f) { if (rnd.nextBoolean()) it.burning = 5f else damage(it, it.maxHp * 0.12f, null) }
+                fxs().add(Fx(Fx.BURST, x, y, 1.1f, r + 3f, 0xFFE9A7FF.toInt(), element = 6))
+                log("The elements answered their sovereign")
+            }
             "magnet" -> forEachNear(x, y, r + 5f) {
                 val dx = x - it.x; val dy = y - it.y
                 val d = sqrt(dx * dx + dy * dy)
