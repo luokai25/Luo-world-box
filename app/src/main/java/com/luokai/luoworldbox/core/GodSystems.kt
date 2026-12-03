@@ -23,6 +23,7 @@ class DivineBeing(
     var followers = 0
     var age = 0f
     var cooldown = 0f
+    var duelCooldown = 0f
     var alive = true
     var color = 0xFFFFD27A.toInt()
     var temperament = "watchful"
@@ -46,6 +47,8 @@ object GodSystems {
         GodArchetype("aetherion", "Aetherion", "Stars, dimensions and creation", 0xFF8CEBFF.toInt(), "starfall", "curious",6)
     )
     private val archetypes = PANTHEON.associateBy { it.id }
+    private val rivalries = setOf("loki|odin", "loki|thor", "hades|poseidon")
+    private val alliances = setOf("odin|thor", "freyja|tyr", "amaterasu|ra", "athena|anansi")
 
     fun beings(world: World): ArrayList<DivineBeing> {
         if (world.divineEntities == null) world.divineEntities = ArrayList()
@@ -174,6 +177,7 @@ object GodSystems {
             b.age += dt / YEAR_SEC
             b.energy = min(100f, b.energy + dt * (0.08f + b.worship * 0.0004f))
             b.cooldown = max(0f, b.cooldown - dt)
+            b.duelCooldown = max(0f, b.duelCooldown - dt)
             if (b.linkedCreatureId >= 0) {
                 val mortal = world.creatures.firstOrNull { it.id == b.linkedCreatureId && it.alive }
                 if (mortal == null) { b.alive = false; continue }
@@ -218,6 +222,34 @@ object GodSystems {
                     b.energy -= 12f
                     b.cooldown = 28f
                 }
+            }
+        }
+        val gods = all.filter { it.alive && it.tier == DivineTier.GOD }
+        for (i in 0 until gods.size) for (j in i + 1 until gods.size) {
+            val a = gods[i]
+            val b = gods[j]
+            val dx = a.x - b.x
+            val dy = a.y - b.y
+            if (dx * dx + dy * dy > 144f) continue
+            val pair = listOf(a.archetypeId, b.archetypeId).sorted().joinToString("|")
+            if (pair in rivalries && a.duelCooldown <= 0f && b.duelCooldown <= 0f) {
+                val strikeA = 18f + a.divineRank * 8f
+                val strikeB = 18f + b.divineRank * 8f
+                a.hp -= strikeB
+                b.hp -= strikeA
+                a.energy = max(0f, a.energy - 10f)
+                b.energy = max(0f, b.energy - 10f)
+                a.duelCooldown = 48f
+                b.duelCooldown = 48f
+                if (world.fxs().size < 80) world.fxs().add(Fx(Fx.BURST, (a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, 1.1f, 7f, 0xFFB99BFF.toInt()))
+                world.log("${a.name} and ${b.name} clashed in a divine rivalry")
+                if (a.hp <= 0f) { a.alive = false; world.log("${a.name} fell in the divine conflict") }
+                if (b.hp <= 0f) { b.alive = false; world.log("${b.name} fell in the divine conflict") }
+            } else if (pair in alliances) {
+                a.energy = min(100f, a.energy + 1.5f)
+                b.energy = min(100f, b.energy + 1.5f)
+                a.influence = min(1000f, a.influence + 0.5f)
+                b.influence = min(1000f, b.influence + 0.5f)
             }
         }
         val livingIds = all.filter { it.alive }.map { it.id }.toHashSet()

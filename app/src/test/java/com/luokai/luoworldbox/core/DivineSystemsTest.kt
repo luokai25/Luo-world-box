@@ -101,6 +101,26 @@ class DivineSystemsTest {
     }
 
     @Test
+    fun rivalGodsDuelAndAlliedGodsStrengthenEachOther() {
+        val world = World(64, 64, 207L)
+        world.tiles.fill(Tile.GRASS.toByte())
+        val thor = GodSystems.summon(world, "thor", 32f, 32f)!!
+        val loki = GodSystems.summon(world, "loki", 32f, 32f)!!
+        val thorHp = thor.hp
+        val lokiHp = loki.hp
+        GodSystems.tick(world, 8f)
+        assertTrue(thor.hp < thorHp)
+        assertTrue(loki.hp < lokiHp)
+        assertTrue(thor.duelCooldown > 0f && loki.duelCooldown > 0f)
+        val odin = GodSystems.summon(world, "odin", 10f, 10f)!!
+        val ally = GodSystems.summon(world, "thor", 10f, 10f)!!
+        val influence = odin.influence
+        GodSystems.tick(world, 8f)
+        assertTrue(odin.influence > influence)
+        assertTrue(ally.energy > 0f)
+    }
+
+    @Test
     fun starfallAndStormCrownCreateDistinctWorldEvents() {
         val world = World(64, 64, 101L)
         world.tiles.fill(Tile.GRASS.toByte())
