@@ -456,7 +456,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 activeTerrainOverflow = true
                 continue
             }
-            before.putIfAbsent(index, TileSnapshot(w.tiles[index], w.fire[index]))
+            if (!before.containsKey(index)) before[index] = TileSnapshot(w.tiles[index], w.fire[index])
         }
     }
 
