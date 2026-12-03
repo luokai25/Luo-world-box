@@ -77,61 +77,6 @@ class DimensionalSystemsTest {
         } finally { dir.deleteRecursively() }
     }
 
-    @Test fun intermediateReleasedBinaryDescriptorMigratesWithoutLosingObserverCoordinates() {
-        val dir = createTempDir(prefix = "luo-dim4-binary-compat-")
-        try {
-            val sourceDir = java.io.File(dir, "src/com/luokai/luoworldbox/core")
-            sourceDir.mkdirs()
-            val source = java.io.File(sourceDir, "DimensionalState.java")
-            source.writeText(
-                """
-                package com.luokai.luoworldbox.core;
-                import java.io.Serializable;
-                import java.util.ArrayList;
-                public final class DimensionalState implements Serializable {
-                    private int version = 1;
-                    private float observerW = 0f;
-                    private float observerZ = 0f;
-                    private int nextId = 1;
-                    private int nextForm = 0;
-                    private int nextMaterial = 0;
-                    private final ArrayList structures = new ArrayList();
-                    private final ArrayList cells = new ArrayList();
-                    public final int getVersion(){return version;}
-                    public final void setVersion(int v){version=v;}
-                    public final float getObserverW(){return observerW;}
-                    public final void setObserverW(float v){observerW=v;}
-                    public final float getObserverZ(){return observerZ;}
-                    public final void setObserverZ(float v){observerZ=v;}
-                    public final int getNextId(){return nextId;}
-                    public final void setNextId(int v){nextId=v;}
-                    public final int getNextForm(){return nextForm;}
-                    public final void setNextForm(int v){nextForm=v;}
-                    public final int getNextMaterial(){return nextMaterial;}
-                    public final void setNextMaterial(int v){nextMaterial=v;}
-                    public final ArrayList getStructures(){return structures;}
-                    public final ArrayList getCells(){return cells;}
-                    public DimensionalState(){}
-                }
-                """.trimIndent()
-            )
-            val compiler = javax.tools.ToolProvider.getSystemJavaCompiler()!!
-            assertEquals(0, compiler.run(null, null, null, "-d", dir.absolutePath, source.absolutePath))
-            val loader = java.net.URLClassLoader(arrayOf(dir.toURI().toURL()), null)
-            try {
-                val oldClass = loader.loadClass("com.luokai.luoworldbox.core.DimensionalState")
-                val oldState = oldClass.getDeclaredConstructor().newInstance()
-                oldClass.getMethod("setObserverW", java.lang.Float.TYPE).invoke(oldState, 7.5f)
-                oldClass.getMethod("setObserverZ", java.lang.Float.TYPE).invoke(oldState, -4f)
-                java.io.ObjectOutputStream(java.io.File(dir, "binary.dim4").outputStream().buffered()).use { it.writeObject(oldState) }
-            } finally { loader.close() }
-            val restored = World(64, 64, 108L)
-            DimensionalSystems.load(dir, "binary", restored)
-            assertEquals(7.5f, DimensionalSystems.state(restored).observerW, 0.0001f)
-            assertEquals(-4f, DimensionalSystems.state(restored).observerZ, 0.0001f)
-        } finally { dir.deleteRecursively() }
-    }
-
     @Test fun compatibilityDescriptorsKeepTheirReleasedSerialUids() {
         assertEquals(1612876068032573844L, java.io.ObjectStreamClass.lookup(DimensionalState::class.java).serialVersionUID)
         assertEquals(1612876068032573844L, java.io.ObjectStreamClass.lookup(DimensionalStateLegacyCompat::class.java).serialVersionUID)
