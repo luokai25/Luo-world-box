@@ -1,0 +1,145 @@
+package com.luokai.luoworldbox.core
+
+import java.io.File
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
+import java.io.Serializable
+import java.util.WeakHashMap
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** A persistent four-spatial-dimensional construction anchored to the existing world. */
+data class DimensionalStructure(
+    val id: Int, val name: String, val form: String,
+    var x: Float, var y: Float, var z: Float, var w: Float, var scale: Float = 1f
+) : Serializable
+
+/** Stored beside legacy world saves, preserving compatibility with old World serialization. */
+class DimensionalState : Serializable {
+    var observerW: Float = 0f
+    var nextId: Int = 1
+    var nextForm: Int = 0
+    val structures = ArrayList<DimensionalStructure>()
+}
+
+object DimensionalSystems {
+    private val states = WeakHashMap<World, DimensionalState>()
+    private val forms = arrayOf(
+        "Tesseract Anchor", "W-Gate", "Hyper Habitat", "Axiom Observatory",
+        "Dimensional Foundry", "Hyper Garden", "Foldspace Tower", "World Seed"
+    )
+
+    @Synchronized fun state(world: World): DimensionalState = states.getOrPut(world) { DimensionalState() }
+    fun forms(): List<String> = forms.toList()
+
+    @Synchronized fun moveObserver(world: World, deltaW: Float): Float {
+        val s = state(world)
+        s.observerW = (s.observerW + deltaW.coerceIn(-8f, 8f)).coerceIn(-100000f, 100000f)
+        return s.observerW
+    }
+
+    @Synchronized fun setObserverW(world: World, w: Float): Float {
+        state(world).observerW = w.coerceIn(-100000f, 100000f)
+        return state(world).observerW
+    }
+
+    @Synchronized fun create(world: World, x: Float, y: Float, z: Float = 0f): DimensionalStructure? {
+        val s = state(world)
+        if (s.structures.size >= 2000) return null
+        val id = s.nextId++
+        val form = forms[Math.floorMod(s.nextForm++, forms.size)]
+        val item = DimensionalStructure(
+            id, form + " #" + id, form,
+            x.coerceIn(0f, (world.w - 1).toFloat()),
+            y.coerceIn(0f, (world.h - 1).toFloat()),
+            z.coerceIn(-10000f, 10000f), s.observerW,
+            if (form == "World Seed") 1.35f else 1f
+        )
+        s.structures.add(item)
+        world.log("A fourth-dimensional " + form + " was authored at W=" + "%.2f".format(item.w))
+        return item
+    }
+
+    @Synchronized fun moveTo(world: World, id: Int, x: Float, y: Float): Boolean {
+        val item = state(world).structures.firstOrNull { it.id == id } ?: return false
+        item.x = x.coerceIn(0f, (world.w - 1).toFloat())
+        item.y = y.coerceIn(0f, (world.h - 1).toFloat())
+        return true
+    }
+
+    @Synchronized fun moveStructureW(world: World, id: Int, deltaW: Float): Float? {
+        val item = state(world).structures.firstOrNull { it.id == id } ?: return null
+        item.w = (item.w + deltaW.coerceIn(-8f, 8f)).coerceIn(-100000f, 100000f)
+        return item.w
+    }
+
+    @Synchronized fun nearest(world: World, x: Float, y: Float, observerW: Float, radius: Float): DimensionalStructure? =
+        state(world).structures.asSequence()
+            .map { item -> item to ((item.x - x) * (item.x - x) + (item.y - y) * (item.y - y) +
+                (item.w - observerW) * (item.w - observerW) * 0.18f) }
+            .filter { it.second <= radius * radius }
+            .minByOrNull { it.second }?.first
+
+    fun describe(world: World): String {
+        val s = state(world)
+        return buildString {
+            appendLine("FOUR-SPATIAL-DIMENSIONAL OBSERVATION")
+            appendLine("Observer W-coordinate: " + "%.2f".format(s.observerW))
+            appendLine("Independent spatial axes: X, Y, Z, W")
+            appendLine("Constructed 4D objects: " + s.structures.size + " / 2000")
+            appendLine("The view projects four-dimensional geometry into a navigable cross-section.")
+            appendLine("Moving along W changes the observed slice; structures retain independent W coordinates.")
+            appendLine()
+            if (s.structures.isEmpty()) appendLine("No dimensional structures have been created yet.")
+            for (item in s.structures.takeLast(80).asReversed()) {
+                appendLine("#" + item.id + " " + item.name)
+                appendLine("X=" + "%.1f".format(item.x) + " Y=" + "%.1f".format(item.y) +
+                    " Z=" + "%.1f".format(item.z) + " W=" + "%.2f".format(item.w))
+            }
+        }
+    }
+
+    /** Perspective projection of one tesseract vertex into a 3D view volume. */
+    fun projectVertex(index: Int, angle: Float): FloatArray {
+        require(index in 0..15)
+        var x = if (index and 1 == 0) -1f else 1f
+        var y = if (index and 2 == 0) -1f else 1f
+        var z = if (index and 4 == 0) -1f else 1f
+        var w = if (index and 8 == 0) -1f else 1f
+        val a = angle
+        var nx = x * cos(a) - w * sin(a)
+        var nw = x * sin(a) + w * cos(a)
+        x = nx; w = nw
+        nx = y * cos(a * 0.73f) - w * sin(a * 0.73f)
+        nw = y * sin(a * 0.73f) + w * cos(a * 0.73f)
+        y = nx; w = nw
+        val nz = z * cos(a * 0.51f) - w * sin(a * 0.51f)
+        nw = z * sin(a * 0.51f) + w * cos(a * 0.51f)
+        z = nz; w = nw
+        val perspective = 3.6f / (3.6f - w * 0.62f).coerceAtLeast(0.8f)
+        return floatArrayOf(x * perspective, y * perspective, z * perspective, w)
+    }
+
+    @Synchronized fun save(dir: File, slot: String, world: World) {
+        if (!dir.exists() && !dir.mkdirs()) return
+        val target = File(dir, "$slot.dim4")
+        val temp = File(dir, "$slot.dim4.tmp")
+        try {
+            ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(state(world)) }
+            if (!temp.renameTo(target)) {
+                target.delete()
+                if (!temp.renameTo(target)) throw IllegalStateException("Could not replace dimensional save")
+            }
+        } catch (_: Exception) { temp.delete() }
+    }
+
+    @Synchronized fun load(dir: File, slot: String, world: World) {
+        val source = File(dir, "$slot.dim4")
+        if (!source.exists()) { states[world] = DimensionalState(); return }
+        try {
+            val loaded = ObjectInputStream(source.inputStream().buffered()).use { it.readObject() as DimensionalState }
+            if (loaded.structures.size > 2000) loaded.structures.subList(2000, loaded.structures.size).clear()
+            states[world] = loaded
+        } catch (_: Exception) { states[world] = DimensionalState() }
+    }
+}

@@ -1,0 +1,46 @@
+package com.luokai.luoworldbox.core
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class DimensionalSystemsTest {
+    @Test fun observerMovesIndependentlyAlongFourthAxis() {
+        val world = World(64, 64, 101L)
+        assertEquals(0f, DimensionalSystems.state(world).observerW, 0.0001f)
+        assertEquals(2.5f, DimensionalSystems.moveObserver(world, 2.5f), 0.0001f)
+        assertEquals(1.5f, DimensionalSystems.moveObserver(world, -1f), 0.0001f)
+    }
+
+    @Test fun playerCanCreateInspectAndMovePersistentFourDimensionalStructures() {
+        val world = World(64, 64, 102L)
+        DimensionalSystems.setObserverW(world, 4f)
+        val item = DimensionalSystems.create(world, 12f, 18f)!!
+        assertEquals(4f, item.w, 0.0001f)
+        assertSame(item, DimensionalSystems.nearest(world, 12f, 18f, 4f, 3f))
+        assertTrue(DimensionalSystems.moveTo(world, item.id, 22f, 26f))
+        assertEquals(22f, item.x, 0.0001f)
+        assertEquals(7f, DimensionalSystems.moveStructureW(world, item.id, 3f)!!, 0.0001f)
+        assertNull(DimensionalSystems.nearest(world, 22f, 26f, 0f, 1f))
+    }
+
+    @Test fun tesseractProjectionProducesSixteenFiniteVertices() {
+        val vertices = (0..15).map { DimensionalSystems.projectVertex(it, 0.7f) }
+        assertEquals(16, vertices.size)
+        assertTrue(vertices.all { it.size == 4 && it.all { value -> value.isFinite() } })
+        assertTrue(vertices.distinctBy { it.joinToString(",") }.size > 8)
+    }
+
+    @Test fun dimensionalStateSurvivesIndependentSaveAndLoad() {
+        val dir = createTempDir(prefix = "luo-dim4-")
+        try {
+            val world = World(64, 64, 103L)
+            DimensionalSystems.setObserverW(world, -3.25f)
+            DimensionalSystems.create(world, 8f, 9f)
+            DimensionalSystems.save(dir, "slot1", world)
+            val restored = World(64, 64, 103L)
+            DimensionalSystems.load(dir, "slot1", restored)
+            assertEquals(-3.25f, DimensionalSystems.state(restored).observerW, 0.0001f)
+            assertEquals(1, DimensionalSystems.state(restored).structures.size)
+        } finally { dir.deleteRecursively() }
+    }
+}

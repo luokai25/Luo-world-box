@@ -27,6 +27,7 @@ import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
 import com.luokai.luoworldbox.core.BiomeSystems
 import com.luokai.luoworldbox.core.DivineSystems
+import com.luokai.luoworldbox.core.DimensionalSystems
 import com.luokai.luoworldbox.core.WorldClimateSystems
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.KnowledgeSystems
@@ -321,6 +322,7 @@ class MainActivity : Activity(), GameView.Host {
         val entries = listOf(
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
             AtlasEntry("🌎  World Creator Studio", "DIRECT WORLD AUTHORITY", "Set the age, guide civilization priorities, awaken evolution and control global laws") { showWorldCreatorStudio() },
+            AtlasEntry("🧊  Fourth-dimensional universe", "X · Y · Z · W  |  LIVE 4D VIEW", "Explore the W-axis, construct tesseracts, gates and dimensional habitats, and move existing structures") { showDimensionalStudio() },
             AtlasEntry("🏯  Tower of 99 Trials", "99 FLOORS · 11 ARCS · 3 PHASES EACH", "Plant a legendary tower where creatures risk their lives for permanent evolution") { showTowerStatus() },
             AtlasEntry("🌿  Biomes & ecology", "31 BIOME & TERRAIN REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
                 showAtlasText("Biomes & ecology", "31 regions including five special spawner and spirit biomes", BiomeSystems.summary())
@@ -358,6 +360,16 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⚙️  Settings & help", "INTERFACE", "Map layers, minimap, sound, controls and project information") { showSettingsHub() }
         )
         showAtlasPanel("LUO WORLD ATLAS", "A living-world control room • Select a record or system to inspect", entries)
+    }
+
+    private fun showDimensionalStudio() {
+        view.queryGame({ w -> DimensionalSystems.describe(w) }) {
+            showAtlasText(
+                "FOUR-DIMENSIONAL UNIVERSE",
+                "Live spatial axis W • projected tesseracts • player construction",
+                it + "\\n\\nLIVE CONTROLS\\n• 4D VIEW toggles the dimensional projection.\\n• W− / W+ moves your observer along the fourth spatial axis.\\n• CREATE, then tap the world to place a new 4D structure. Each creation cycles through a handcrafted form.\\n• MOVE, then tap a destination to reposition the selected structure.\\n• Tap a tesseract to inspect it. Pinch to zoom and drag to travel across X/Y."
+            )
+        }
     }
 
     private fun showWorldCreatorStudio() {

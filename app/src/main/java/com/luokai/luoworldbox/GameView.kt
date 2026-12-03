@@ -26,6 +26,7 @@ import com.luokai.luoworldbox.core.civ.Items
 import com.luokai.luoworldbox.core.civ.STYLE_OF_SPECIES
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
+import com.luokai.luoworldbox.core.DimensionalSystems
 import com.luokai.luoworldbox.core.SaveStore
 import com.luokai.luoworldbox.core.TileRender
 import com.luokai.luoworldbox.core.STEP
@@ -93,6 +94,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_PAINT = 3
     private val MODE_ZOOM = 4
     private val MODE_MINI = 5
+    private val MODE_DIMENSION_UI = 6
+    private val MODE_DIMENSION_CREATE = 7
+    private val MODE_DIMENSION_MOVE = 8
+    @Volatile private var dimensionalView = true
+    @Volatile private var dimensionalCreate = false
+    @Volatile private var dimensionalMove = false
+    @Volatile private var selectedDimensionalId = -1
+    private var dimensionalUiAction = ""
     @Volatile private var mode = MODE_NONE
     @Volatile private var paintX = 0f
     @Volatile private var paintY = 0f
@@ -379,11 +388,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (inMini) jumpToMini(ev.x, ev.y, mr)
                 val inMenu = rect.contains(ev.x, ev.y)
                 val inBrush = RectF().also { brushRect(it) }.contains(ev.x, ev.y)
+                dimensionalUiAction = dimensionalActionAt(ev.x, ev.y)
                 val p = selected
                 mode = when {
+                    dimensionalUiAction.isNotEmpty() -> MODE_DIMENSION_UI
                     inMini -> MODE_MINI
                     ev.y >= barTop -> { hudStartX = ev.x; hudScrollStart = scrollX; MODE_HUD }
                     inMenu || inBrush -> MODE_NONE
+                    dimensionalView && dimensionalCreate -> MODE_DIMENSION_CREATE
+                    dimensionalView && dimensionalMove && selectedDimensionalId >= 0 -> MODE_DIMENSION_MOVE
                     p != null && !p.inspect -> {
                         paintX = ev.x; paintY = ev.y; firstPaint = true; MODE_PAINT
                     }
@@ -441,6 +454,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 when (mode) {
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
+                    MODE_DIMENSION_UI -> if (tap) handleDimensionalAction(w, dimensionalUiAction)
+                    MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
+                    MODE_DIMENSION_MOVE -> if (tap) moveSelectedDimensionalObjectTo(ev.x, ev.y)
                     MODE_NONE -> if (tap) {
                         menuRect(rect)
                         if (rect.contains(ev.x, ev.y)) host.openMenu()
@@ -497,6 +513,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val reach = max(1.5f, 26f * dp / zoom)
         cmds.add(Runnable {
             val w = world ?: return@Runnable
+            if (dimensionalView) {
+                val dimensional = DimensionalSystems.nearest(w, wx, wy, DimensionalSystems.state(w).observerW, max(2f, reach * 1.8f))
+                if (dimensional != null) {
+                    selectedDimensionalId = dimensional.id
+                    val body = "FOUR-DIMENSIONAL OBJECT\\n" + dimensional.name + "\\nForm: " + dimensional.form +
+                        "\\nX=" + dimensional.x + " Y=" + dimensional.y + " Z=" + dimensional.z + " W=" + dimensional.w +
+                        "\\n\\nTap MOVE, then choose a destination. W− / W+ moves this structure along the fourth axis."
+                    ui.post { host.showInfo(dimensional.name, body) }
+                    return@Runnable
+                }
+            }
             val c = w.creatureAt(wx, wy, reach)
             var title = ""
             var body = ""
@@ -759,6 +786,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawDayNight(canvas, w, s, ox, oy)
         fx.drawParticles(canvas, ox, oy)
         fx.drawScreen(canvas)
+        if (dimensionalView) drawDimensionalWorld(canvas, w, ox, oy, s)
         drawBrush(canvas)
         drawHud(canvas, w)
     }
@@ -1417,6 +1445,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fill.color = 0xFFFFFFFFL.toInt()
         canvas.drawCircle(rect.centerX(), rect.centerY(), (brushSizes[brushIdx] + 1) * 2.4f * dp, fill)
 
+        drawDimensionalControls(canvas, w)
+
         // bar
         roundBox(canvas, 0f, barTop, width.toFloat(), height.toFloat() + 10 * dp, 0xFF343A30L.toInt(), 0xFF1B1F19L.toInt())
         val tabs = Tab.values()
@@ -1462,6 +1492,158 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
         text.style = Paint.Style.FILL; text.color = 0xFFFFA630L.toInt()
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
+    }
+
+    private fun dimensionalActionAt(x: Float, y: Float): String {
+        if (x < 62f * dp || x > 126f * dp) return ""
+        return when {
+            y in (28f * dp)..(64f * dp) -> "toggle"
+            y in (68f * dp)..(100f * dp) && x < 94f * dp -> "w-minus"
+            y in (68f * dp)..(100f * dp) -> "w-plus"
+            y in (104f * dp)..(136f * dp) -> "create"
+            y in (140f * dp)..(172f * dp) -> "move"
+            else -> ""
+        }
+    }
+
+    private fun handleDimensionalAction(w: World, action: String) {
+        when (action) {
+            "toggle" -> {
+                dimensionalView = !dimensionalView
+                if (!dimensionalView) { dimensionalCreate = false; dimensionalMove = false }
+            }
+            "w-minus" -> {
+                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureW(w, selectedDimensionalId, -1f)
+                else DimensionalSystems.moveObserver(w, -1f)
+            }
+            "w-plus" -> {
+                if (dimensionalMove && selectedDimensionalId >= 0) DimensionalSystems.moveStructureW(w, selectedDimensionalId, 1f)
+                else DimensionalSystems.moveObserver(w, 1f)
+            }
+            "create" -> { dimensionalCreate = !dimensionalCreate; dimensionalMove = false }
+            "move" -> { dimensionalMove = !dimensionalMove; dimensionalCreate = false }
+        }
+    }
+
+    private fun createDimensionalObjectAt(sx: Float, sy: Float) {
+        val w = world ?: return
+        val wx = camX + (sx - width / 2f) / zoom
+        val wy = camY + (sy - height / 2f) / zoom
+        val item = DimensionalSystems.create(w, wx, wy)
+        if (item == null) {
+            ui.post { host.showInfo("Dimensional construction limit", "This world has reached its current limit of 2,000 authored dimensional structures.") }
+        } else {
+            selectedDimensionalId = item.id
+            toasts.add("Created " + item.name + " at W=" + "%.1f".format(item.w))
+            toastLife.add(4f)
+            if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+        }
+    }
+
+    private fun moveSelectedDimensionalObjectTo(sx: Float, sy: Float) {
+        val w = world ?: return
+        val wx = camX + (sx - width / 2f) / zoom
+        val wy = camY + (sy - height / 2f) / zoom
+        if (DimensionalSystems.moveTo(w, selectedDimensionalId, wx, wy)) {
+            toasts.add("Moved 4D structure #" + selectedDimensionalId)
+            toastLife.add(3f)
+            if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+        }
+    }
+
+    private fun drawDimensionalControls(canvas: Canvas, w: World) {
+        val state = DimensionalSystems.state(w)
+        roundBox(canvas, 62f * dp, 28f * dp, 126f * dp, 64f * dp,
+            if (dimensionalView) 0xE52A5261.toInt() else 0xCC20261E.toInt(),
+            if (dimensionalView) 0xFF8CEBFF.toInt() else 0xFF6A7A5A.toInt())
+        text.textSize = 12f * dp
+        text.color = if (dimensionalView) 0xFFFFFFFF.toInt() else 0xFFE0E0E0.toInt()
+        canvas.drawText(if (dimensionalView) "4D VIEW ON" else "4D VIEW", 94f * dp, 50f * dp, text)
+        if (!dimensionalView) return
+        roundBox(canvas, 62f * dp, 68f * dp, 94f * dp, 100f * dp, 0xD91B2938.toInt(), 0xFF5A9DB8.toInt())
+        roundBox(canvas, 94f * dp, 68f * dp, 126f * dp, 100f * dp, 0xD91B2938.toInt(), 0xFF5A9DB8.toInt())
+        text.textSize = 16f * dp; text.color = 0xFFE8F8FF.toInt()
+        canvas.drawText("W−", 78f * dp, 89f * dp, text)
+        canvas.drawText("W+", 110f * dp, 89f * dp, text)
+        roundBox(canvas, 62f * dp, 104f * dp, 126f * dp, 136f * dp,
+            if (dimensionalCreate) 0xFF71502A.toInt() else 0xD927382E.toInt(),
+            if (dimensionalCreate) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
+        text.textSize = 11f * dp; text.color = 0xFFFFFFFF.toInt()
+        canvas.drawText(if (dimensionalCreate) "TAP WORLD" else "＋ CREATE", 94f * dp, 124f * dp, text)
+        roundBox(canvas, 62f * dp, 140f * dp, 126f * dp, 172f * dp,
+            if (dimensionalMove) 0xFF71502A.toInt() else 0xD927382E.toInt(),
+            if (dimensionalMove) 0xFFFFD27A.toInt() else 0xFF6B9A78.toInt())
+        canvas.drawText(if (dimensionalMove) "MOVE ACTIVE" else "↔ MOVE", 94f * dp, 160f * dp, text)
+        text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
+        text.textAlign = Paint.Align.LEFT
+        canvas.drawText("W " + "%.2f".format(state.observerW), 64f * dp, 185f * dp, text)
+        text.textAlign = Paint.Align.CENTER
+    }
+
+    private fun drawDimensionalWorld(canvas: Canvas, w: World, ox: Float, oy: Float, s: Float) {
+        val state = DimensionalSystems.state(w)
+        if (state.structures.isEmpty()) {
+            val phase = w.time.toFloat() * 0.22f
+            stroke.style = Paint.Style.STROKE
+            stroke.strokeWidth = 0.8f * dp
+            for (layer in -2..2) {
+                val offset = layer * 9f * dp
+                stroke.color = if (layer == 0) 0x557FEAFF else 0x1F8CEBFF
+                canvas.drawRect(ox + offset, oy - offset * 0.55f,
+                    ox + w.w * s + offset, oy + w.h * s - offset * 0.55f, stroke)
+            }
+            for (i in 0..5) {
+                val x = (i + 1) * width / 7f + sin(phase + i) * 3f * dp
+                stroke.color = 0x228CEBFF
+                canvas.drawLine(x, 0f, x + 16f * dp, height.toFloat(), stroke)
+            }
+        }
+        val angle = w.time.toFloat() * 0.34f
+        for (item in state.structures) {
+            val deltaW = item.w - state.observerW
+            val distance = kotlin.math.abs(deltaW)
+            val opacity = (220f / (1f + distance * 0.16f)).toInt().coerceIn(28, 220)
+            val scale = item.scale * (1f + distance.coerceAtMost(12f) * 0.025f)
+            val cx = ox + item.x * s + deltaW * 11f * dp
+            val cy = oy + item.y * s - item.z * s - deltaW * 6f * dp
+            if (cx < -160f * dp || cx > width + 160f * dp || cy < -160f * dp || cy > height + 160f * dp) continue
+            val vertices = Array(16) { DimensionalSystems.projectVertex(it, angle) }
+            for (i in 0 until 16) for (axis in 0..3) {
+                if (i and (1 shl axis) != 0) continue
+                val j = i or (1 shl axis)
+                val a = vertices[i]; val b = vertices[j]
+                val radius = 15f * dp * scale
+                val ax = cx + a[0] * radius + a[3] * deltaW * 1.2f * dp
+                val ay = cy + a[1] * radius - a[2] * radius * 0.55f
+                val bx = cx + b[0] * radius + b[3] * deltaW * 1.2f * dp
+                val by = cy + b[1] * radius - b[2] * radius * 0.55f
+                stroke.color = when {
+                    selectedDimensionalId == item.id -> (opacity shl 24) or 0x00FFD27A
+                    axis == 3 -> (opacity shl 24) or 0x008CEBFF
+                    else -> ((opacity * 0.62f).toInt() shl 24) or 0x0093A9D0
+                }
+                stroke.strokeWidth = (if (axis == 3) 2f else 1.15f) * dp
+                canvas.drawLine(ax, ay, bx, by, stroke)
+            }
+            addPaint.color = (min(95, opacity / 2) shl 24) or 0x003FBAE8
+            canvas.drawCircle(cx, cy, 22f * dp * scale, addPaint)
+            fill.color = (opacity shl 24) or 0x00E9F7FF
+            canvas.drawCircle(cx, cy, 2.4f * dp, fill)
+            if (s >= 2.2f) {
+                text.textSize = 9f * dp; text.color = (opacity shl 24) or 0x00F4F5FF
+                canvas.drawText(item.name, cx, cy - 27f * dp, text)
+            }
+        }
+        val cx = width - 35f * dp
+        val cy = height - barH - 38f * dp
+        stroke.strokeWidth = 1.8f * dp; stroke.color = 0xFFFFD27A.toInt()
+        canvas.drawLine(cx, cy, cx + 17f * dp, cy, stroke)
+        canvas.drawLine(cx, cy, cx, cy - 17f * dp, stroke)
+        canvas.drawLine(cx, cy, cx - 10f * dp, cy + 9f * dp, stroke)
+        stroke.color = 0xFF8CEBFF.toInt()
+        canvas.drawLine(cx, cy, cx + 10f * dp, cy - 11f * dp, stroke)
+        text.textSize = 9f * dp; text.color = 0xFF8CEBFF.toInt()
+        canvas.drawText("W", cx + 15f * dp, cy - 14f * dp, text)
     }
 
     private fun drawLoading(canvas: Canvas) {
