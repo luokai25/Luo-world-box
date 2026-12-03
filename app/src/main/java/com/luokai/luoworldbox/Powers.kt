@@ -10,7 +10,8 @@ enum class Tab(val title: String, val icon: String) {
     NATURE("Nature and Disasters", "🌪"),
     DESTRUCTION("Destruction and Chaos", "💣"),
     OTHER("Other various powers", "✨"),
-    CIVIL("Civilization, Magic and Cultivation", "🏛")
+    CIVIL("Civilization, Magic and Cultivation", "🏛"),
+    DIVINE("Godly Worldcraft", "🌌")
 }
 
 /**
@@ -41,6 +42,18 @@ object Powers {
         add(Power("mountain", "Mountain", "🗻", Tab.SHAPING, 30, true, tile = Tile.MOUNTAIN))
         add(Power("snow", "Snow", "❄", Tab.SHAPING, 30, true, tile = Tile.SNOW))
         add(Power("lava", "Lava", "🌋", Tab.SHAPING, 30, true, tile = Tile.LAVA))
+        add(Power("savanna", "Sunfire Savanna", "🌾", Tab.SHAPING, 30, true, tile = Tile.SAVANNA))
+        add(Power("jungle", "Emerald Rainforest", "🌴", Tab.SHAPING, 30, true, tile = Tile.JUNGLE))
+        add(Power("swamp", "Mirefen Wetlands", "🐸", Tab.SHAPING, 30, true, tile = Tile.SWAMP))
+        add(Power("permafrost", "Everfrost", "🧊", Tab.SHAPING, 30, true, tile = Tile.PERMAFROST))
+        add(Power("maple", "Amberleaf Woods", "🍁", Tab.SHAPING, 30, true, tile = Tile.MAPLE))
+        add(Power("mushroom", "Mycelium Wilds", "🍄", Tab.SHAPING, 30, true, tile = Tile.MUSHROOM))
+        add(Power("enchanted", "Enchanted Glade", "✨", Tab.SHAPING, 30, true, tile = Tile.ENCHANTED))
+        add(Power("arcane_desert", "Runesand Expanse", "🏜", Tab.SHAPING, 30, true, tile = Tile.ARCANE_DESERT))
+        add(Power("wasteland", "Ashen Wastes", "☠", Tab.SHAPING, 30, true, tile = Tile.WASTELAND))
+        add(Power("infernal", "Infernal Marches", "🔥", Tab.SHAPING, 30, true, tile = Tile.INFERNAL))
+        add(Power("corrupted", "Blightmoor", "🕸", Tab.SHAPING, 30, true, tile = Tile.CORRUPTED))
+        add(Power("celestial", "Celestial Bloom", "🌟", Tab.SHAPING, 30, true, tile = Tile.CELESTIAL))
         add(Power("pickaxe", "Pickaxe", "⛏", Tab.SHAPING, 60, true))
         add(Power("sickle", "Sickle", "🌾", Tab.SHAPING, 60, true))
         add(Power("sponge", "Sponge", "🧽", Tab.SHAPING, 40, true))
@@ -92,6 +105,17 @@ object Powers {
         add(Power("boost_realm", "Breakthrough", "🌟", Tab.CIVIL, 500, true))
         add(Power("teach_spell", "Teach Spells", "📖", Tab.CIVIL, 350, true))
         add(Power("spirit_vein", "Spirit Vein", "💠", Tab.CIVIL, 0, false))
+
+        // ---- Godly worldcraft: creation, restoration, judgment and cosmic control
+        add(Power("genesis", "Genesis", "🌱", Tab.DIVINE, 900, false))
+        add(Power("worldheart", "Awaken Worldheart", "💚", Tab.DIVINE, 1200, false))
+        add(Power("verdant_bloom", "Verdant Bloom", "🌳", Tab.DIVINE, 700, false))
+        add(Power("celestial_blessing", "Celestial Blessing", "☀", Tab.DIVINE, 1000, false))
+        add(Power("abyssal_rift", "Abyssal Rift", "🕳", Tab.DIVINE, 1000, false))
+        add(Power("tide_surge", "Divine Tide", "🌊", Tab.DIVINE, 800, false))
+        add(Power("mountain_ascension", "Mountain Ascension", "🏔", Tab.DIVINE, 1000, false))
+        add(Power("time_weave", "Time Weave", "⌛", Tab.DIVINE, 1200, false))
+        add(Power("elemental_dominion", "Elemental Dominion", "🌈", Tab.DIVINE, 1100, false))
     }
 
     fun forTab(t: Tab): List<Power> = ALL.filter { it.tab == t }
