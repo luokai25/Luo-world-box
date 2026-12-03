@@ -117,6 +117,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
     @Volatile private var panelSubtitle = ""
+    @Volatile private var panelPortrait: Bitmap? = null
+    @Volatile private var panelHealth = -1f
     @Volatile private var panelMenu = false
     private var panelMenuEntries: List<CanvasMenuEntry> = emptyList()
     @Volatile private var panelScroll = 0f
@@ -312,6 +314,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelTitle = title
         panelBody = body
         panelSubtitle = ""
+        panelPortrait = null
+        panelHealth = -1f
+        panelMenu = false
+        panelMenuEntries = emptyList()
+        panelScroll = 0f
+        panelOpen = true
+        mode = MODE_PANEL
+        invalidate()
+    }
+
+    fun showCreaturePanel(title: String, body: String, portrait: Bitmap, healthRatio: Float) {
+        panelTitle = title
+        panelBody = body
+        panelSubtitle = ""
+        panelPortrait = portrait
+        panelHealth = healthRatio.coerceIn(0f, 1f)
         panelMenu = false
         panelMenuEntries = emptyList()
         panelScroll = 0f
@@ -324,6 +342,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelTitle = title
         panelBody = ""
         panelSubtitle = subtitle
+        panelPortrait = null
+        panelHealth = -1f
         panelMenu = true
         panelMenuEntries = entries
         panelScroll = 0f
@@ -337,6 +357,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelOpen = false
         panelMenu = false
         panelMenuEntries = emptyList()
+        panelPortrait = null
+        panelHealth = -1f
         panelScroll = 0f
         mode = MODE_NONE
         return true
@@ -666,7 +688,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             val creature = w.creatureAt(wx, wy, reach)
             if (creature != null) {
-                ui.post { host.showInfo(creature.sp.name, Report.creature(w, creature)) }
+                // SpriteBank is game-thread owned; prepare the portrait here and hand the
+                // immutable bitmap to the UI overlay after the inspection report is captured.
+                val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
+                val report = Report.creature(w, creature)
+                val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
+                ui.post { showCreaturePanel(creature.sp.name, report, portrait, health) }
                 return@Runnable
             }
             for (v in w.villages) {
@@ -1928,10 +1955,26 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 9f * dp
         text.color = 0xFF9AC7A1.toInt()
         canvas.drawText(if (panelMenu) "LUO WORLD  /  WORLD ATLAS" else "LUO WORLD  /  FIELD INSPECTION", p.left + 18f * dp, p.top + 20f * dp, text)
+        val portrait = panelPortrait
+        val titleX = if (portrait != null) p.left + 72f * dp else p.left + 18f * dp
+        if (portrait != null) {
+            val portraitBox = RectF(p.left + 13f * dp, p.top + 10f * dp, p.left + 61f * dp, p.top + 58f * dp)
+            fill.color = 0xFF101816.toInt()
+            canvas.drawRoundRect(portraitBox, 7f * dp, 7f * dp, fill)
+            val portraitDst = RectF(portraitBox.left + 3f * dp, portraitBox.top + 3f * dp, portraitBox.right - 3f * dp, portraitBox.bottom - 3f * dp)
+            canvas.drawBitmap(portrait, null, portraitDst, bmpPaint)
+        }
         text.textSize = 18f * dp
         text.color = 0xFFFFE5A8.toInt()
-        val safeTitle = if (text.measureText(panelTitle) > p.width() - 92f * dp) panelTitle.take(28) + "…" else panelTitle
-        canvas.drawText(safeTitle, p.left + 18f * dp, p.top + 45f * dp, text)
+        val safeTitle = if (text.measureText(panelTitle) > p.width() - (titleX - p.left) - 82f * dp) panelTitle.take(24) + "…" else panelTitle
+        canvas.drawText(safeTitle, titleX, p.top + 45f * dp, text)
+        if (panelHealth >= 0f) {
+            val bar = RectF(titleX, p.top + 51f * dp, min(p.right - 62f * dp, titleX + 126f * dp), p.top + 59f * dp)
+            fill.color = 0xFF542D2A.toInt()
+            canvas.drawRoundRect(bar, 3f * dp, 3f * dp, fill)
+            fill.color = 0xFF4AC66A.toInt()
+            canvas.drawRoundRect(bar.left, bar.top, bar.left + bar.width() * panelHealth, bar.bottom, 3f * dp, 3f * dp, fill)
+        }
         if (panelSubtitle.isNotBlank()) {
             text.textSize = 8f * dp
             text.color = 0xFFC2D3C4.toInt()
