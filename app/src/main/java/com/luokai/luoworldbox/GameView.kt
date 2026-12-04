@@ -1775,9 +1775,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 return@Runnable
             }
 
-            val terrainPoint = terrainPointAtScreen(sx, sy, w) ?: worldPoint
-            val tx = terrainPoint.x.toInt().coerceIn(0, w.w - 1)
-            val ty = terrainPoint.y.toInt().coerceIn(0, w.h - 1)
+            val terrainPoint = terrainPointAtScreen(sx, sy, w)
+            if (spatialViewEnabled && terrainPoint == null) return@Runnable
+            val selectedPoint = terrainPoint ?: worldPoint
+            val tx = selectedPoint.x.toInt().coerceIn(0, w.w - 1)
+            val ty = selectedPoint.y.toInt().coerceIn(0, w.h - 1)
             val index = ty * w.w + tx
             val tileName = when (w.tiles[index].toInt()) {
                 Tile.DEEP -> "Deep water"
