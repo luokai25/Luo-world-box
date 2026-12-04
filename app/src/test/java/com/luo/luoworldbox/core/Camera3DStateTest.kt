@@ -68,6 +68,14 @@ class Camera3DStateTest {
         assertEquals(89f, world.y, 0.002f)
     }
 
+    @Test fun elevationProjectionAndInverseProjectionRoundTrip() {
+        val camera = Camera3DState(40f, 70f, yawDegrees = 119f, pitchDegrees = 23f, zoom = 7f)
+        val screen = camera.project(53.25f, 81.5f, 2.85f, 720f, 1280f)
+        val world = camera.unprojectAtElevation(screen.x, screen.y, 2.85f, 720f, 1280f)
+        assertEquals(53.25f, world.x, 0.0002f)
+        assertEquals(81.5f, world.y, 0.0002f)
+    }
+
     @Test fun wholeWorldFitCanZoomOutBelowOneTilePerPixel() {
         val zoom = SpatialCameraFit.zoomToFit(
             worldWidth = 2224,
