@@ -23,6 +23,24 @@ data class DimensionalCell(
 
 data class DimensionalLifeForm(val id: Int, val species: String, var x: Float, var y: Float, var z: Float, var w: Float, var health: Float = 100f, var energy: Float = 1f, var age: Float = 0f, var adaptation: Float = 0f, var thinkTimer: Float = 0f, var alive: Boolean = true, var reproductionCooldown: Float = 0f, var generation: Int = 0) : Serializable
 
+/** Persistent lifecycle state for a World Seed structure in the four-dimensional habitat. */
+data class DimensionalWorldSeed(
+    val structureId: Int,
+    var maturity: Float = 0f,
+    var stability: Float = 0.55f,
+    var biomass: Float = 0f,
+    var ecosystemAwakened: Boolean = false
+) : Serializable {
+    val stage: String get() = when {
+        maturity >= 1f -> "Self-sustaining"
+        maturity >= 0.75f -> "Biosphere"
+        maturity >= 0.5f -> "Primordial"
+        maturity >= 0.3f -> "Atmosphere"
+        maturity >= 0.12f -> "Crystallizing"
+        else -> "Dormant"
+    }
+}
+
 /** Kept byte-for-byte schema-compatible with the first released 4D save class. */
 class DimensionalState : Serializable {
     var observerW: Float = 0f
@@ -85,7 +103,8 @@ class DimensionalSaveEnvelope(
     var cameraXZ: Float = 0f,
     var cameraYZ: Float = 0f,
     var lifeForms: ArrayList<DimensionalLifeForm>? = ArrayList(),
-    var nextLifeId: Int = 1
+    var nextLifeId: Int = 1,
+    var worldSeeds: ArrayList<DimensionalWorldSeed>? = ArrayList()
 ) : Serializable {
     companion object { private const val serialVersionUID: Long = 1L }
 }
@@ -109,6 +128,7 @@ object DimensionalSystems {
     private val camerasByWorld = WeakHashMap<World, DimensionalCameraState>()
     private val lifeFormsByWorld = WeakHashMap<World, ArrayList<DimensionalLifeForm>>()
     private val nextLifeIdByWorld = WeakHashMap<World, Int>()
+    private val worldSeedsByWorld = WeakHashMap<World, ArrayList<DimensionalWorldSeed>>()
     private val forms = arrayOf(
         "Tesseract Anchor", "W-Gate", "Hyper Habitat", "Axiom Observatory",
         "Dimensional Foundry", "Hyper Garden", "Foldspace Tower", "World Seed"
@@ -122,6 +142,56 @@ object DimensionalSystems {
     @Synchronized fun snapshotCells(world: World): List<DimensionalCell> = cells(world).toList()
     @Synchronized fun lifeForms(world: World): MutableList<DimensionalLifeForm> = lifeFormsByWorld.getOrPut(world) { ArrayList() }
     @Synchronized fun snapshotLifeForms(world: World): List<DimensionalLifeForm> = lifeForms(world).map { it.copy() }
+    @Synchronized fun worldSeeds(world: World): MutableList<DimensionalWorldSeed> =
+        worldSeedsByWorld.getOrPut(world) { ArrayList() }
+    @Synchronized fun snapshotWorldSeeds(world: World): List<DimensionalWorldSeed> =
+        worldSeeds(world).map { it.copy() }
+
+    /** Advance seeded habitats slowly; local 4D ecology and nearby life determine their growth. */
+    @Synchronized fun stepWorldSeeds(world: World, deltaSeconds: Float) {
+        val dt = deltaSeconds.coerceIn(0f, 2f)
+        if (dt <= 0f) return
+        val structures = state(world).structures.associateBy { it.id }
+        val seeds = worldSeeds(world)
+        val inhabitants = lifeForms(world)
+        seeds.removeAll { it.structureId !in structures || structures[it.structureId]?.form != "World Seed" }
+        for (seed in seeds) {
+            val anchor = structures[seed.structureId] ?: continue
+            val biome = DimensionalTerrain.biomeAt(world.seed, anchor.x, anchor.y, anchor.z, anchor.w)
+            val suitability = when (biome) {
+                DimensionalBiome.LIFEWEAVE_BASIN -> 1.35f
+                DimensionalBiome.AXIOM_PLAINS -> 1.08f
+                DimensionalBiome.GRAVITY_GARDEN -> 0.96f
+                DimensionalBiome.CHRONAL_FOREST -> 0.92f
+                DimensionalBiome.MEMORY_EXPANSE -> 0.86f
+                DimensionalBiome.STELLAR_CRAGS -> 0.72f
+                DimensionalBiome.VOID_OCEAN -> 0.64f
+                DimensionalBiome.FOLDSPACE_RIFT -> 0.38f
+            }
+            var nearbyLife = 0
+            for (life in inhabitants) {
+                if (!life.alive) continue
+                val dx = life.x - anchor.x
+                val dy = life.y - anchor.y
+                val dz = (life.z - anchor.z) * 0.45f
+                val dw = (life.w - anchor.w) * 0.45f
+                if (dx * dx + dy * dy + dz * dz + dw * dw <= 144f) nearbyLife++
+            }
+            val growth = 0.000025f + suitability * 0.000035f + nearbyLife.coerceAtMost(8) * 0.000002f
+            seed.maturity = (seed.maturity + dt * growth).coerceAtMost(1f)
+            val stabilityDelta = (suitability - 0.62f) * 0.000012f * dt
+            seed.stability = (seed.stability + stabilityDelta).coerceIn(0.05f, 0.98f)
+            seed.biomass = (seed.maturity * (0.65f + seed.stability * 0.35f)).coerceIn(0f, 1f)
+            if (!seed.ecosystemAwakened && seed.maturity >= 0.75f && seed.stability >= 0.45f &&
+                inhabitants.size < 500) {
+                val awakened = spawnLifeForm(world, anchor.x, anchor.y, anchor.z, anchor.w, "Lifeweave Sylph")
+                if (awakened != null) {
+                    seed.ecosystemAwakened = true
+                    world.log(anchor.name + " awakened its first native life-form")
+                }
+            }
+        }
+    }
     private val lifeSpecies = arrayOf("Axiom Grazer", "Void Ray", "Chronal Moth", "Stellar Carapace", "Lifeweave Sylph", "Foldspace Stalker", "Gravity Koi", "Memory Wisp")
 
     @Synchronized fun spawnLifeForm(world: World, x: Float, y: Float, z: Float, w: Float, species: String? = null): DimensionalLifeForm? {
@@ -144,6 +214,7 @@ object DimensionalSystems {
     @Synchronized fun stepLifeForms(world: World, deltaSeconds: Float) {
         val dt = deltaSeconds.coerceIn(0f, 2f)
         if (dt <= 0f) return
+        stepWorldSeeds(world, dt)
         val inhabitants = lifeForms(world)
         val offspring = ArrayList<DimensionalLifeForm>()
         for (life in inhabitants) {
@@ -333,6 +404,7 @@ object DimensionalSystems {
         if (s.structures.size >= 2000) return null
         val id = s.nextId++
         val form = forms[Math.floorMod(s.nextForm++, forms.size)]
+        if (form == "World Seed" && worldSeeds(world).size >= 128) return null
         val item = DimensionalStructure(
             id, form + " #" + id, form,
             x.coerceIn(0f, (world.w - 1).toFloat()),
@@ -341,6 +413,7 @@ object DimensionalSystems {
             if (form == "World Seed") 1.35f else 1f
         )
         s.structures.add(item)
+        if (form == "World Seed") worldSeeds(world).add(DimensionalWorldSeed(id))
         world.log("A fourth-dimensional " + form + " was authored at W=" + "%.2f".format(item.w))
         return item
     }
@@ -372,7 +445,11 @@ object DimensionalSystems {
         return item.z
     }
 
-    @Synchronized fun delete(world: World, id: Int): Boolean = state(world).structures.removeAll { it.id == id }
+    @Synchronized fun delete(world: World, id: Int): Boolean {
+        val removed = state(world).structures.removeAll { it.id == id }
+        if (removed) worldSeeds(world).removeAll { it.structureId == id }
+        return removed
+    }
 
     @Synchronized fun nearest(world: World, x: Float, y: Float, observerZ: Float, observerW: Float, radius: Float): DimensionalStructure? =
         state(world).structures.asSequence()
@@ -394,6 +471,7 @@ object DimensionalSystems {
             appendLine("Constructed 4D objects: " + s.structures.size + " / 2000")
             appendLine("Authored 4D hypervoxels: " + cells(world).size + " / 10000")
             appendLine("Living 4D organisms: " + lifeForms(world).count { it.alive } + " / 500")
+            appendLine("World Seeds: " + worldSeeds(world).size + " / 128")
             val biome = DimensionalTerrain.biomeAt(world.seed, world.w * 0.5f, world.h * 0.5f, s.observerZ, s.observerW)
             appendLine("Current 4D biome: " + biome.title)
             appendLine("Resource signature: " + biome.resource)
@@ -406,6 +484,15 @@ object DimensionalSystems {
                 appendLine("#" + item.id + " " + item.name)
                 appendLine("X=" + "%.1f".format(item.x) + " Y=" + "%.1f".format(item.y) +
                     " Z=" + "%.1f".format(item.z) + " W=" + "%.2f".format(item.w))
+            }
+            for (seed in worldSeeds(world).takeLast(20).asReversed()) {
+                val anchor = s.structures.firstOrNull { it.id == seed.structureId } ?: continue
+                appendLine("WORLD SEED #" + seed.structureId + " — " + seed.stage)
+                appendLine("Maturity=" + "%.1f".format(seed.maturity * 100f) + "% Stability=" +
+                    "%.1f".format(seed.stability * 100f) + "% Biomass=" + "%.1f".format(seed.biomass * 100f) + "%")
+                appendLine("Native ecosystem: " + if (seed.ecosystemAwakened) "awakened" else "forming")
+                appendLine("Anchor: X=" + anchor.x.toInt() + " Y=" + anchor.y.toInt() +
+                    " Z=" + anchor.z.toInt() + " W=" + anchor.w.toInt())
             }
         }
     }
@@ -474,10 +561,11 @@ object DimensionalSystems {
             val current = state(world)
             val camera = camera(world)
             val envelope = DimensionalSaveEnvelope(
-                4, current.observerW, current.observerZ, current.nextId, current.nextForm,
+                5, current.observerW, current.observerZ, current.nextId, current.nextForm,
                 ArrayList(current.structures), ArrayList(cells(world)), nextMaterialByWorld[world] ?: 0,
                 camera.xw, camera.yw, camera.zw, camera.xy, camera.xz, camera.yz,
-                ArrayList(lifeForms(world)), nextLifeIdByWorld[world] ?: 1
+                ArrayList(lifeForms(world)), nextLifeIdByWorld[world] ?: 1,
+                ArrayList(worldSeeds(world))
             )
             ObjectOutputStream(temp.outputStream().buffered()).use { it.writeObject(envelope) }
             if (target.exists()) {
@@ -506,9 +594,10 @@ object DimensionalSystems {
                 val nextMaterial: Int
                 lifeFormsByWorld[world] = ArrayList()
                 nextLifeIdByWorld[world] = 1
+                worldSeedsByWorld[world] = ArrayList()
                 when (raw) {
                     is DimensionalSaveEnvelope -> {
-                        if (raw.version !in 1..4) continue
+                        if (raw.version !in 1..5) continue
                         loaded = DimensionalState().apply {
                             observerW = raw.observerW
                             observerZ = raw.observerZ
@@ -524,6 +613,21 @@ object DimensionalSystems {
                         if (savedLife.size > 500) savedLife.subList(500, savedLife.size).clear()
                         lifeFormsByWorld[world] = savedLife
                         nextLifeIdByWorld[world] = maxOf(1, raw.nextLifeId, (savedLife.maxOfOrNull { it.id } ?: 0) + 1)
+                        val savedSeeds = raw.worldSeeds ?: ArrayList()
+                        val validSeedStructures = loaded.structures.filter { it.form == "World Seed" }.map { it.id }.toHashSet()
+                        savedSeeds.removeAll {
+                            it.structureId <= 0 || it.structureId !in validSeedStructures ||
+                                !it.maturity.isFinite() || !it.stability.isFinite() || !it.biomass.isFinite()
+                        }
+                        val uniqueSeedIds = HashSet<Int>()
+                        savedSeeds.removeAll { !uniqueSeedIds.add(it.structureId) }
+                        for (seed in savedSeeds) {
+                            seed.maturity = seed.maturity.coerceIn(0f, 1f)
+                            seed.stability = seed.stability.coerceIn(0.05f, 0.98f)
+                            seed.biomass = seed.biomass.coerceIn(0f, 1f)
+                        }
+                        if (savedSeeds.size > 128) savedSeeds.subList(128, savedSeeds.size).clear()
+                        worldSeedsByWorld[world] = savedSeeds
                     }
                     is DimensionalStateLegacyCompat -> {
                         loaded = DimensionalState().apply {
@@ -561,6 +665,14 @@ object DimensionalSystems {
                 loadedCells.removeAll { it.x !in 0 until world.w || it.y !in 0 until world.h || it.material !in materials }
                 if (loadedCells.size > 10000) loadedCells.subList(10000, loadedCells.size).clear()
                 loaded.nextId = maxOf(1, loaded.nextId, (loaded.structures.maxOfOrNull { it.id } ?: 0) + 1)
+                val loadedWorldSeeds = worldSeedsByWorld[world] ?: ArrayList()
+                val savedSeedIds = loadedWorldSeeds.map { it.structureId }.toHashSet()
+                for (structure in loaded.structures) {
+                    if (structure.form == "World Seed" && structure.id !in savedSeedIds && loadedWorldSeeds.size < 128) {
+                        loadedWorldSeeds.add(DimensionalWorldSeed(structure.id))
+                    }
+                }
+                worldSeedsByWorld[world] = loadedWorldSeeds
                 states[world] = loaded
                 cellsByWorld[world] = loadedCells
                 nextMaterialByWorld[world] = Math.floorMod(nextMaterial, materials.size)
@@ -572,6 +684,7 @@ object DimensionalSystems {
         cellsByWorld[world] = ArrayList()
         lifeFormsByWorld[world] = ArrayList()
         nextLifeIdByWorld[world] = 1
+        worldSeedsByWorld[world] = ArrayList()
         nextMaterialByWorld[world] = 0
         camerasByWorld[world] = DimensionalCameraState()
     }

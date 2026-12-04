@@ -239,6 +239,42 @@ class DimensionalSystemsTest {
         assertTrue(second.reproductionCooldown > 0f)
     }
 
+    @Test fun worldSeedsMatureIntoPersistentSelfGrowingHabitats() {
+        val dir = createTempDir(prefix = "luo-world-seed-")
+        try {
+            val world = World(64, 64, 122L)
+            var seedStructure: DimensionalStructure? = null
+            repeat(8) { seedStructure = DimensionalSystems.create(world, 20f, 22f) }
+            val structure = seedStructure!!
+            assertEquals("World Seed", structure.form)
+            val seed = DimensionalSystems.worldSeeds(world).single()
+            assertEquals(structure.id, seed.structureId)
+            assertEquals("Dormant", seed.stage)
+
+            seed.maturity = 0.74999f
+            seed.stability = 0.70f
+            DimensionalSystems.stepWorldSeeds(world, 2f)
+            assertTrue(seed.maturity > 0.74f)
+            assertEquals("Biosphere", seed.stage)
+            assertTrue(seed.ecosystemAwakened)
+            assertEquals(1, DimensionalSystems.snapshotLifeForms(world).size)
+            assertEquals("Lifeweave Sylph", DimensionalSystems.snapshotLifeForms(world).single().species)
+
+            DimensionalSystems.save(dir, "seed", world)
+            val restored = World(64, 64, 122L)
+            DimensionalSystems.load(dir, "seed", restored)
+            val saved = DimensionalSystems.snapshotWorldSeeds(restored).single()
+            assertEquals(structure.id, saved.structureId)
+            assertEquals(seed.maturity, saved.maturity, 0.0001f)
+            assertEquals(seed.stability, saved.stability, 0.0001f)
+            assertTrue(saved.ecosystemAwakened)
+            assertEquals(1, DimensionalSystems.snapshotLifeForms(restored).size)
+
+            assertTrue(DimensionalSystems.delete(restored, structure.id))
+            assertTrue(DimensionalSystems.snapshotWorldSeeds(restored).isEmpty())
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun fourDimensionalPredatorsFeedAcrossAllFourCoordinates() {
         val world = World(64, 64, 121L)
         val predator = DimensionalSystems.spawnLifeForm(world, 30f, 30f, 2f, 3f, "Void Ray")!!
