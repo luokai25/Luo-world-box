@@ -14,6 +14,12 @@ class SpatialCameraGestureController(initialCamera: Camera3DState) {
     var camera: Camera3DState = initialCamera.normalized()
         private set
 
+    /** User-adjustable orbit response, in degrees per screen pixel. */
+    var orbitSensitivity: Float = DEFAULT_ORBIT_SENSITIVITY
+        set(value) {
+            field = value.coerceIn(MIN_ORBIT_SENSITIVITY, MAX_ORBIT_SENSITIVITY)
+        }
+
     private var dragX = 0f
     private var dragY = 0f
     private var dragOrbit = false
@@ -33,7 +39,7 @@ class SpatialCameraGestureController(initialCamera: Camera3DState) {
     fun dragTo(screenX: Float, screenY: Float): Camera3DState {
         val dx = screenX - dragX
         val dy = screenY - dragY
-        camera = if (dragOrbit) camera.orbit(dx, dy) else camera.panScreen(dx, dy)
+        camera = if (dragOrbit) camera.orbit(dx, dy, orbitSensitivity) else camera.panScreen(dx, dy)
         dragX = screenX
         dragY = screenY
         return camera
@@ -80,6 +86,17 @@ class SpatialCameraGestureController(initialCamera: Camera3DState) {
     fun endGesture() {
         dragX = 0f
         dragY = 0f
+        dragOrbit = false
+        pinchX = 0f
+        pinchY = 0f
         pinchDistance = 1f
+        pinchWidth = 1f
+        pinchHeight = 1f
+    }
+
+    companion object {
+        const val DEFAULT_ORBIT_SENSITIVITY = 0.35f
+        const val MIN_ORBIT_SENSITIVITY = 0.05f
+        const val MAX_ORBIT_SENSITIVITY = 1.5f
     }
 }
