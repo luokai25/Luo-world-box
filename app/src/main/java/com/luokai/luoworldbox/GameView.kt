@@ -3073,12 +3073,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val worldPoint = worldAtScreen(sx, sy)
         val wx = worldPoint.x
         val wy = worldPoint.y
-        val state = DimensionalSystems.state(target)
-        val z = state.observerZ
-        val w = state.observerW
         cmds.add(Runnable {
             if (world !== target) return@Runnable
-            val result = DimensionalSystems.harvestResource(target, wx, wy, z, w)
+            // Dimensional state is owned by the simulation thread; read it here rather
+            // than touching the per-world state map from Android's input thread.
+            val state = DimensionalSystems.state(target)
+            val result = DimensionalSystems.harvestResource(
+                target, wx, wy, state.observerZ, state.observerW
+            )
             if (result == null) toasts.add("Dimensional resource capacity reached")
             else toasts.add("Harvested " + result.cell.material + " • " + result.biome.title)
             toastLife.add(4f)
