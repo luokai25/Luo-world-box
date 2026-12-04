@@ -47,7 +47,7 @@ data class Camera3DState(
         val s = sin(radians).toFloat()
         val safeZoom = zoom.coerceAtLeast(MIN_ZOOM)
         val pitch = Math.toRadians(pitchDegrees.coerceIn(MIN_PITCH, MAX_PITCH).toDouble())
-        val groundY = deltaY / (safeZoom * sin(pitch).toFloat()).coerceAtLeast(0.08f)
+        val groundY = deltaY / (safeZoom * sin(pitch).toFloat())
         val groundX = deltaX / safeZoom
         val dx = groundX * c + groundY * s
         val dy = -groundX * s + groundY * c
@@ -84,7 +84,7 @@ data class Camera3DState(
         val pitch = Math.toRadians(pitchDegrees.coerceIn(MIN_PITCH, MAX_PITCH).toDouble())
         val rotatedX = (screenX - viewportWidth * 0.5f) / zoom.coerceAtLeast(MIN_ZOOM)
         val rotatedY = (screenY - viewportHeight * 0.5f) /
-            (zoom.coerceAtLeast(MIN_ZOOM) * sin(pitch).toFloat()).coerceAtLeast(0.08f)
+            (zoom.coerceAtLeast(MIN_ZOOM) * sin(pitch).toFloat())
         val yaw = Math.toRadians(yawDegrees.toDouble())
         val worldDx = rotatedX * cos(yaw).toFloat() + rotatedY * sin(yaw).toFloat()
         val worldDy = -rotatedX * sin(yaw).toFloat() + rotatedY * cos(yaw).toFloat()
