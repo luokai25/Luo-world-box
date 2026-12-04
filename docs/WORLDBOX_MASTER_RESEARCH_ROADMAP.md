@@ -360,6 +360,7 @@ Clarification: the requested "4D dimension" means a touch-controlled spatial 3D 
 - [x] Camera mathematics: yaw, pitch, orthographic projection, ground unprojection, anchored zoom and top-down reset (Camera3DState.kt; automated tests).
 - [x] Deterministic render-only terrain elevation mapping derived from existing tile IDs and world seed (SpatialTerrain.kt); no save migration.
 - [x] Exposed vertical terrain-face geometry model and tests for cliffs, height differences, water level and deterministic sampling.
+- [x] Camera-projected terrain mesh data for tile top quads and exposed vertical cliff quads, with geometry tests (`SpatialTerrainMesh.kt`); renderer integration remains pending.
 - [ ] Connect camera state to the live GameView renderer and touch gestures; preserve painting, selection, dimensional tools and minimap behaviour.
 - [ ] Draw elevation-aware terrain top surfaces and visible vertical cliff faces in the live renderer.
 - [ ] Replace the flat-world backdrop with real independent floating-island geometry, altitude, underside silhouettes and shadows.
