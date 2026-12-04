@@ -30,6 +30,18 @@ class SpatialIslandPickerTest {
         assertNull(hit)
     }
 
+    @Test fun hitEllipseRotatesWithCameraYaw() {
+        val camera = Camera3DState(30f, 30f, yawDegrees = 90f, pitchDegrees = 48f, zoom = 8f)
+        val island = SpatialIslandInput(7, 30f, 30f, 6f, 14f)
+        val transform = SpatialWorldTransform(camera, 720f, 520f)
+        val pointAlongWorldX = transform.project(33f, 30f, 14f)
+        val hit = SpatialIslandPicker.pick(
+            listOf(island), camera, 720f, 520f,
+            pointAlongWorldX.x, pointAlongWorldX.y, 0.0
+        )
+        assertEquals(island.id, hit?.island?.id)
+    }
+
     @Test fun overlappingIslandHitsChooseTheClosestProjectedCenter() {
         val camera = Camera3DState(0f, 0f, pitchDegrees = 52f, zoom = 8f)
         val islands = listOf(

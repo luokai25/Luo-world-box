@@ -25,11 +25,22 @@ object SpatialIslandPicker {
             val altitude = island.altitude +
                 (sin(timeSeconds * 0.55 + island.id * 1.7) * 0.22).toFloat()
             val center = transform.project(island.centerX, island.centerY, altitude)
-            val radiusX = max(12f, island.radius * camera.zoom)
-            val radiusY = radiusX * 0.78f
-            val dx = (screenX - center.x) / radiusX
-            val dy = (screenY - center.y) / radiusY
-            val distance = dx * dx + dy * dy
+            // Project both world-space radius axes. This keeps picking aligned with the
+            // rendered ellipse at every yaw/pitch instead of assuming screen-horizontal axes.
+            val hitRadius = max(island.radius, 12f / camera.zoom.coerceAtLeast(0.01f)) * 1.08f
+            val axisX = transform.project(island.centerX + hitRadius, island.centerY, altitude)
+            val axisY = transform.project(island.centerX, island.centerY + hitRadius, altitude)
+            val ux = axisX.x - center.x
+            val uy = axisX.y - center.y
+            val vx = axisY.x - center.x
+            val vy = axisY.y - center.y
+            val determinant = ux * vy - uy * vx
+            if (kotlin.math.abs(determinant) < 0.0001f) return@mapNotNull null
+            val dx = screenX - center.x
+            val dy = screenY - center.y
+            val localX = (dx * vy - dy * vx) / determinant
+            val localY = (ux * dy - uy * dx) / determinant
+            val distance = localX * localX + localY * localY
             if (distance <= 1f) SpatialIslandHit(island, distance) else null
         }.minByOrNull { it.normalizedDistance }
     }
