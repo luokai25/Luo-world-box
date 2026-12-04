@@ -589,7 +589,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun apply(w: World, p: Power, x: Float, y: Float) {
         val r = if (p.brush) brushSizes[brushIdx] else 1
-        if (p.id in undoableTerrainPowers) captureTerrainArea(w, x, y, r)
+        if (p.id in undoableTerrainPowers) {
+            captureTerrainArea(w, x, y, r)
+        } else {
+            // A later non-undoable world action invalidates earlier terrain snapshots.
+            // This prevents undo from overwriting newer destruction, terrain changes or fire.
+            terrainUndo.clear()
+            terrainRedo.clear()
+            undoCount = 0
+            redoCount = 0
+        }
         if (p.id.startsWith("spawn:")) {
             repeat(max(1, r)) { w.applyPower(p.id, x, y, r) }
         } else {
