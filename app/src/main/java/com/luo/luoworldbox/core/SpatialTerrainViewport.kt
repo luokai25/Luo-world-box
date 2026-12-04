@@ -7,7 +7,8 @@ import kotlin.math.min
 
 data class SpatialTerrainFrame(
     val minTileX: Int, val minTileY: Int, val maxTileX: Int, val maxTileY: Int,
-    val quads: List<SpatialMeshQuad>
+    val quads: List<SpatialMeshQuad>,
+    val sampleStep: Int = 1
 )
 
 /** CPU viewport mesher with bounded sampling, screen culling and painter ordering. */
@@ -40,6 +41,12 @@ object SpatialTerrainViewport {
         val maxY = min(worldHeight - 1, ceil(corners.maxOf { it.y }).toInt() + margin)
         if (minX > maxX || minY > maxY) return SpatialTerrainFrame(minX, minY, maxX, maxY, emptyList())
 
+        val visibleWidth = (maxX - minX + 1).coerceAtLeast(0)
+        val visibleHeight = (maxY - minY + 1).coerceAtLeast(0)
+        val visibleSamples = visibleWidth.toLong() * visibleHeight.toLong()
+        val sampleStep = if (visibleSamples <= MAX_TERRAIN_SAMPLES) 1 else
+            ceil(kotlin.math.sqrt(visibleSamples.toDouble() / MAX_TERRAIN_SAMPLES)).toInt().coerceAtLeast(1)
+
         val samples = HashMap<Long, SpatialTerrainSample>()
         fun key(x: Int, y: Int) = (y.toLong() shl 32) xor (x.toLong() and 0xffffffffL)
         fun sample(x: Int, y: Int): SpatialTerrainSample? {
@@ -47,10 +54,17 @@ object SpatialTerrainViewport {
             return samples.getOrPut(key(x, y)) { SpatialTerrain.sample(x, y, tileAt(x, y), worldSeed) }
         }
         val quads = ArrayList<SpatialMeshQuad>()
-        for (y in minY..maxY) for (x in minX..maxX) {
+        for (y in minY..maxY step sampleStep) for (x in minX..maxX step sampleStep) {
             val center = sample(x, y) ?: continue
-            val neighbors = listOfNotNull(sample(x, y - 1), sample(x + 1, y), sample(x, y + 1), sample(x - 1, y))
-            for (quad in SpatialTerrainMesh.buildTile(center, neighbors, transform)) {
+            val neighbors = listOfNotNull(
+                sample(x, y - sampleStep),
+                sample(x + sampleStep, y),
+                sample(x, y + sampleStep),
+                sample(x - sampleStep, y)
+            )
+            val blockWidth = min(sampleStep, worldWidth - x)
+            val blockHeight = min(sampleStep, worldHeight - y)
+            for (quad in SpatialTerrainMesh.buildTile(center, neighbors, transform, blockWidth, blockHeight)) {
                 val left = min(min(quad.a.x, quad.b.x), min(quad.c.x, quad.d.x))
                 val right = max(max(quad.a.x, quad.b.x), max(quad.c.x, quad.d.x))
                 val top = min(min(quad.a.y, quad.b.y), min(quad.c.y, quad.d.y))
@@ -60,7 +74,10 @@ object SpatialTerrainViewport {
         }
         return SpatialTerrainFrame(
             minX, minY, maxX, maxY,
-            quads.sortedBy { (it.a.y + it.b.y + it.c.y + it.d.y) * 0.25f }
+            quads.sortedBy { (it.a.y + it.b.y + it.c.y + it.d.y) * 0.25f },
+            sampleStep
         )
     }
+
+    const val MAX_TERRAIN_SAMPLES = 24000
 }
