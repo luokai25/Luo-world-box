@@ -44,6 +44,9 @@ import com.luo.luoworldbox.core.WorldViewTransform
 import com.luo.luoworldbox.core.Camera3DState
 import com.luo.luoworldbox.core.SpatialIslandInput
 import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
+import com.luo.luoworldbox.core.SpatialAtmosphere
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
 import com.luokai.luoworldbox.core.Zone
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -87,6 +90,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val sprites = SpriteBank()
     private val settlementBoundaryPath = Path()
     private val spatialPath = Path()
+    private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val settlementBoundaryRadii = FloatArray(36)
     private val ui = Handler(Looper.getMainLooper())
     private val cmds = ConcurrentLinkedQueue<Runnable>()
@@ -840,8 +844,78 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
     }
 
+    /** Atmospheric gradient, distant stars and parallax cloud layers behind the world. */
+    private fun drawSpatialSky(canvas: Canvas, w: World) {
+        val night = w.nightLevel().coerceIn(0f, 1f)
+        val dayTop = 0xFF142B4A.toInt()
+        val dayMiddle = 0xFF426D8D.toInt()
+        val dayHorizon = 0xFF9AB8C3.toInt()
+        val nightTop = 0xFF070D22.toInt()
+        val nightMiddle = 0xFF182748.toInt()
+        val nightHorizon = 0xFF46566F.toInt()
+        fun blend(day: Int, dark: Int): Int {
+            val inverse = 1f - night
+            val a = ((day ushr 24) * inverse + (dark ushr 24) * night).toInt()
+            val red = (((day shr 16) and 255) * inverse + ((dark shr 16) and 255) * night).toInt()
+            val green = (((day shr 8) and 255) * inverse + ((dark shr 8) and 255) * night).toInt()
+            val blue = ((day and 255) * inverse + (dark and 255) * night).toInt()
+            return (a shl 24) or (red shl 16) or (green shl 8) or blue
+        }
+        skyPaint.shader = LinearGradient(
+            0f, 0f, 0f, height.toFloat(),
+            intArrayOf(blend(dayTop, nightTop), blend(dayMiddle, nightMiddle), blend(dayHorizon, nightHorizon)),
+            floatArrayOf(0f, 0.58f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), skyPaint)
+        skyPaint.shader = null
+
+        if (night > 0.45f) {
+            for (star in 0 until 54) {
+                val hx = TileRender.hash(star * 37 + w.seed.toInt(), star * 19 + 11)
+                val hy = TileRender.hash(star * 13 + 7, star * 43 + w.seed.toInt())
+                val x = (hx and 0x7FFFFFFF) % max(1, width)
+                val y = (hy and 0x7FFFFFFF) % max(1, (height * 0.48f).toInt().coerceAtLeast(1))
+                val alpha = (night * (95 + star % 5 * 24)).toInt().coerceIn(0, 210)
+                fill.color = (alpha shl 24) or 0x00E8F2FF
+                canvas.drawCircle(x.toFloat(), y.toFloat(), (0.6f + star % 3 * 0.35f) * dp, fill)
+            }
+        } else {
+            addPaint.color = ((1f - night) * 34f).toInt().shl(24) or 0x00FFE7B0
+            canvas.drawCircle(width * 0.78f, height * 0.19f, 58f * dp, addPaint)
+            addPaint.color = ((1f - night) * 62f).toInt().shl(24) or 0x00FFF1C9
+            canvas.drawCircle(width * 0.78f, height * 0.19f, 23f * dp, addPaint)
+        }
+
+        val clouds = SpatialAtmosphere.clouds(
+            w.seed, w.time, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
+            spatialCamera.yawDegrees, spatialCamera.pitchDegrees
+        )
+        for (cloud in clouds) {
+            val alpha = (cloud.alpha * (1f - night * 0.38f)).toInt().coerceIn(8, 58)
+            fill.color = (alpha shl 24) or 0x00F1F6FF
+            val left = cloud.x
+            val top = cloud.y
+            dst.set(left, top, left + cloud.width, top + cloud.height)
+            canvas.drawOval(dst, fill)
+            canvas.drawCircle(left + cloud.width * 0.28f, top + cloud.height * 0.28f,
+                cloud.height * 0.62f, fill)
+            canvas.drawCircle(left + cloud.width * 0.58f, top + cloud.height * 0.12f,
+                cloud.height * 0.78f, fill)
+            canvas.drawCircle(left + cloud.width * 0.78f, top + cloud.height * 0.36f,
+                cloud.height * 0.56f, fill)
+        }
+        skyPaint.shader = LinearGradient(
+            0f, height * 0.46f, 0f, height.toFloat(),
+            intArrayOf(0x00000000, 0x287DA9C3, 0x4A8CB7C8),
+            null, Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, height * 0.46f, width.toFloat(), height.toFloat(), skyPaint)
+        skyPaint.shader = null
+    }
+
     /** Draw elevated terrain and independent sky islands in projected screen space. */
     private fun drawSpatialScene(canvas: Canvas, w: World) {
+        drawSpatialSky(canvas, w)
         val camera = spatialCamera
         val scene = SpatialWorldSceneBuilder.build(
             worldWidth = w.w,
