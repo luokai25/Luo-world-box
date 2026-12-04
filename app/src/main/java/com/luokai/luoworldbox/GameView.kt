@@ -297,10 +297,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun failLoad(requestId: Long, message: String) {
+        if (requestId != loadRequestId) return
+        loading = false
+        loadingText = message
         cmds.add(Runnable {
             if (requestId != loadRequestId) return@Runnable
-            loading = false
-            loadingText = message
             toasts.add(message)
             toastLife.add(6f)
             if (toasts.size > 5) {
