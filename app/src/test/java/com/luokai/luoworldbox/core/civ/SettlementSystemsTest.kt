@@ -40,6 +40,12 @@ class SettlementSystemsTest {
         assertFalse(SettlementSystems.shouldFoundColony(4, 0, 96))
     }
 
+    @Test fun colonyAdultRequirementAdaptsToSmallHousingCaps() {
+        assertEquals(4, SettlementSystems.minimumColonyAdults(4, 96))
+        assertEquals(6, SettlementSystems.minimumColonyAdults(24, 96))
+        assertEquals(0, SettlementSystems.minimumColonyAdults(0, 96))
+    }
+
     @Test fun kingdomCapacityScalesWithSettlementsAndUrbanCenters() {
         assertTrue(SettlementSystems.kingdomPopulationLimit(5, 2, 8) >
             SettlementSystems.kingdomPopulationLimit(1, 0, 0))
