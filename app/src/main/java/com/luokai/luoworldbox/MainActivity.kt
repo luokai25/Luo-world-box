@@ -110,7 +110,7 @@ class MainActivity : Activity(), GameView.Host {
                     if (!isFinishing && !isDestroyed) {
                         AlertDialog.Builder(this)
                             .setTitle("World save could not be opened")
-                            .setMessage("$message\n\nYou can retry later or create a new world. Creating a new world will not delete the existing autosave.")
+                            .setMessage("$message\n\nYou can retry later or create a new world. The existing autosave may be replaced when the new world is next saved.")
                             .setPositiveButton("Create a new world") { _, _ ->
                                 view.newWorld(Templates.ALL[0].cfg.copyConfig())
                             }
