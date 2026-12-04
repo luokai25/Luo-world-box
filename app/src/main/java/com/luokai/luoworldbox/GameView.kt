@@ -927,7 +927,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun handleHeld(w: World, nowMs: Long) {
         val p = selected
         if (mode != MODE_PAINT || p == null) return
-        val worldPoint = terrainPointAtScreen(paintX, paintY, w) ?: return
+        val worldPoint = terrainPointAtScreen(paintX, paintY, w) ?: run {
+            firstPaint = true
+            return
+        }
         val wx = worldPoint.x
         val wy = worldPoint.y
         if (firstPaint) {
