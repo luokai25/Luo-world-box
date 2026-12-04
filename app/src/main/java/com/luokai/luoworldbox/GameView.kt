@@ -3,6 +3,7 @@ package com.luokai.luoworldbox
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
@@ -40,6 +41,9 @@ import com.luokai.luoworldbox.core.Village
 import com.luokai.luoworldbox.core.WorldConfig
 import com.luokai.luoworldbox.core.WorldGen
 import com.luo.luoworldbox.core.WorldViewTransform
+import com.luo.luoworldbox.core.Camera3DState
+import com.luo.luoworldbox.core.SpatialIslandInput
+import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luokai.luoworldbox.core.TowerSystems
 import com.luokai.luoworldbox.core.Zone
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -82,6 +86,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile var sfx: Sfx? = null
     private val sprites = SpriteBank()
     private val settlementBoundaryPath = Path()
+    private val spatialPath = Path()
     private val settlementBoundaryRadii = FloatArray(36)
     private val ui = Handler(Looper.getMainLooper())
     private val cmds = ConcurrentLinkedQueue<Runnable>()
@@ -93,6 +98,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var camY = 64f
     @Volatile private var zoom = 5f
     @Volatile private var needFit = true
+    @Volatile private var spatialViewEnabled = false
+    @Volatile private var spatialCamera = Camera3DState(64f, 64f)
 
     // HUD state
     private val speeds = intArrayOf(1, 2, 4, 8)
@@ -143,6 +150,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_DIMENSION_ROTATE = 11
     private val MODE_DIMENSION_HARVEST = 12
     private val MODE_PANEL = 13
+    private val MODE_SPATIAL_TOGGLE = 14
+    private val MODE_CAMERA_TOPDOWN = 15
     @Volatile private var panelOpen = false
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
@@ -752,8 +761,158 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     // ------------------------------------------------------------------ shared world/screen coordinates
     /** All world-targeting input uses the same projection contract as rendering. */
     private fun worldAtScreen(screenX: Float, screenY: Float) =
-        WorldViewTransform.legacy(camX, camY, zoom, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f))
-            .unprojectGround(screenX, screenY)
+        if (spatialViewEnabled) {
+            spatialCamera.unprojectGround(
+                screenX, screenY, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f)
+            )
+        } else {
+            WorldViewTransform.legacy(camX, camY, zoom, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f))
+                .unprojectGround(screenX, screenY)
+        }
+
+    private fun spatialToggleRect(out: RectF) {
+        val buttonWidth = 42f * dp
+        out.set(width * 0.5f - buttonWidth - 3f * dp, 28f * dp,
+            width * 0.5f - 3f * dp, 28f * dp + 46f * dp)
+    }
+
+    private fun cameraTopDownRect(out: RectF) {
+        val left = width * 0.5f + 3f * dp
+        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
+    }
+
+    private fun toggleSpatialView() {
+        if (spatialViewEnabled) {
+            camX = spatialCamera.centerX
+            camY = spatialCamera.centerY
+            zoom = spatialCamera.zoom
+            spatialViewEnabled = false
+            toasts.add("Top-down world view")
+        } else {
+            spatialCamera = Camera3DState(
+                camX, camY, yawDegrees = 0f, pitchDegrees = 58f,
+                zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+            )
+            spatialViewEnabled = true
+            toasts.add("Spatial view • drag to orbit")
+        }
+        if (toasts.size > 5) toasts.removeAt(0)
+        toastLife.add(3f)
+        while (toastLife.size > toasts.size) toastLife.removeAt(0)
+    }
+
+    private fun setCameraTopDown() {
+        if (!spatialViewEnabled) {
+            spatialCamera = Camera3DState(
+                camX, camY, pitchDegrees = 90f,
+                zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+            )
+            spatialViewEnabled = true
+        } else {
+            spatialCamera = spatialCamera.topDown()
+        }
+        camX = spatialCamera.centerX
+        camY = spatialCamera.centerY
+        zoom = spatialCamera.zoom
+    }
+
+    private fun spatialCanvasMatrix(): Matrix {
+        val yaw = Math.toRadians(spatialCamera.yawDegrees.toDouble())
+        val pitch = Math.toRadians(spatialCamera.pitchDegrees.toDouble())
+        val c = kotlin.math.cos(yaw).toFloat()
+        val s = kotlin.math.sin(yaw).toFloat()
+        val p = kotlin.math.sin(pitch).toFloat()
+        val cx = width * 0.5f
+        val cy = height * 0.5f
+        return Matrix().apply {
+            setValues(floatArrayOf(
+                c, -s, cx - c * cx + s * cy,
+                s * p, c * p, cy - s * p * cx - c * p * cy,
+                0f, 0f, 1f
+            ))
+        }
+    }
+
+    /** Draw elevated terrain and independent sky islands in projected screen space. */
+    private fun drawSpatialScene(canvas: Canvas, w: World) {
+        val camera = spatialCamera
+        val scene = SpatialWorldSceneBuilder.build(
+            worldWidth = w.w,
+            worldHeight = w.h,
+            worldSeed = w.seed,
+            camera = camera,
+            viewportWidth = width.toFloat().coerceAtLeast(1f),
+            viewportHeight = height.toFloat().coerceAtLeast(1f),
+            timeSeconds = w.time,
+            islands = w.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) }
+        ) { x, y -> w.tiles[y * w.w + x].toInt() }
+
+        val path = spatialPath
+        for (quad in scene.terrain.quads) {
+            path.reset()
+            path.moveTo(quad.a.x, quad.a.y)
+            path.lineTo(quad.b.x, quad.b.y)
+            path.lineTo(quad.c.x, quad.c.y)
+            path.lineTo(quad.d.x, quad.d.y)
+            path.close()
+            val index = quad.tileY * w.w + quad.tileX
+            val base = TileRender.color(w, index, quad.tileX, quad.tileY, frame)
+            fill.color = if (quad.isVerticalFace) TileRender.scale(base, 0.52f) else base
+            canvas.drawPath(path, fill)
+            if (quad.isVerticalFace) {
+                stroke.color = 0x55301810
+                stroke.strokeWidth = max(0.6f * dp, 0.7f)
+                canvas.drawPath(path, stroke)
+            }
+        }
+
+        val transform = com.luo.luoworldbox.core.SpatialWorldTransform(
+            camera, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f)
+        )
+        for (island in scene.islands) {
+            val model = w.islands.firstOrNull { it.id == island.id } ?: continue
+            val shadow = transform.project(model.cx, model.cy, 0f)
+            fill.color = 0x55000000
+            val shadowRadius = model.r * camera.zoom * 0.9f
+            canvas.drawOval(
+                shadow.x - shadowRadius, shadow.y - shadowRadius * 0.34f,
+                shadow.x + shadowRadius, shadow.y + shadowRadius * 0.34f, fill
+            )
+
+            for (face in island.geometry.sideFaces) {
+                path.reset()
+                path.moveTo(face.a.x, face.a.y)
+                path.lineTo(face.b.x, face.b.y)
+                path.lineTo(face.c.x, face.c.y)
+                path.lineTo(face.d.x, face.d.y)
+                path.close()
+                fill.color = 0xFF51466F.toInt()
+                canvas.drawPath(path, fill)
+                stroke.color = 0x88513D72.toInt()
+                stroke.strokeWidth = 0.8f * dp
+                canvas.drawPath(path, stroke)
+            }
+
+            path.reset()
+            island.geometry.undersideRing.forEachIndexed { index, point ->
+                if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+            }
+            path.close()
+            fill.color = 0xFF29243E.toInt()
+            canvas.drawPath(path, fill)
+
+            path.reset()
+            island.geometry.topRing.forEachIndexed { index, point ->
+                if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+            }
+            path.close()
+            fill.color = 0xFF78A86C.toInt()
+            canvas.drawPath(path, fill)
+            stroke.color = 0xFFD5E6B5.toInt()
+            stroke.strokeWidth = 1.1f * dp
+            canvas.drawPath(path, stroke)
+        }
+    }
 
     // ------------------------------------------------------------------ touch
     override fun onTouchEvent(ev: MotionEvent): Boolean {
@@ -770,6 +929,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 downT = ev.eventTime; moved = false
                 menuRect(rect)
                 val mr = RectF(); miniRect(mr)
+                val spatialButton = RectF().also { spatialToggleRect(it) }.contains(ev.x, ev.y)
+                val topDownButton = RectF().also { cameraTopDownRect(it) }.contains(ev.x, ev.y)
                 val inMini = showMini && mr.contains(ev.x, ev.y)
                 if (inMini) jumpToMini(ev.x, ev.y, mr)
                 val inMenu = rect.contains(ev.x, ev.y)
@@ -777,6 +938,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 dimensionalUiAction = dimensionalActionAt(ev.x, ev.y)
                 val p = selected
                 mode = when {
+                    spatialButton -> MODE_SPATIAL_TOGGLE
+                    topDownButton -> MODE_CAMERA_TOPDOWN
                     dimensionalUiAction.isNotEmpty() -> MODE_DIMENSION_UI
                     inMini -> MODE_MINI
                     ev.y >= barTop -> { hudStartX = ev.x; hudScrollStart = scrollX; MODE_HUD }
@@ -824,11 +987,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         }
                     }
                     MODE_PAN -> {
-                        val previousGround = worldAtScreen(lastX, lastY)
-                        val currentGround = worldAtScreen(ev.x, ev.y)
-                        camX -= currentGround.x - previousGround.x
-                        camY -= currentGround.y - previousGround.y
-                        clampCamera()
+                        if (spatialViewEnabled) {
+                            spatialCamera = spatialCamera.orbit(ev.x - lastX, ev.y - lastY)
+                            camX = spatialCamera.centerX
+                            camY = spatialCamera.centerY
+                        } else {
+                            val previousGround = worldAtScreen(lastX, lastY)
+                            val currentGround = worldAtScreen(ev.x, ev.y)
+                            camX -= currentGround.x - previousGround.x
+                            camY -= currentGround.y - previousGround.y
+                            clampCamera()
+                        }
                     }
                     MODE_PAINT -> { paintX = ev.x; paintY = ev.y }
                     MODE_MINI -> { val mr = RectF(); miniRect(mr); jumpToMini(ev.x, ev.y, mr) }
@@ -848,12 +1017,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val mx = (ev.getX(0) + ev.getX(1)) / 2f
                         val my = (ev.getY(0) + ev.getY(1)) / 2f
                         val d = max(1f, hypot(ev.getX(0) - ev.getX(1), ev.getY(0) - ev.getY(1)))
-                        val anchor = worldAtScreen(zMidX, zMidY)
-                        zoom = (zoom * d / zDist).coerceIn(minZoom(), 64f)
-                        val afterZoom = worldAtScreen(mx, my)
-                        camX += anchor.x - afterZoom.x
-                        camY += anchor.y - afterZoom.y
-                        clampCamera()
+                        if (spatialViewEnabled) {
+                            spatialCamera = spatialCamera
+                                .panScreen(mx - zMidX, my - zMidY)
+                                .zoomAt(
+                                    d / zDist, mx, my,
+                                    width.toFloat().coerceAtLeast(1f),
+                                    height.toFloat().coerceAtLeast(1f)
+                                )
+                            camX = spatialCamera.centerX
+                            camY = spatialCamera.centerY
+                            zoom = spatialCamera.zoom
+                        } else {
+                            val anchor = worldAtScreen(zMidX, zMidY)
+                            zoom = (zoom * d / zDist).coerceIn(minZoom(), 64f)
+                            val afterZoom = worldAtScreen(mx, my)
+                            camX += anchor.x - afterZoom.x
+                            camY += anchor.y - afterZoom.y
+                            clampCamera()
+                        }
                         zMidX = mx; zMidY = my; zDist = d
                     }
                 }
@@ -889,6 +1071,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         }
                     }
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
+                    MODE_SPATIAL_TOGGLE -> if (tap) toggleSpatialView()
+                    MODE_CAMERA_TOPDOWN -> if (tap) setCameraTopDown()
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
@@ -1259,6 +1443,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             return
         }
+        if (spatialViewEnabled) {
+            spatialCamera = spatialCamera.copy(
+                centerX = camX, centerY = camY,
+                zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+            )
+        }
         val s = zoom
         val shakeAmt = fx.shake
         val shx = if (shakeAmt > 0.3f) (Math.random().toFloat() - 0.5f) * shakeAmt else 0f
@@ -1267,7 +1457,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val oy = height / 2f - camY * s + shy
         dst.set(ox, oy, ox + w.w * s, oy + w.h * s)
         mapPaint.isFilterBitmap = s < 1.2f
-        canvas.drawBitmap(bitmap!!, null, dst, mapPaint)
+        if (spatialViewEnabled) drawSpatialScene(canvas, w)
+        else canvas.drawBitmap(bitmap!!, null, dst, mapPaint)
+        canvas.save()
+        if (spatialViewEnabled) canvas.concat(spatialCanvasMatrix())
         val effDt = if (paused || appPaused || panelOpen) 0f else frameDt
         fx.begin(width, height, s, camX - width / 2f / s, camY - height / 2f / s, camX + width / 2f / s, camY + height / 2f / s)
         fx.update(w, effDt)
@@ -1275,10 +1468,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         stroke.color = 0x66FFFFFF; stroke.strokeWidth = 1.5f * dp
         canvas.drawRect(dst, stroke)
 
-        val vx0 = max(0, ((-ox) / s).toInt() - 1)
-        val vy0 = max(0, ((-oy) / s).toInt() - 1)
-        val vx1 = min(w.w - 1, ((width - ox) / s).toInt() + 1)
-        val vy1 = min(w.h - 1, ((height - oy) / s).toInt() + 1)
+        val reach = if (spatialViewEnabled) hypot(width.toFloat(), height.toFloat()) / max(1f, s) * 1.35f else 0f
+        val pitchReach = if (spatialViewEnabled) reach /
+            kotlin.math.sin(Math.toRadians(spatialCamera.pitchDegrees.toDouble())).toFloat().coerceAtLeast(0.2f) else 0f
+        val vx0 = if (spatialViewEnabled) max(0, (camX - reach).toInt() - 2) else max(0, ((-ox) / s).toInt() - 1)
+        val vy0 = if (spatialViewEnabled) max(0, (camY - pitchReach).toInt() - 2) else max(0, ((-oy) / s).toInt() - 1)
+        val vx1 = if (spatialViewEnabled) min(w.w - 1, (camX + reach).toInt() + 2) else min(w.w - 1, ((width - ox) / s).toInt() + 1)
+        val vy1 = if (spatialViewEnabled) min(w.h - 1, (camY + pitchReach).toInt() + 2) else min(w.h - 1, ((height - oy) / s).toInt() + 1)
 
         // kingdom borders
         if (showBorders && s >= 1.0f) drawVillages(canvas, w, s, ox, oy)
@@ -1455,6 +1651,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawDayNight(canvas, w, s, ox, oy)
         if (dimensionalView) drawDimensionalWorld(canvas, w, ox, oy, s)
         fx.drawParticles(canvas, ox, oy)
+        canvas.restore()
         fx.drawScreen(canvas)
         drawBrush(canvas)
         drawHud(canvas, w)
@@ -1901,7 +2098,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     /** Night tint, lit windows and chimney smoke for houses that have someone inside. */
     private fun drawDayNight(canvas: Canvas, w: World, s: Float, ox: Float, oy: Float) {
         val nl = w.nightLevel()
-        if (nl > 0.02f) {
+        if (nl > 0.02f && !spatialViewEnabled) {
             fill.color = ((nl * 125).toInt() shl 24) or 0x0A1236
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         }
@@ -2377,6 +2574,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC20261E.toInt(), 0xFF6A7A5AL.toInt())
         fill.color = 0xFFFFFFFFL.toInt()
         canvas.drawCircle(rect.centerX(), rect.centerY(), (brushSizes[brushIdx] + 1) * 2.4f * dp, fill)
+
+        spatialToggleRect(rect)
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom,
+            if (spatialViewEnabled) 0xFF365C73.toInt() else 0xCC202832.toInt(),
+            if (spatialViewEnabled) 0xFF8DD7F4.toInt() else 0xFF627A8A.toInt())
+        text.textSize = 15f * dp
+        text.color = if (spatialViewEnabled) 0xFFFFFFFF.toInt() else 0xFFB8C8D8.toInt()
+        canvas.drawText("3D", rect.centerX(), rect.centerY() + 5f * dp, text)
+
+        cameraTopDownRect(rect)
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
+        text.textSize = 10f * dp
+        text.color = 0xFFE5EDF4.toInt()
+        canvas.drawText("TOP", rect.centerX(), rect.centerY() + 4f * dp, text)
 
         drawDimensionalControls(canvas, w)
 
