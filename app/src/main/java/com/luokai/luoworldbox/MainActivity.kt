@@ -1239,7 +1239,7 @@ class MainActivity : Activity(), GameView.Host {
     private fun showWelcome() {
         val msg = "YOUR FIRST MINUTES\n" +
             "1. Explore the map first. Drag with one finger to travel; pinch with two fingers to zoom.\n" +
-            "2. Select a power from the bottom bar, then tap or drag on the world to use it. The red ↩ button returns to inspection / move mode.\n" +
+            "2. Select a power from the bottom bar, then tap or drag on the world to use it. The green ↶ button undoes the last supported terrain stroke. Open Creator controls to clear a selected power and return to inspection / camera mode.\n" +
             "3. In move mode, tap a creature, settlement, building or divine being to inspect its details.\n" +
             "4. Open the World Atlas to reach the overview, settlements, kingdoms, diplomacy, technology, ecology, gods, the tower and the 4D universe.\n\n" +
             "UNDERSTAND THE SIMULATION\n" +
