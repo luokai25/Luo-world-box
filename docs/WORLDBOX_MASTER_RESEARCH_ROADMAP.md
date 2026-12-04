@@ -236,8 +236,8 @@ Update this section in the same commit that completes a task. Use:
 | S13-01 | Persistent World Seed lifecycle: maturity, stability, biomass and stages | DONE | Commit `8cc3513`; JVM tests and CI run #347 passed |
 | S13-02 | World Seed ecosystem awakening and bounded native life | DONE | Commit `8cc3513`; bounded Lifeweave Sylph awakening and persistence validated by CI run #347 |
 | S13-03 | World Seed inspection and player-facing controls | DONE | Selected-seed status, biome hazard/resource requirements and in-game TEND SEED control; JVM tests and CI run #348 passed |
-| S13-04 | Seed tending, resource budgets and hazard response | IN PROGRESS | Consume one matching local 4D resource to increase maturity/stability; tests and CI pending; hazard response remains later work |
-| S13-05 | Stage-dependent World Seed visual evolution | IN PROGRESS | Add growth scale, stage palette, progress ring, aura and maturity label; visual code and stage-boundary test prepared for CI |\n| S13-06 | Bounded reality-law experiments and rollback | NOT STARTED | Add only after the seed lifecycle is stable |
+| S13-04 | Seed tending, resource budgets and hazard response | IN PROGRESS | Native-resource tending is implemented; biome hazard pressure now slows growth and gradually erodes or restores stability, with a deterministic hazard/recovery test added; CI validation pending |
+| S13-05 | Stage-dependent World Seed visual evolution | IN PROGRESS | Add growth scale, stage palette, progress ring, aura and maturity label; visual code and stage-boundary test await latest CI validation |\n| S13-06 | Bounded reality-law experiments and rollback | NOT STARTED | Add only after the seed lifecycle is stable |
 | S13-07 | Mature-world stewardship and endgame events | NOT STARTED | Later Stage 13 work |
 
 ### Session handoff rule
