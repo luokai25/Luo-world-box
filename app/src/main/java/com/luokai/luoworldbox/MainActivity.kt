@@ -515,9 +515,30 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showCityDetails(id: Int) {
         view.queryGame({ w ->
-            val v = w.villageById(id) ?: return@queryGame "This settlement no longer exists."
-            Report.village(w, v) + "\n\nLocal identity\nKingdom: ${w.kingdomById(v.kingdomId)?.name ?: "Independent"}\nSect: ${w.sects.firstOrNull { it.id == v.sectId }?.name ?: "None"}"
-        }) { showAtlasText("SETTLEMENT RECORD", "Economy • population • buildings • research", it) }
+            val v = w.villageById(id) ?: return@queryGame "MISSING|This settlement no longer exists."
+            val report = Report.village(w, v) + "\n\nLocal identity\nKingdom: ${w.kingdomById(v.kingdomId)?.name ?: "Independent"}\nSect: ${w.sects.firstOrNull { it.id == v.sectId }?.name ?: "None"}"
+            "${v.cx}|${v.cy}|$report"
+        }) { raw ->
+            val fields = raw.split("|", limit = 3)
+            if (fields.size < 3) {
+                showAtlasText("SETTLEMENT RECORD", "Economy • population • buildings • research", raw.removePrefix("MISSING|"))
+                return@queryGame
+            }
+            val x = fields[0].toFloatOrNull() ?: 0f
+            val y = fields[1].toFloatOrNull() ?: 0f
+            val report = fields[2]
+            showAtlasPanel("SETTLEMENT RECORD", "Live settlement intelligence • camera tools", listOf(
+                AtlasEntry("📋  Full settlement report", "ECONOMY · POPULATION · RESEARCH", "Open the complete live record for this settlement") {
+                    showAtlasText("SETTLEMENT RECORD", "Economy • population • buildings • research", report)
+                },
+                AtlasEntry("🎯  Focus settlement", "CAMERA NAVIGATION", "Center the camera on this settlement and zoom in for inspection") {
+                    view.focusAt(x, y, 9f * resources.displayMetrics.density)
+                },
+                AtlasEntry("🗺  Locate settlement", "CAMERA NAVIGATION", "Center the camera on this settlement without changing zoom") {
+                    view.focusAt(x, y)
+                }
+            ))
+        }
     }
 
     private fun showWars() {
