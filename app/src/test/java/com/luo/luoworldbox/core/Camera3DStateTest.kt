@@ -79,6 +79,34 @@ class Camera3DStateTest {
         assertEquals(end, start.interpolateTo(end, 2f))
     }
 
+    @Test fun groundProjectionAndUnprojectionRoundTripAcrossExtremeAngles() {
+        val angles = listOf(12f, 18f, 45f, 89.9f, 90f)
+        for (pitch in angles) {
+            val camera = Camera3DState(
+                centerX = 48f, centerY = 27f,
+                yawDegrees = 137f, pitchDegrees = pitch, zoom = 11f
+            )
+            val projected = camera.project(53f, 31f, 0f, 900f, 600f)
+            val recovered = camera.unprojectGround(projected.x, projected.y, 900f, 600f)
+            assertEquals("x at pitch $pitch", 53f, recovered.x, 0.0005f)
+            assertEquals("y at pitch $pitch", 31f, recovered.y, 0.0005f)
+        }
+    }
+
+    @Test fun elevatedProjectionCanBeRecoveredWhenElevationIsKnown() {
+        val camera = Camera3DState(30f, 40f, yawDegrees = 72f, pitchDegrees = 18f, zoom = 7f)
+        val point = camera.project(35f, 44f, 16f, 720f, 480f)
+        val groundAtScreen = camera.unprojectGround(point.x, point.y, 720f, 480f)
+        val pitch = Math.toRadians(camera.pitchDegrees.toDouble())
+        val elevationShift = 16f * kotlin.math.cos(pitch).toFloat() / kotlin.math.sin(pitch).toFloat()
+        val recovered = camera.unprojectGround(
+            point.x, point.y + elevationShift * camera.zoom, 720f, 480f
+        )
+        assertEquals(35f, recovered.x, 0.0005f)
+        assertEquals(44f, recovered.y, 0.0005f)
+        assertTrue(groundAtScreen.y > recovered.y)
+    }
+
     @Test fun topDownResetKeepsWorldTargetAndZoom() {
         val camera = Camera3DState(12f, 18f, 130f, 33f, 12f).topDown()
         assertEquals(12f, camera.centerX, 0f)
