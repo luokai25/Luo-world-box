@@ -941,7 +941,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val stepLen = max(1f, r * 0.8f)
                 // Bound work for long drags at whole-world zoom; the endpoint is
                 // still applied below, so the stroke remains connected visually.
-                val n = (dist / stepLen).toInt().coerceIn(0, 256)
+                val n = (dist / stepLen).toInt().coerceIn(0, 128)
                 for (k in 1..n) {
                     val t = k / (n + 1f)
                     apply(w, p, lastWx + (wx - lastWx) * t, lastWy + (wy - lastWy) * t)
