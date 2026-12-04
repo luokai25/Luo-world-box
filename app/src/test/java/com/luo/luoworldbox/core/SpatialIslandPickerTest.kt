@@ -42,6 +42,18 @@ class SpatialIslandPickerTest {
         assertEquals(island.id, hit?.island?.id)
     }
 
+    @Test fun rejectsTouchesOutsideTheRenderedEllipticalMinorAxis() {
+        val camera = Camera3DState(30f, 30f, yawDegrees = 0f, pitchDegrees = 90f, zoom = 8f)
+        val island = SpatialIslandInput(8, 30f, 30f, 6f, 14f)
+        val transform = SpatialWorldTransform(camera, 720f, 520f)
+        val outsideMinorAxis = transform.project(30f, 30f + 5.1f, 14f)
+        val hit = SpatialIslandPicker.pick(
+            listOf(island), camera, 720f, 520f,
+            outsideMinorAxis.x, outsideMinorAxis.y, 0.0
+        )
+        assertNull(hit)
+    }
+
     @Test fun overlappingIslandHitsChooseTheClosestProjectedCenter() {
         val camera = Camera3DState(0f, 0f, pitchDegrees = 52f, zoom = 8f)
         val islands = listOf(
