@@ -39,6 +39,7 @@ import com.luokai.luoworldbox.core.World
 import com.luokai.luoworldbox.core.Village
 import com.luokai.luoworldbox.core.WorldConfig
 import com.luokai.luoworldbox.core.WorldGen
+import com.luo.luoworldbox.core.WorldViewTransform
 import com.luokai.luoworldbox.core.TowerSystems
 import com.luokai.luoworldbox.core.Zone
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -706,8 +707,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun handleHeld(w: World, nowMs: Long) {
         val p = selected
         if (mode != MODE_PAINT || p == null) return
-        val wx = camX + (paintX - width / 2f) / zoom
-        val wy = camY + (paintY - height / 2f) / zoom
+        val worldPoint = worldAtScreen(paintX, paintY)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         if (firstPaint) {
             firstPaint = false
             apply(w, p, wx, wy)
@@ -746,6 +748,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun menuRect(r: RectF) { r.set(width - pad - 46 * dp, 28 * dp, width - pad, 28 * dp + 46 * dp) }
     private fun brushRect(r: RectF) { r.set(pad, 28 * dp, pad + 46 * dp, 28 * dp + 46 * dp) }
+
+    // ------------------------------------------------------------------ shared world/screen coordinates
+    /** All world-targeting input uses the same projection contract as rendering. */
+    private fun worldAtScreen(screenX: Float, screenY: Float) =
+        WorldViewTransform.legacy(camX, camY, zoom, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f))
+            .unprojectGround(screenX, screenY)
 
     // ------------------------------------------------------------------ touch
     override fun onTouchEvent(ev: MotionEvent): Boolean {
@@ -816,8 +824,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         }
                     }
                     MODE_PAN -> {
-                        camX -= (ev.x - lastX) / zoom
-                        camY -= (ev.y - lastY) / zoom
+                        val previousGround = worldAtScreen(lastX, lastY)
+                        val currentGround = worldAtScreen(ev.x, ev.y)
+                        camX -= currentGround.x - previousGround.x
+                        camY -= currentGround.y - previousGround.y
                         clampCamera()
                     }
                     MODE_PAINT -> { paintX = ev.x; paintY = ev.y }
@@ -838,11 +848,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val mx = (ev.getX(0) + ev.getX(1)) / 2f
                         val my = (ev.getY(0) + ev.getY(1)) / 2f
                         val d = max(1f, hypot(ev.getX(0) - ev.getX(1), ev.getY(0) - ev.getY(1)))
-                        val wx = camX + (zMidX - width / 2f) / zoom
-                        val wy = camY + (zMidY - height / 2f) / zoom
+                        val anchor = worldAtScreen(zMidX, zMidY)
                         zoom = (zoom * d / zDist).coerceIn(minZoom(), 64f)
-                        camX = wx - (mx - width / 2f) / zoom
-                        camY = wy - (my - height / 2f) / zoom
+                        val afterZoom = worldAtScreen(mx, my)
+                        camX += anchor.x - afterZoom.x
+                        camY += anchor.y - afterZoom.y
                         clampCamera()
                         zMidX = mx; zMidY = my; zDist = d
                     }
@@ -949,8 +959,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun inspectAt(sx: Float, sy: Float) {
-        val wx = camX + (sx - width / 2f) / zoom
-        val wy = camY + (sy - height / 2f) / zoom
+        val worldPoint = worldAtScreen(sx, sy)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         val reach = max(0.55f, inspectionReachDp * dp / zoom)
         cmds.add(Runnable {
             val w = world ?: return@Runnable
@@ -1933,8 +1944,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val p = selected ?: return
         if (mode != MODE_PAINT) return
 
-        val wx = camX + (paintX - width / 2f) / zoom
-        val wy = camY + (paintY - height / 2f) / zoom
+        val worldPoint = worldAtScreen(paintX, paintY)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         val tileX = kotlin.math.floor(wx).toInt()
         val tileY = kotlin.math.floor(wy).toInt()
         val radius = if (p.brush) brushSizes[brushIdx] else 1
@@ -2496,8 +2508,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun harvestDimensionalResourceAt(sx: Float, sy: Float) {
         val target = world ?: return
-        val wx = camX + (sx - width / 2f) / zoom
-        val wy = camY + (sy - height / 2f) / zoom
+        val worldPoint = worldAtScreen(sx, sy)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         val state = DimensionalSystems.state(target)
         val z = state.observerZ
         val w = state.observerW
@@ -2513,8 +2526,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun createDimensionalObjectAt(sx: Float, sy: Float) {
         val target = world ?: return
-        val wx = camX + (sx - width / 2f) / zoom
-        val wy = camY + (sy - height / 2f) / zoom
+        val worldPoint = worldAtScreen(sx, sy)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         cmds.add(Runnable {
             if (world !== target) return@Runnable
             val item = DimensionalSystems.create(target, wx, wy, DimensionalSystems.state(target).observerZ)
@@ -2531,8 +2545,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun moveSelectedDimensionalObjectTo(sx: Float, sy: Float) {
         val target = world ?: return
-        val wx = camX + (sx - width / 2f) / zoom
-        val wy = camY + (sy - height / 2f) / zoom
+        val worldPoint = worldAtScreen(sx, sy)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         val id = selectedDimensionalId
         cmds.add(Runnable {
             if (world !== target) return@Runnable
@@ -2546,8 +2561,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun placeDimensionalCellAt(sx: Float, sy: Float) {
         val target = world ?: return
-        val wx = camX + (sx - width / 2f) / zoom
-        val wy = camY + (sy - height / 2f) / zoom
+        val worldPoint = worldAtScreen(sx, sy)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         cmds.add(Runnable {
             if (world !== target) return@Runnable
             val state = DimensionalSystems.state(target)
@@ -2564,8 +2580,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun eraseDimensionalCellAt(sx: Float, sy: Float) {
         val target = world ?: return
-        val wx = camX + (sx - width / 2f) / zoom
-        val wy = camY + (sy - height / 2f) / zoom
+        val worldPoint = worldAtScreen(sx, sy)
+        val wx = worldPoint.x
+        val wy = worldPoint.y
         cmds.add(Runnable {
             if (world !== target) return@Runnable
             val state = DimensionalSystems.state(target)
