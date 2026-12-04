@@ -1477,16 +1477,34 @@ class MainActivity : Activity(), GameView.Host {
         val fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         val entries = slots.mapIndexed { index, slot ->
             val header = SaveStore.header(filesDir, slot)
-            val detail = if (header == null) "Empty archive slot" else
-                "Year ${header.year} · ${header.pop} sapients · ${header.size}×${header.size} · ${fmt.format(Date(header.savedAt))}"
+            val exists = SaveStore.exists(filesDir, slot)
+            val detail = when {
+                header != null -> "Year ${header.year} · ${header.pop} sapients · ${header.size}×${header.size} · ${fmt.format(Date(header.savedAt))}"
+                exists -> "Unreadable archive · original save preserved"
+                else -> "Empty archive slot"
+            }
             CanvasMenuEntry(
                 "Slot ${index + 1}",
-                if (header == null) "EMPTY" else if (saving) "OVERWRITE SAVED WORLD" else "SAVED WORLD AVAILABLE",
+                when {
+                    header != null && saving -> "OVERWRITE SAVED WORLD"
+                    header != null -> "SAVED WORLD AVAILABLE"
+                    exists -> "UNREADABLE SAVED WORLD"
+                    else -> "EMPTY"
+                },
                 detail
             ) {
                 if (saving) {
-                    view.saveSlot(slot) { ok -> toast(if (ok) "World saved" else "Could not save") }
-                } else if (header == null) {
+                    val saveAction = { view.saveSlot(slot) { ok -> toast(if (ok) "World saved" else "Could not save") } }
+                    if (exists && header == null) {
+                        present(AlertDialog.Builder(this)
+                            .setTitle("Replace unreadable save?")
+                            .setMessage("This slot contains a save that could not be read. Replacing it will overwrite that original file.")
+                            .setPositiveButton("Replace save") { _, _ -> saveAction() }
+                            .setNegativeButton("Cancel", null))
+                    } else {
+                        saveAction()
+                    }
+                } else if (!exists) {
                     toast("Nothing saved in that slot")
                 } else {
                     Thread {
