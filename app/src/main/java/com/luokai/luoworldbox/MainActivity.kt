@@ -1530,6 +1530,41 @@ class MainActivity : Activity(), GameView.Host {
         seek("Size", WorldConfig.SIZES.size - 1, { cfg.sizeIndex }, { cfg.sizeIndex = it },
             { "${WorldConfig.SIZE_NAMES[it]} (${WorldConfig.SIZES[it]}×${WorldConfig.SIZES[it]}) ${it + 1}/${WorldConfig.SIZES.size}" })
         sw("Populate with animals and tribes", { cfg.populate }, { cfg.populate = it })
+
+        val skyIslandLabel = label("")
+        fun updateSkyIslandLabel() {
+            skyIslandLabel.text = when (cfg.skyIslands) {
+                -1 -> "Sky islands: Automatic (based on world size)"
+                0 -> "Sky islands: Disabled"
+                else -> "Sky islands: ${cfg.skyIslands}"
+            }
+        }
+        val skyIslandSeek = SeekBar(this).apply {
+            max = 65
+            progress = when {
+                cfg.skyIslands < 0 -> 0
+                cfg.skyIslands == 0 -> 1
+                else -> (cfg.skyIslands + 1).coerceIn(2, 65)
+            }
+            contentDescription = "Sky island generation amount"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) {
+                        cfg.skyIslands = when (progress) {
+                            0 -> -1
+                            1 -> 0
+                            else -> progress - 1
+                        }
+                        updateSkyIslandLabel()
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        }
+        updateSkyIslandLabel()
+        root.addView(skyIslandLabel)
+        root.addView(skyIslandSeek)
         val climateBtn = Button(this).apply {
             setTextColor(Color.rgb(255, 226, 168))
             background = panelSurface(Color.rgb(48, 62, 52))
