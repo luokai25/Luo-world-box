@@ -25,14 +25,18 @@ object SpatialTerrain {
   val variation=(hash(seed,tileX,tileY)%17)*0.0125f
   return SpatialTerrainSample(tileX,tileY,tile,base+variation,!Tile.isWater(tile))
  }
- fun exposedFaces(x:Int,y:Int,center:SpatialTerrainSample,neighbors:List<SpatialTerrainSample>):List<SpatialTerrainFace> {
+ fun exposedFaces(
+  x:Int,y:Int,center:SpatialTerrainSample,neighbors:List<SpatialTerrainSample>,
+  stepX:Int=1,stepY:Int=1
+ ):List<SpatialTerrainFace> {
+  require(stepX > 0 && stepY > 0)
   val result=ArrayList<SpatialTerrainFace>(4)
   for(direction in SpatialTerrainFace.Direction.values()) {
    val (dx,dy)=when(direction) {
-    SpatialTerrainFace.Direction.NORTH -> 0 to -1
-    SpatialTerrainFace.Direction.EAST -> 1 to 0
-    SpatialTerrainFace.Direction.SOUTH -> 0 to 1
-    SpatialTerrainFace.Direction.WEST -> -1 to 0
+    SpatialTerrainFace.Direction.NORTH -> 0 to -stepY
+    SpatialTerrainFace.Direction.EAST -> stepX to 0
+    SpatialTerrainFace.Direction.SOUTH -> 0 to stepY
+    SpatialTerrainFace.Direction.WEST -> -stepX to 0
    }
    val neighbor=neighbors.firstOrNull { it.tileX==x+dx && it.tileY==y+dy } ?: continue
    if(center.elevation-neighbor.elevation>MIN_FACE_HEIGHT)
