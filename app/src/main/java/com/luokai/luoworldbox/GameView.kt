@@ -114,6 +114,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var spatialCamera = Camera3DState(64f, 64f)
     @Volatile private var selectedSkyIslandId = -1
     @Volatile private var cameraPresetIndex = -1
+    @Volatile private var cameraTransitionFrom: Camera3DState? = null
+    @Volatile private var cameraTransitionTarget: Camera3DState? = null
+    @Volatile private var cameraTransitionStartedAtNanos = 0L
+    private val cameraTransitionDurationNanos = 240_000_000L
     private val cameraPresets = arrayOf(
         SpatialCameraPreset.ISOMETRIC,
         SpatialCameraPreset.HORIZON,
@@ -673,6 +677,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             frameDt = dt
             last = now
             while (true) { (cmds.poll() ?: break).run() }
+            advanceCameraTransition(now)
             var ti = 0
             while (ti < toasts.size) {
                 toastLife[ti] = toastLife[ti] - dt
@@ -865,6 +870,29 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         while (toastLife.size > toasts.size) toastLife.removeAt(0)
     }
 
+    private fun cancelCameraTransition() {
+        cameraTransitionFrom = null
+        cameraTransitionTarget = null
+    }
+
+    private fun animateCameraTo(target: Camera3DState) {
+        cameraTransitionFrom = spatialCamera
+        cameraTransitionTarget = target.normalized()
+        cameraTransitionStartedAtNanos = System.nanoTime()
+    }
+
+    private fun advanceCameraTransition(nowNanos: Long) {
+        val from = cameraTransitionFrom ?: return
+        val target = cameraTransitionTarget ?: return
+        val progress = ((nowNanos - cameraTransitionStartedAtNanos).toFloat() /
+            cameraTransitionDurationNanos.toFloat()).coerceIn(0f, 1f)
+        spatialCamera = from.interpolateTo(target, progress)
+        camX = spatialCamera.centerX
+        camY = spatialCamera.centerY
+        zoom = spatialCamera.zoom
+        if (progress >= 1f) cancelCameraTransition()
+    }
+
     private fun cycleCameraPreset() {
         val preset = cameraPresets[(cameraPresetIndex + 1).mod(cameraPresets.size)]
         cameraPresetIndex = (cameraPresetIndex + 1).mod(cameraPresets.size)
@@ -875,10 +903,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             )
             spatialViewEnabled = true
         }
-        spatialCamera = spatialCamera.withPreset(preset)
-        camX = spatialCamera.centerX
-        camY = spatialCamera.centerY
-        zoom = spatialCamera.zoom
+        animateCameraTo(spatialCamera.withPreset(preset))
         toasts.add("Camera view • ${preset.name.replace('_', ' ').lowercase()}")
         if (toasts.size > 5) toasts.removeAt(0)
         toastLife.add(3f)
@@ -893,12 +918,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
             )
             spatialViewEnabled = true
-        } else {
-            spatialCamera = spatialCamera.topDown()
         }
-        camX = spatialCamera.centerX
-        camY = spatialCamera.centerY
-        zoom = spatialCamera.zoom
+        animateCameraTo(spatialCamera.topDown())
     }
 
     private fun spatialCanvasMatrix(): Matrix {
@@ -1233,6 +1254,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     }
                     MODE_PAN -> {
                         if (spatialViewEnabled) {
+                            cancelCameraTransition()
                             spatialCamera = spatialCamera.orbit(ev.x - lastX, ev.y - lastY)
                             camX = spatialCamera.centerX
                             camY = spatialCamera.centerY
@@ -1263,6 +1285,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val my = (ev.getY(0) + ev.getY(1)) / 2f
                         val d = max(1f, hypot(ev.getX(0) - ev.getX(1), ev.getY(0) - ev.getY(1)))
                         if (spatialViewEnabled) {
+                            cancelCameraTransition()
                             spatialCamera = spatialCamera
                                 .panScreen(mx - zMidX, my - zMidY)
                                 .zoomAt(
