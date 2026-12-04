@@ -104,7 +104,7 @@ class Camera3DStateTest {
         )
         assertEquals(35f, recovered.x, 0.0005f)
         assertEquals(44f, recovered.y, 0.0005f)
-        assertTrue(groundAtScreen.y > recovered.y)
+        assertTrue(groundAtScreen.y < recovered.y)
     }
 
     @Test fun spatialFitAccountsForCameraRotationAndWorldElevation() {
