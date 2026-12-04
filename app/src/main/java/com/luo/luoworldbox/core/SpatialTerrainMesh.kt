@@ -1,40 +1,33 @@
 package com.luo.luoworldbox.core
 
-/** A projected vertex in the spatial terrain mesh. */
 data class SpatialMeshVertex(val x: Float, val y: Float)
-
-/** A projected quad: the first is the tile's top surface; the rest are exposed cliff faces. */
 data class SpatialMeshQuad(
-    val tileX: Int,
-    val tileY: Int,
-    val isVerticalFace: Boolean,
+    val tileX: Int, val tileY: Int, val isVerticalFace: Boolean,
     val direction: SpatialTerrainFace.Direction?,
-    val a: SpatialMeshVertex,
-    val b: SpatialMeshVertex,
-    val c: SpatialMeshVertex,
-    val d: SpatialMeshVertex
+    val a: SpatialMeshVertex, val b: SpatialMeshVertex,
+    val c: SpatialMeshVertex, val d: SpatialMeshVertex
 )
 
-/**
- * Builds camera-projected tile geometry without touching simulation or save data.
- * The renderer can draw these quads back-to-front using Android Canvas or a GPU backend.
- */
+/** Camera-projected terrain geometry; it never mutates simulation or save data. */
 object SpatialTerrainMesh {
     fun buildTile(
-        sample: SpatialTerrainSample,
-        neighbors: List<SpatialTerrainSample>,
-        camera: Camera3DState,
-        viewportWidth: Float,
-        viewportHeight: Float
+        sample: SpatialTerrainSample, neighbors: List<SpatialTerrainSample>,
+        camera: Camera3DState, viewportWidth: Float, viewportHeight: Float
+    ): List<SpatialMeshQuad> = buildTile(
+        sample, neighbors, SpatialWorldTransform(camera, viewportWidth, viewportHeight)
+    )
+
+    /** Reuse one frame transform so terrain and entity layers cannot drift apart. */
+    fun buildTile(
+        sample: SpatialTerrainSample, neighbors: List<SpatialTerrainSample>,
+        transform: SpatialWorldTransform
     ): List<SpatialMeshQuad> {
         val x = sample.tileX.toFloat()
         val y = sample.tileY.toFloat()
+        val corners = transform.tileCorners(sample.tileX, sample.tileY, sample.elevation)
         val top = SpatialMeshQuad(
             sample.tileX, sample.tileY, false, null,
-            vertex(camera, x, y, sample.elevation, viewportWidth, viewportHeight),
-            vertex(camera, x + 1f, y, sample.elevation, viewportWidth, viewportHeight),
-            vertex(camera, x + 1f, y + 1f, sample.elevation, viewportWidth, viewportHeight),
-            vertex(camera, x, y + 1f, sample.elevation, viewportWidth, viewportHeight)
+            vertex(corners[0]), vertex(corners[1]), vertex(corners[2]), vertex(corners[3])
         )
         val sides = SpatialTerrain.exposedFaces(sample.tileX, sample.tileY, sample, neighbors).map { face ->
             val (ax, ay, bx, by) = when (face.direction) {
@@ -45,24 +38,14 @@ object SpatialTerrainMesh {
             }
             SpatialMeshQuad(
                 sample.tileX, sample.tileY, true, face.direction,
-                vertex(camera, ax, ay, face.topElevation, viewportWidth, viewportHeight),
-                vertex(camera, bx, by, face.topElevation, viewportWidth, viewportHeight),
-                vertex(camera, bx, by, face.bottomElevation, viewportWidth, viewportHeight),
-                vertex(camera, ax, ay, face.bottomElevation, viewportWidth, viewportHeight)
+                vertex(transform.project(ax, ay, face.topElevation)),
+                vertex(transform.project(bx, by, face.topElevation)),
+                vertex(transform.project(bx, by, face.bottomElevation)),
+                vertex(transform.project(ax, ay, face.bottomElevation))
             )
         }
         return listOf(top) + sides
     }
 
-    private fun vertex(
-        camera: Camera3DState,
-        x: Float,
-        y: Float,
-        elevation: Float,
-        width: Float,
-        height: Float
-    ): SpatialMeshVertex {
-        val point = camera.project(x, y, elevation, width, height)
-        return SpatialMeshVertex(point.x, point.y)
-    }
+    private fun vertex(point: Camera3DPoint) = SpatialMeshVertex(point.x, point.y)
 }
