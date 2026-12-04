@@ -35,8 +35,9 @@ object SettlementSystems {
         population >= 6 && population >= colonyThreshold(housingCapacity, settlementLimit)
 
     fun kingdomPopulationLimit(villages: Int, cityCount: Int, highestEra: Int): Int =
-        (280 + villages.coerceAtLeast(1) * 190 + cityCount.coerceAtLeast(0) * 100 +
-            highestEra.coerceIn(0, 11) * 18).coerceAtMost(12000)
+        (280L + villages.coerceAtLeast(1).toLong() * 190L +
+            cityCount.coerceAtLeast(0).toLong() * 100L +
+            highestEra.coerceIn(0, 11).toLong() * 18L).coerceAtMost(12000L).toInt()
 
     fun canGrowKingdom(population: Int, kingdomLimit: Int): Boolean =
         population.coerceAtLeast(0) < kingdomLimit.coerceAtLeast(0)
@@ -105,9 +106,11 @@ object SettlementSystems {
         maximumAdults: Int = 24,
         maximumResidents: Int = 24
     ): Set<Int> {
-        val minAdults = minimumAdults.coerceAtLeast(1)
-        val maxAdults = maximumAdults.coerceAtLeast(0)
-        val maxResidents = maximumResidents.coerceAtLeast(0)
+        // The model is intentionally bounded by the household design ceiling even if
+        // an external caller supplies an unexpectedly large limit.
+        val maxAdults = maximumAdults.coerceIn(0, 24)
+        val maxResidents = maximumResidents.coerceIn(0, 24)
+        val minAdults = minimumAdults.coerceIn(1, 24)
         if (maxAdults < minAdults || maxResidents == 0) return emptySet()
 
         val candidates = familyAdultCounts.keys.sortedWith(
