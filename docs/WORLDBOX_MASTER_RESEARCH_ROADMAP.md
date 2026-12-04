@@ -11,6 +11,8 @@
 
 ---
 
+> **Unified product vision:** `docs/GODHOOD_LIVING_UNIVERSE_MASTER_ROADMAP.md` is the canonical Godhood & Living Universe roadmap (five laws, target experience, Phases 0–15, cross-system contracts and definition of done). This research library remains the detailed evidence and implementation reference. Keep both documents aligned; do not replace the detailed research ledger with a summary.
+
 ## 1. Mission and research rules
 
 This is the persistent master index for research and implementation. It combines:
