@@ -31,7 +31,7 @@ class Camera3DStateTest {
     }
 
     @Test fun orbitClampsPitchAndWrapsYaw() {
-        val camera = Camera3DState(0f, 0f, 359f, 89f, 5f).orbit(20f, 200f)
+        val camera = Camera3DState(0f, 0f, 359f, 89f, 5f).orbit(20f, 300f)
         assertTrue(camera.yawDegrees in 0f..360f)
         assertEquals(Camera3DState.MIN_PITCH, camera.pitchDegrees, 0.0001f)
     }
