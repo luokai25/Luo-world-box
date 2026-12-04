@@ -457,7 +457,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     /** Blocks briefly; used from onPause so the world is written before the process may die. */
     fun saveNowBlocking() {
-        if (!running) return
+        if (!running) {
+            // The surface thread may already have stopped during Activity pause.
+            // In that case the world is no longer being mutated, so save it on a
+            // short-lived worker rather than silently skipping the autosave.
+            val snapshot = world ?: return
+            val latch = CountDownLatch(1)
+            Thread({
+                try {
+                    SaveStore.save(context.filesDir, SaveStore.AUTO, snapshot)
+                } catch (e: OutOfMemoryError) {
+                    pauseForMemoryFailure("Autosave paused", "There was not enough memory to finish autosaving. Your current world remains in memory.")
+                } catch (e: Exception) {
+                } finally {
+                    latch.countDown()
+                }
+            }, "luo-pause-save").start()
+            try { latch.await(2, TimeUnit.SECONDS) } catch (e: InterruptedException) { }
+            return
+        }
         val latch = CountDownLatch(1)
         cmds.add(Runnable {
             try {
