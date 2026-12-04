@@ -46,6 +46,7 @@ import com.luo.luoworldbox.core.SpatialIslandInput
 import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luo.luoworldbox.core.SpatialAtmosphere
 import com.luo.luoworldbox.core.SpatialLighting
+import com.luo.luoworldbox.core.SpatialIslandPicker
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
@@ -110,6 +111,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var needFit = true
     @Volatile private var spatialViewEnabled = false
     @Volatile private var spatialCamera = Camera3DState(64f, 64f)
+    @Volatile private var selectedSkyIslandId = -1
 
     // HUD state
     private val speeds = intArrayOf(1, 2, 4, 8)
@@ -1050,7 +1052,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             path.close()
             fill.color = TileRender.scale(palette[0], lighting.islandTopIntensity)
             canvas.drawPath(path, fill)
-            stroke.color = 0xFFD5E6B5.toInt()
+            stroke.color = if (selectedSkyIslandId == island.id) 0xFFFFD27A.toInt() else 0xFFD5E6B5.toInt()
             stroke.strokeWidth = 1.1f * dp
             canvas.drawPath(path, stroke)
 
@@ -1343,9 +1345,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val reach = max(0.55f, inspectionReachDp * dp / zoom)
         cmds.add(Runnable {
             val w = world ?: return@Runnable
-            if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
 
             if (creatureRelocationArmed) {
+                if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
                 if (creatureRelocationId < 0) {
                     val target = w.creatures.asSequence()
                         .filter { it.alive }
@@ -1391,6 +1393,43 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
                 return@Runnable
             }
+
+            if (spatialViewEnabled) {
+                val hit = SpatialIslandPicker.pick(
+                    w.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) },
+                    spatialCamera,
+                    width.toFloat().coerceAtLeast(1f),
+                    height.toFloat().coerceAtLeast(1f),
+                    sx, sy, w.time
+                )
+                if (hit != null) {
+                    val island = hit.island
+                    selectedSkyIslandId = island.id
+                    spatialCamera = spatialCamera.copy(
+                        centerX = island.centerX,
+                        centerY = island.centerY,
+                        zoom = (spatialCamera.zoom * 1.35f).coerceIn(Camera3DState.MIN_ZOOM, 48f)
+                    )
+                    camX = spatialCamera.centerX
+                    camY = spatialCamera.centerY
+                    zoom = spatialCamera.zoom
+                    val type = when ((island.id % 5 + 5) % 5) {
+                        1 -> "Frost"
+                        2 -> "Arcane"
+                        3 -> "Ember"
+                        4 -> "Celestial"
+                        else -> "Verdant"
+                    }
+                    ui.post {
+                        host.showInfo(
+                            "Sky Island #${island.id}",
+                            "FLOATING LANDMASS\nType: $type\nCenter: X=${"%.1f".format(island.centerX)} Y=${"%.1f".format(island.centerY)}\nRadius: ${"%.1f".format(island.radius)} tiles\nAltitude: ${"%.1f".format(island.altitude)}\n\nCamera focused on this island."
+                        )
+                    }
+                    return@Runnable
+                }
+            }
+            if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
 
             if (dimensionalView) {
                 val ds = DimensionalSystems.state(w)
