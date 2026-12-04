@@ -862,61 +862,151 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val reach = max(0.55f, inspectionReachDp * dp / zoom)
         cmds.add(Runnable {
             val w = world ?: return@Runnable
+            if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
+
             if (dimensionalView) {
                 val ds = DimensionalSystems.state(w)
                 val cell = DimensionalSystems.nearestCell(w, wx, wy, ds.observerZ, ds.observerW, max(2f, reach * 1.8f))
                 if (cell != null) {
-                    ui.post { host.showInfo(cell.material, "FOUR-DIMENSIONAL HYPERVOXEL\nMaterial: ${cell.material}\nX=${cell.x} Y=${cell.y} Z=${cell.z} W=${cell.w}") }
+                    ui.post { host.showInfo(cell.material, "FOUR-DIMENSIONAL HYPERVOXEL\\nMaterial: ${cell.material}\\nX=${cell.x} Y=${cell.y} Z=${cell.z} W=${cell.w}") }
                     return@Runnable
                 }
                 val item = DimensionalSystems.nearest(w, wx, wy, ds.observerZ, ds.observerW, max(2f, reach * 1.8f))
                 if (item != null) {
                     selectedDimensionalId = item.id
-                    val extra = if (item.form == "W-Gate") "\n\nSelect ENTER GATE to travel to this structure's Z/W cross-section." else "\n\nUse MOVE, Z− / Z+ and W− / W+ to reposition this structure."
-                    ui.post { host.showInfo(item.name, "FOUR-DIMENSIONAL OBJECT\nForm: ${item.form}\nX=${item.x} Y=${item.y} Z=${item.z} W=${item.w}$extra") }
+                    val extra = if (item.form == "W-Gate") "\\n\\nSelect ENTER GATE to travel to this structure's Z/W cross-section." else "\\n\\nUse MOVE, Z− / Z+ and W− / W+ to reposition this structure."
+                    ui.post { host.showInfo(item.name, "FOUR-DIMENSIONAL OBJECT\\nForm: ${item.form}\\nX=${item.x} Y=${item.y} Z=${item.z} W=${item.w}$extra") }
                     return@Runnable
                 }
             }
-            val divine = GodSystems.beings(w).filter { it.alive }.minByOrNull {
-                val dx = it.x - wx; val dy = it.y - wy; dx * dx + dy * dy
-            }?.takeIf { val dx = it.x - wx; val dy = it.y - wy; dx * dx + dy * dy <= reach * reach }
+
+            // Resolve every overlapping hit, then choose the geometrically closest target.
+            // This avoids the old fixed-order behavior where a distant god or settlement
+            // could mask the creature/building actually underneath the user's finger.
+            data class InspectionHit(val distanceSquared: Float, val priority: Int, val open: () -> Unit)
+            val hits = ArrayList<InspectionHit>(8)
+
+            val divine = GodSystems.beings(w).asSequence().filter { it.alive }
+                .map { being ->
+                    val dx = being.x - wx
+                    val dy = being.y - wy
+                    Triple(being, dx * dx + dy * dy, being.x to being.y)
+                }
+                .filter { it.second <= reach * reach }
+                .minByOrNull { it.second }
+                ?.first
             if (divine != null) {
-                val body = "DIVINE ENTITY\nTier: ${divine.tier}\nDivine rank: ${divine.divineRank}\nDomain: ${divine.domain}\nFollowers: ${divine.followers}\nWorship: ${divine.worship.toInt()}\nInfluence: ${divine.influence.toInt()}\nTemperament: ${divine.temperament}"
-                ui.post { host.showInfo(divine.name, body) }
-                return@Runnable
+                val dx = divine.x - wx; val dy = divine.y - wy
+                val distanceSquared = dx * dx + dy * dy
+                hits.add(InspectionHit(distanceSquared, 2) {
+                    val body = "DIVINE ENTITY\\nTier: ${divine.tier}\\nDivine rank: ${divine.divineRank}\\nDomain: ${divine.domain}\\nFollowers: ${divine.followers}\\nWorship: ${divine.worship.toInt()}\\nInfluence: ${divine.influence.toInt()}\\nTemperament: ${divine.temperament}\\nLocation: ${divine.x.toInt()}, ${divine.y.toInt()}"
+                    ui.post { host.showInfo(divine.name, body) }
+                })
             }
+
             val creature = w.creatureAt(wx, wy, reach)
             if (creature != null) {
-                // SpriteBank is game-thread owned; prepare the portrait here and hand the
-                // immutable bitmap to the UI overlay after the inspection report is captured.
-                val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
-                val report = Report.creature(w, creature)
-                val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
-                ui.post { showCreaturePanel(creature.sp.name, report, portrait, health) }
-                return@Runnable
+                val dx = creature.x - wx; val dy = creature.y - wy
+                val distanceSquared = dx * dx + dy * dy
+                hits.add(InspectionHit(distanceSquared, 1) {
+                    val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
+                    val report = Report.creature(w, creature) + "\\n\\nINSPECTED LOCATION\\nX: ${creature.x.toInt()}  Y: ${creature.y.toInt()}"
+                    val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
+                    ui.post { showCreaturePanel(creature.sp.name, report, portrait, health) }
+                })
             }
+
             for (v in w.villages) {
-                for (b in v.buildings) {
-                    val bt = b.bt
-                    val cx = b.x + bt.w * 0.5f; val cy = b.y + bt.h * 0.5f
-                    val dx = cx - wx; val dy = cy - wy
-                    val radius = max(reach, max(bt.w, bt.h) * 0.75f)
-                    if (dx * dx + dy * dy <= radius * radius) {
-                        val body = "SETTLEMENT BUILDING\nVillage: ${v.name}\nBuilding type ID: ${b.type}\nLocation: ${b.x}, ${b.y}\nFootprint: ${bt.w} × ${bt.h}\nSettlement population: ${v.pop}\nEra: ${v.era}\nTechnology: ${v.tech}"
-                        ui.post { host.showInfo("Building · ${v.name}", body) }
-                        return@Runnable
+                for (building in v.buildings) {
+                    val bt = building.bt
+                    val left = building.x.toFloat()
+                    val top = building.y.toFloat()
+                    val right = left + bt.w
+                    val bottom = top + bt.h
+                    val nearestX = wx.coerceIn(left, right)
+                    val nearestY = wy.coerceIn(top, bottom)
+                    val dx = wx - nearestX
+                    val dy = wy - nearestY
+                    val distanceSquared = dx * dx + dy * dy
+                    val tolerance = max(0.55f, reach)
+                    if (distanceSquared <= tolerance * tolerance) {
+                        hits.add(InspectionHit(distanceSquared, 0) {
+                            val body = "SETTLEMENT BUILDING\\nVillage: ${v.name}\\nBuilding type ID: ${building.type}\\nLocation: ${building.x}, ${building.y}\\nFootprint: ${bt.w} × ${bt.h}\\nSettlement population: ${v.pop}\\nEra: ${v.era}\\nTechnology: ${v.tech}\\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
+                            ui.post { host.showInfo("Building · ${v.name}", body) }
+                        })
                     }
                 }
-            }
-            for (v in w.villages) {
                 val dx = v.cx - wx; val dy = v.cy - wy
-                if (dx * dx + dy * dy < v.radius * v.radius) {
-                    ui.post { host.showInfo("Village ${v.name}", Report.village(w, v)) }
-                    return@Runnable
+                val distanceSquared = dx * dx + dy * dy
+                if (distanceSquared < v.radius * v.radius) {
+                    hits.add(InspectionHit(distanceSquared, 3) {
+                        val report = Report.village(w, v) + "\\n\\nSETTLEMENT CENTER\\nX: ${v.cx.toInt()}  Y: ${v.cy.toInt()}\\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
+                        ui.post { host.showInfo("Village ${v.name}", report) }
+                    })
                 }
             }
+
+            val chosen = hits.minWithOrNull(compareBy<InspectionHit> { it.distanceSquared }.thenBy { it.priority })
+            if (chosen != null) {
+                chosen.open()
+                return@Runnable
+            }
+
             val tower = TowerSystems.nearest(w, wx, wy, max(8f, reach))
-            if (tower != null) ui.post { host.showInfo("Tower of 99 Trials", TowerSystems.describe(w, tower)) }
+            if (tower != null) {
+                ui.post { host.showInfo("Tower of 99 Trials", TowerSystems.describe(w, tower)) }
+                return@Runnable
+            }
+
+            val tx = wx.toInt().coerceIn(0, w.w - 1)
+            val ty = wy.toInt().coerceIn(0, w.h - 1)
+            val index = ty * w.w + tx
+            val tileName = when (w.tiles[index].toInt()) {
+                Tile.DEEP -> "Deep water"
+                Tile.SHALLOW -> "Shallow water"
+                Tile.SAND -> "Sand"
+                Tile.SOIL -> "Soil"
+                Tile.GRASS -> "Grassland"
+                Tile.FOREST -> "Forest"
+                Tile.HILLS -> "Hills"
+                Tile.MOUNTAIN -> "Mountain"
+                Tile.SNOW -> "Snow"
+                Tile.LAVA -> "Lava"
+                Tile.WASTE -> "Burnt ground"
+                Tile.FIELD -> "Farm field"
+                Tile.SPIRIT -> "Spirit grass"
+                Tile.CRYSTAL -> "Qi crystal"
+                Tile.SAVANNA -> "Savanna"
+                Tile.JUNGLE -> "Jungle"
+                Tile.SWAMP -> "Swamp"
+                Tile.PERMAFROST -> "Permafrost"
+                Tile.MAPLE -> "Maple woods"
+                Tile.MUSHROOM -> "Mushroom biome"
+                Tile.ENCHANTED -> "Enchanted glade"
+                Tile.ARCANE_DESERT -> "Arcane desert"
+                Tile.WASTELAND -> "Wasteland"
+                Tile.INFERNAL -> "Infernal terrain"
+                Tile.CORRUPTED -> "Corrupted biome"
+                Tile.CELESTIAL -> "Celestial biome"
+                Tile.BIRCH -> "Birch woods"
+                Tile.FLOWER -> "Flower fields"
+                Tile.CLOVER -> "Clover meadow"
+                Tile.GARLIC -> "Garlic grove"
+                Tile.LEMON -> "Lemon orchard"
+                Tile.CANDY -> "Candy biome"
+                Tile.ROCKLANDS -> "Rocklands"
+                Tile.PARADOX -> "Paradox biome"
+                Tile.SINGULARITY -> "Singularity biome"
+                Tile.TUMOR -> "Tumor spawner"
+                Tile.BIOMASS -> "Biomass spawner"
+                Tile.PUMPKIN -> "Pumpkin spawner"
+                Tile.CYBER -> "Cyber biome"
+                Tile.SPIRIT_GROVE -> "Spirit grove"
+                else -> "Unknown terrain"
+            }
+            val burning = w.fire[index].toInt() > 0
+            val body = "TERRAIN TILE\\nType: $tileName\\nCoordinates: $tx, $ty\\nFire: ${if (burning) "Burning" else "Not burning"}\\nTile index: ${w.tiles[index].toInt()}\\n\\nTip: Use a terrain brush to reshape this tile. Supported terrain strokes can be undone."
+            ui.post { host.showInfo(tileName, body) }
         })
     }
 
