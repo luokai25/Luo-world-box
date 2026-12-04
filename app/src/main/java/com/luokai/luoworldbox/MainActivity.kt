@@ -359,8 +359,8 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🧭  Comfortable inspection · 30 dp", "EASIER TARGETING", "Widen the hit radius for small or distant targets") {
                 view.setInspectionPrecision(30f); toast("Inspection precision: comfortable")
             },
-            AtlasEntry("↶  Undo terrain stroke", "${view.undoCount} AVAILABLE · MAX 15", "Restore terrain and fire state from a supported terrain brush stroke") { view.undoEdit() },
-            AtlasEntry("↷  Redo terrain stroke", "${view.redoCount} AVAILABLE", "Reapply the last terrain stroke that you undid") { view.redoEdit() },
+            AtlasEntry("↶  Undo terrain stroke", "${view.undoCount} AVAILABLE · MAX 15", "Restore supported terrain strokes; tiles changed by the simulation since the stroke are safely skipped") { view.undoEdit() },
+            AtlasEntry("↷  Redo terrain stroke", "${view.redoCount} AVAILABLE", "Reapply unchanged tiles from the last terrain stroke that you undid") { view.redoEdit() },
             AtlasEntry("✋  Clear selected power", "RETURN TO INSPECTION & PAN", "Stop painting without changing the world") {
                 view.clearSelectedPower(); toast("Power cleared · inspection and camera mode")
             },
@@ -1261,7 +1261,7 @@ class MainActivity : Activity(), GameView.Host {
         val msg = "YOUR FIRST MINUTES\n" +
             "1. Explore the map first. Drag with one finger to travel; pinch with two fingers to zoom.\n" +
             "2. Select a power from the bottom bar, then tap or drag on the world to use it. The green ↶ button undoes the last supported terrain stroke. Open Creator controls to clear a selected power and return to inspection / camera mode.\n" +
-            "3. In move mode, tap a creature, settlement, building or divine being to inspect its details.\n" +
+            "3. In move mode, tap a creature, settlement, building or divine being to inspect its details. Tap the same spot again to cycle overlapping targets. Empty ground shows terrain type, coordinates and fire status.\n" +
             "4. Open the World Atlas to reach the overview, settlements, kingdoms, diplomacy, technology, ecology, gods, the tower and the 4D universe.\n\n" +
             "UNDERSTAND THE SIMULATION\n" +
             "• The world continues evolving: creatures live and die, families grow, settlements expand, technologies are discovered, and kingdoms form relationships and wage wars.\n" +
