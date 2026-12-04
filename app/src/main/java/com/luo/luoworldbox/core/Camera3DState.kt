@@ -108,7 +108,7 @@ data class Camera3DState(
     companion object {
         const val MIN_PITCH = 12f
         const val MAX_PITCH = 90f
-        const val MIN_ZOOM = 1.5f
+        const val MIN_ZOOM = 0.05f
         const val MAX_ZOOM = 96f
 
         private fun wrapDegrees(value: Float): Float {
@@ -116,5 +116,41 @@ data class Camera3DState(
             if (result < 0f) result += 360f
             return result
         }
+    }
+}
+
+/** Computes a true whole-world fit for yaw, pitch and the terrain's vertical relief. */
+object SpatialCameraFit {
+    fun zoomToFit(
+        worldWidth: Int,
+        worldHeight: Int,
+        yawDegrees: Float,
+        pitchDegrees: Float,
+        viewportWidth: Float,
+        viewportHeight: Float,
+        terrainElevationSpan: Float = 4.6f,
+        margin: Float = 0.86f
+    ): Float {
+        require(worldWidth > 0 && worldHeight > 0)
+        require(viewportWidth > 0f && viewportHeight > 0f)
+        require(terrainElevationSpan >= 0f)
+        require(margin > 0f && margin <= 1f)
+
+        val yaw = Math.toRadians(yawDegrees.toDouble())
+        val pitch = Math.toRadians(pitchDegrees.coerceIn(
+            Camera3DState.MIN_PITCH, Camera3DState.MAX_PITCH
+        ).toDouble())
+        val projectedWidth = worldWidth * kotlin.math.abs(kotlin.math.cos(yaw)) +
+            worldHeight * kotlin.math.abs(kotlin.math.sin(yaw))
+        val projectedHeight =
+            (worldWidth * kotlin.math.abs(kotlin.math.sin(yaw)) +
+                worldHeight * kotlin.math.abs(kotlin.math.cos(yaw))) *
+                kotlin.math.sin(pitch) +
+                terrainElevationSpan * kotlin.math.abs(kotlin.math.cos(pitch))
+        val fit = minOf(
+            viewportWidth / projectedWidth.toFloat(),
+            viewportHeight / projectedHeight.toFloat()
+        ) * margin
+        return fit.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
     }
 }
