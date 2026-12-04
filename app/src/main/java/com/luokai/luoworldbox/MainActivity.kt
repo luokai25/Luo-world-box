@@ -13,11 +13,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -343,6 +345,7 @@ class MainActivity : Activity(), GameView.Host {
                 }
             },
             AtlasEntry("🗺  Fit entire world", "CAMERA NAVIGATION", "Frame the complete map in the current screen") { view.fitWorld() },
+            AtlasEntry("⌖  Go to coordinates", "PRECISE CAMERA NAVIGATION", "Enter exact X and Y world coordinates to move the camera to a precise location") { showCoordinateNavigator() },
             AtlasEntry("＋  Zoom in", "CAMERA NAVIGATION", "Increase magnification around the current view center") { view.zoomBy(1.35f) },
             AtlasEntry("－  Zoom out", "CAMERA NAVIGATION", "Reveal more of the surrounding world") { view.zoomBy(0.74f) },
             AtlasEntry("🖌  Brush · 1 tile", "FINE WORLD EDITING", "Set the smallest terrain brush for single-tile adjustments") { view.setBrushSize(1); toast("Brush size: 1") },
@@ -370,6 +373,50 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("💾  Save a recovery copy", "WORLD ARCHIVE", "Open a manual save slot before a major or destructive edit") { showSlots(true) }
         )
         showAtlasPanel("CREATOR CONTROL SUITE", "Precise tools for shaping, navigating and safely recovering your world", entries)
+    }
+
+    private fun showCoordinateNavigator() {
+        val xInput = EditText(this).apply {
+            hint = "X coordinate"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true)
+        }
+        val yInput = EditText(this).apply {
+            hint = "Y coordinate"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true)
+        }
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, 0, pad, 0)
+            addView(xInput)
+            addView(yInput)
+        }
+        present(AlertDialog.Builder(this)
+            .setTitle("GO TO WORLD COORDINATES")
+            .setMessage("Enter a tile coordinate. The current zoom level will be preserved.")
+            .setView(fields)
+            .setPositiveButton("GO") { _, _ ->
+                val x = xInput.text.toString().toFloatOrNull()
+                val y = yInput.text.toString().toFloatOrNull()
+                if (x == null || y == null) {
+                    toast("Enter valid X and Y coordinates")
+                } else {
+                    view.queryGame({ w -> "${w.w}|${w.h}" }) { dimensions ->
+                        val size = dimensions.split("|")
+                        val worldW = size.getOrNull(0)?.toIntOrNull() ?: return@queryGame
+                        val worldH = size.getOrNull(1)?.toIntOrNull() ?: return@queryGame
+                        if (x < 0f || y < 0f || x >= worldW || y >= worldH) {
+                            toast("Coordinates must be inside 0–${worldW - 1}, 0–${worldH - 1}")
+                        } else {
+                            view.focusAt(x, y)
+                            toast("Camera moved to X ${x.toInt()}, Y ${y.toInt()}")
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("CANCEL", null))
     }
 
     private fun showWorldCreatorStudio() {
