@@ -91,6 +91,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val settlementBoundaryPath = Path()
     private val spatialPath = Path()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var cachedSpatialTerrain: com.luo.luoworldbox.core.SpatialTerrainFrame? = null
+    private var cachedSpatialTerrainWorld: World? = null
+    private var cachedSpatialTerrainCamera: Camera3DState? = null
+    private var cachedSpatialViewportWidth = 0f
+    private var cachedSpatialViewportHeight = 0f
     private val settlementBoundaryRadii = FloatArray(36)
     private val ui = Handler(Looper.getMainLooper())
     private val cmds = ConcurrentLinkedQueue<Runnable>()
@@ -914,19 +919,31 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     /** Draw elevated terrain and independent sky islands in projected screen space. */
-    private fun drawSpatialScene(canvas: Canvas, w: World) {
+    private fun drawSpatialScene(canvas: Canvas, w: World, terrainDirty: Boolean) {
         drawSpatialSky(canvas, w)
         val camera = spatialCamera
+        val viewportWidth = width.toFloat().coerceAtLeast(1f)
+        val viewportHeight = height.toFloat().coerceAtLeast(1f)
+        val rebuildTerrain = terrainDirty || cachedSpatialTerrain == null ||
+            cachedSpatialTerrainWorld !== w || cachedSpatialTerrainCamera != camera ||
+            cachedSpatialViewportWidth != viewportWidth || cachedSpatialViewportHeight != viewportHeight
         val scene = SpatialWorldSceneBuilder.build(
             worldWidth = w.w,
             worldHeight = w.h,
             worldSeed = w.seed,
             camera = camera,
-            viewportWidth = width.toFloat().coerceAtLeast(1f),
-            viewportHeight = height.toFloat().coerceAtLeast(1f),
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
             timeSeconds = w.time,
-            islands = w.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) }
+            islands = w.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) },
+            cachedTerrain = cachedSpatialTerrain,
+            rebuildTerrain = rebuildTerrain
         ) { x, y -> w.tiles[y * w.w + x].toInt() }
+        cachedSpatialTerrain = scene.terrain
+        cachedSpatialTerrainWorld = w
+        cachedSpatialTerrainCamera = camera
+        cachedSpatialViewportWidth = viewportWidth
+        cachedSpatialViewportHeight = viewportHeight
 
         val path = spatialPath
         for (quad in scene.terrain.quads) {
@@ -1511,6 +1528,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             needFit = false
         }
+        val terrainDirty = w.dirtyMax >= w.dirtyMin
+        if (terrainDirty) cachedSpatialTerrain = null
         try {
             refreshBitmap(w)
         } catch (e: OutOfMemoryError) {
@@ -1539,7 +1558,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val oy = height / 2f - camY * s + shy
         dst.set(ox, oy, ox + w.w * s, oy + w.h * s)
         mapPaint.isFilterBitmap = s < 1.2f
-        if (spatialViewEnabled) drawSpatialScene(canvas, w)
+        if (spatialViewEnabled) drawSpatialScene(canvas, w, terrainDirty)
         else canvas.drawBitmap(bitmap!!, null, dst, mapPaint)
         canvas.save()
         if (spatialViewEnabled) canvas.concat(spatialCanvasMatrix())

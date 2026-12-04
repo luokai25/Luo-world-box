@@ -33,12 +33,15 @@ object SpatialWorldSceneBuilder {
         viewportHeight: Float,
         timeSeconds: Double,
         islands: List<SpatialIslandInput>,
+        cachedTerrain: SpatialTerrainFrame? = null,
+        rebuildTerrain: Boolean = true,
         tileAt: (Int, Int) -> Int
     ): SpatialWorldScene {
-        val terrain = SpatialTerrainViewport.build(
-            worldWidth, worldHeight, camera, worldSeed,
-            viewportWidth, viewportHeight, tileAt = tileAt
-        )
+        val terrain = if (!rebuildTerrain && cachedTerrain != null) cachedTerrain else
+            SpatialTerrainViewport.build(
+                worldWidth, worldHeight, camera, worldSeed,
+                viewportWidth, viewportHeight, tileAt = tileAt
+            )
         val transform = SpatialWorldTransform(camera, viewportWidth, viewportHeight)
         val islandGeometry = islands.map { island ->
             val animatedAltitude = island.altitude +
