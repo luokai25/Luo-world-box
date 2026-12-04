@@ -19,6 +19,7 @@ object SaveStore {
     const val AUTO = "autosave"
 
     private fun file(dir: File, slot: String) = File(dir, "$slot.sav")
+    private fun skyIslandMigrationMarker(dir: File, slot: String) = File(dir, "$slot.sky-islands-v1")
 
     fun save(dir: File, slot: String, world: World) {
         require(slot.matches(Regex("[A-Za-z0-9_-]{1,40}"))) { "Invalid save slot name" }
@@ -45,6 +46,7 @@ object SaveStore {
             SubspeciesSystems.save(dir, slot, world)
             TowerSystems.save(dir, slot, world)
             DimensionalSystems.save(dir, slot, world)
+            runCatching { skyIslandMigrationMarker(dir, slot).writeText("1") }
         } catch (e: Exception) {
             tmp.delete()
             throw e
@@ -55,7 +57,8 @@ object SaveStore {
         val f = file(dir, slot)
         if (!f.exists()) return null
         return try {
-            ObjectInputStream(GZIPInputStream(f.inputStream().buffered())).use {
+            val marker = skyIslandMigrationMarker(dir, slot)
+            val loadedWorld = ObjectInputStream(GZIPInputStream(f.inputStream().buffered())).use {
                 it.readObject() // header
                 val w = it.readObject() as World
                 MetaSystems.load(dir, slot, w)
@@ -64,11 +67,18 @@ object SaveStore {
                 SubspeciesSystems.load(dir, slot, w)
                 TowerSystems.load(dir, slot, w)
                 DimensionalSystems.load(dir, slot, w)
+                // Legacy worlds are upgraded once; the sidecar marker preserves intentional zero-island saves.
+                if (!marker.exists() && w.islands.isEmpty()) WorldGen.ensureSkyIslands(w)
                 // Rebuild derived building and district effects for old and new saves.
                 for (v in w.villages) w.civRecompute(v)
                 w.markAllDirty()
                 w
             }
+            if (!marker.exists()) {
+                if (loadedWorld.islands.isEmpty()) runCatching { marker.writeText("1") }
+                else runCatching { save(dir, slot, loadedWorld) }
+            }
+            loadedWorld
         } catch (e: Exception) {
             null
         }

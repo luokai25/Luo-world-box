@@ -113,6 +113,14 @@ object WorldGen {
     /** Pseudo-random 0..1 from a tile position; thread safe, so generation can run on every core. */
     private fun rand01(x: Int, y: Int, salt: Int): Float = TileRender.hash(x + salt * 7919, y * 31 + salt) / 255f
 
+    /** One-time migration helper for legacy saves that predate sky-island generation. */
+    fun ensureSkyIslands(world: World): Boolean {
+        if (world.islands.isNotEmpty()) return false
+        generateSkyIslands(world, WorldConfig(skyIslands = -1), world.seed)
+        if (world.islands.isNotEmpty()) world.markAllDirty()
+        return world.islands.isNotEmpty()
+    }
+
     /** Creates persistent, seed-stable sky islands without modifying ground tiles. */
     private fun generateSkyIslands(world: World, cfg: WorldConfig, seed: Long) {
         val automaticCount = (sqrt(world.w.toDouble() * world.h.toDouble() / 16384.0) * 1.5)
