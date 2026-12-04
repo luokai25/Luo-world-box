@@ -1,5 +1,6 @@
 package com.luo.luoworldbox.core
 
+import com.luokai.luoworldbox.core.Tile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
