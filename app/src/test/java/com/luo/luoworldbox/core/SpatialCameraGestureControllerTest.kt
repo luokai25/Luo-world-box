@@ -36,6 +36,29 @@ class SpatialCameraGestureControllerTest {
         assertTrue(next.pitchDegrees in Camera3DState.MIN_PITCH..Camera3DState.MAX_PITCH)
     }
 
+    @Test fun orbitSensitivityCanBeAdjustedAndIsClampedToSafeBounds() {
+        val controller = SpatialCameraGestureController(Camera3DState(0f, 0f))
+        controller.orbitSensitivity = 0.1f
+        controller.beginDrag(0f, 0f, orbit = true)
+        assertEquals(10f, controller.dragTo(100f, 0f).yawDegrees, 0.0001f)
+
+        controller.orbitSensitivity = 100f
+        assertEquals(SpatialCameraGestureController.MAX_ORBIT_SENSITIVITY, controller.orbitSensitivity, 0f)
+        controller.orbitSensitivity = -10f
+        assertEquals(SpatialCameraGestureController.MIN_ORBIT_SENSITIVITY, controller.orbitSensitivity, 0f)
+    }
+
+    @Test fun endingGestureResetsDragAndPinchState() {
+        val controller = SpatialCameraGestureController(Camera3DState(0f, 0f))
+        controller.beginDrag(10f, 10f, orbit = true)
+        controller.endGesture()
+        controller.beginDrag(20f, 20f)
+        val next = controller.dragTo(30f, 20f)
+        assertEquals(90f, next.pitchDegrees, 0.0001f)
+        assertEquals(0f, next.yawDegrees, 0.0001f)
+        controller.endGesture()
+    }
+
     @Test fun pinchZoomClampsAtMaximumWithoutProducingInvalidCameraState() {
         val controller = SpatialCameraGestureController(Camera3DState(0f, 0f, zoom = 90f))
         controller.beginPinch(200f, 200f, 10f, 400f, 400f)
