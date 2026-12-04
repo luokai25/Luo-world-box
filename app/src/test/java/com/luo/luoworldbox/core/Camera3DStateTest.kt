@@ -55,4 +55,38 @@ class Camera3DStateTest {
         assertEquals(0f, camera.yawDegrees, 0f)
         assertEquals(90f, camera.pitchDegrees, 0f)
     }
+
+    @Test fun projectionRoundTripsAtMinimumZoomAndShallowPitch() {
+        val camera = Camera3DState(
+            100f, 120f, yawDegrees = 213f,
+            pitchDegrees = Camera3DState.MIN_PITCH,
+            zoom = Camera3DState.MIN_ZOOM
+        )
+        val screen = camera.project(147f, 89f, 0f, 400f, 800f)
+        val world = camera.unprojectGround(screen.x, screen.y, 400f, 800f)
+        assertEquals(147f, world.x, 0.001f)
+        assertEquals(89f, world.y, 0.001f)
+    }
+
+    @Test fun wholeWorldFitCanZoomOutBelowOneTilePerPixel() {
+        val zoom = SpatialCameraFit.zoomToFit(
+            worldWidth = 2224,
+            worldHeight = 2224,
+            yawDegrees = 45f,
+            pitchDegrees = 58f,
+            viewportWidth = 393f,
+            viewportHeight = 780f
+        )
+        assertTrue(zoom in Camera3DState.MIN_ZOOM..1f)
+    }
+
+    @Test fun wholeWorldFitAccountsForRotatedWorldBounds() {
+        val axisAligned = SpatialCameraFit.zoomToFit(
+            1000, 1000, 0f, 90f, 400f, 800f
+        )
+        val rotated = SpatialCameraFit.zoomToFit(
+            1000, 1000, 45f, 90f, 400f, 800f
+        )
+        assertTrue(rotated < axisAligned)
+    }
 }
