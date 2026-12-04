@@ -341,7 +341,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     /** Leaves the current world untouched when a saved world cannot be decoded. */
     fun reportLoadFailure(message: String) {
         val requestId = beginLoad(message)
-        failLoad(requestId, message)
+        if (requestId == loadRequestId) {
+            loading = false
+            loadingText = message
+        }
     }
 
     fun newWorld(cfg: WorldConfig, seed: Long = System.currentTimeMillis()) {
