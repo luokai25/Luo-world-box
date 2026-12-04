@@ -80,6 +80,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile var world: World? = null
     @Volatile private var loading = true
     @Volatile private var loadingText = "Splitting atoms..."
+    @Volatile private var loadRequestId = 0L
     @Volatile var appPaused = false
     @Volatile var paused = false
     @Volatile var showBorders = true
@@ -287,8 +288,37 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         return bmp
     }
 
-    private fun install(w: World, bmp: Bitmap) {
+    @Synchronized
+    private fun beginLoad(message: String): Long {
+        loadRequestId += 1L
+        loading = true
+        loadingText = message
+        return loadRequestId
+    }
+
+    private fun failLoad(requestId: Long, message: String) {
         cmds.add(Runnable {
+            if (requestId != loadRequestId) return@Runnable
+            loading = false
+            loadingText = message
+            toasts.add(message)
+            toastLife.add(6f)
+            if (toasts.size > 5) {
+                toasts.removeAt(0)
+                toastLife.removeAt(0)
+            }
+        })
+        ui.post {
+            if (requestId == loadRequestId) host.showInfo("World loading failed", message)
+        }
+    }
+
+    private fun install(w: World, bmp: Bitmap, requestId: Long) {
+        cmds.add(Runnable {
+            if (requestId != loadRequestId) {
+                bmp.recycle()
+                return@Runnable
+            }
             bitmap?.recycle()
             bitmap = bmp
             bmpWorld = w
@@ -306,38 +336,65 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     fun newWorld(cfg: WorldConfig, seed: Long = System.currentTimeMillis()) {
-        loading = true
-        loadingText = "Splitting atoms..."
-        Thread {
-            val c = cfg.copyConfig()
-            var generated: World? = null
-            var painted: Bitmap? = null
-            while (painted == null) {
-                try {
-                    generated = WorldGen.generate(c, seed) { loadingText = it }
-                    loadingText = "Painting the world..."
-                    painted = buildBitmap(generated)
-                } catch (e: OutOfMemoryError) {
-                    generated = null
-                    if (c.sizeIndex == 0) throw e
-                    c.sizeIndex -= 1
-                    loadingText = "Not enough memory, trying a smaller world..."
+        val requestId = beginLoad("Splitting atoms...")
+        Thread({
+            try {
+                val c = cfg.copyConfig()
+                var generated: World? = null
+                var painted: Bitmap? = null
+                while (painted == null) {
+                    if (requestId != loadRequestId) return@Thread
+                    try {
+                        generated = WorldGen.generate(c, seed) { progress ->
+                            if (requestId == loadRequestId) loadingText = progress
+                        }
+                        loadingText = "Painting the world..."
+                        painted = buildBitmap(generated)
+                    } catch (e: OutOfMemoryError) {
+                        generated = null
+                        if (c.sizeIndex <= 0) {
+                            failLoad(requestId, "Not enough memory to create even the smallest world. Close other apps and try again.")
+                            return@Thread
+                        }
+                        c.sizeIndex -= 1
+                        loadingText = "Not enough memory, trying a smaller world..."
+                    }
                 }
+                if (requestId != loadRequestId) {
+                    painted?.recycle()
+                    return@Thread
+                }
+                val readyWorld = generated
+                val readyBitmap = painted
+                if (readyWorld == null || readyBitmap == null) {
+                    failLoad(requestId, "World generation did not produce a usable world.")
+                    return@Thread
+                }
+                install(readyWorld, readyBitmap, requestId)
+            } catch (e: Exception) {
+                failLoad(requestId, "World generation failed: " + (e.message ?: e.javaClass.simpleName))
+            } catch (e: OutOfMemoryError) {
+                failLoad(requestId, "Not enough memory to create this world. Close other apps and try a smaller world.")
             }
-            install(generated!!, painted)
-        }.start()
+        }, "luo-world-generation").start()
     }
 
     fun loadWorld(w: World) {
-        loading = true
-        loadingText = "Painting the world..."
-        Thread {
+        val requestId = beginLoad("Painting the world...")
+        Thread({
             try {
-                install(w, buildBitmap(w))
+                val painted = buildBitmap(w)
+                if (requestId != loadRequestId) {
+                    painted.recycle()
+                    return@Thread
+                }
+                install(w, painted, requestId)
             } catch (e: OutOfMemoryError) {
-                loadingText = "This device does not have enough memory for that world."
+                failLoad(requestId, "This device does not have enough memory to open this world. The save file was preserved.")
+            } catch (e: Exception) {
+                failLoad(requestId, "Could not render this saved world: " + (e.message ?: e.javaClass.simpleName))
             }
-        }.start()
+        }, "luo-world-loading").start()
     }
 
     fun postGame(fn: (World) -> Unit) {
