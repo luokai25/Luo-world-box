@@ -389,6 +389,19 @@ starforge_hammer|Starforge Hammer|T|6|star_forging|hammer|star_metal,stellar_bon
 soul_archive|Soul Archive Vessel|M|11|soul_computation|orb|spirit_iron,axiom_glass,star_metal|10.0
 worldseed_vial|World-Seed Vessel|X|12|world_seed_engineering|gourd|lifeweave,star_metal|10.0
 possibility_console|Possibility Console|T|7|possibility_engines|terminal|axiom_glass,chronal_crystal|12.0
+
+sunbrand|Sunbrand Greatsword|W|8|star_forging|greatsword|star_metal,spirit_iron,stellar_bone|14.0
+moonveil_katana|Moonveil Katana|W|8|star_magic|katana|mithril,star_metal,chronal_crystal|12.0
+stormreaver_glaive|Stormreaver Glaive|W|8|elemental_resonance|glaive|steel,spirit_iron,star_metal|11.0
+aegis_shield|Aegis Shield|A|8|dimensional_architecture|shield|mithril,star_metal,axiom_glass|13.0
+phoenix_bow|Phoenix Bow|R|5|star_magic|astral_bow|spirit_iron,star_metal,stellar_bone|12.0
+void_chakram|Void Chakram|R|5|void_mining|chakram|voidsilver,star_metal,chronal_crystal|13.0
+crown_of_worlds|Crown of Worlds|X|12|cosmic_dao|crown|star_metal,axiom_glass,lifeweave|18.0
+relic_lantern|Soulfire Lantern|M|11|soul_lore|lantern|spirit_iron,star_metal,axiom_glass|12.0
+worldroot_staff|Worldroot Staff|M|11|living_worldcraft|worldroot_staff|lifeweave,stellar_bone,spirit_iron|14.0
+soul_anchor|Soul Anchor|X|12|soul_lore|soul_anchor|spirit_iron,voidsilver,star_metal|16.0
+holy_seal|Sanctified Seal|X|12|theology|holy_seal|silver,mithril,star_metal|7.0
+
 """
 
     // ------------------------------------------------------------------ buildings
@@ -543,6 +556,14 @@ imperial_citadel|Imperial Citadel|military|castles|3|3|0|d12,h5,p2|citadel:stone
 astral_observatory|Astral Observatory|knowledge|star_magic|3|2|0|s12,m6,i4|observatory:astral|72
 sky_forge|Sky Forge|industry|dimensional_architecture|3|2|0|o10,c8,m6|skyforge:star|86
 levitating_sanctum|Levitating Sanctum|magic|dimensional_architecture|2|3|0|m10,q8,p5|sanctum:levitating|88
+
+sunspire_sanctuary|Sunspire Sanctuary|religion|star_magic|3|3|0|p14,m6,q8,i3|sanctuary:solar|92
+reliquary_vault|Relic Reliquary|religion|soul_lore|2|2|0|p5,m5,q4,i5|reliquary:soul|62
+worldheart_grove|Worldheart Grove|cultivation|living_worldcraft|3|3|0|q12,f4,h4,p4|worldtree:ancient|88
+oathforge|Oathforge|industry|star_forging|3|2|0|o10,c12,q4|forge:star|94
+celestial_gate|Celestial Gate|infra|dimensional_weaving|3|2|0|m8,q8,i4|celestial_gate:portal|96
+eternal_obelisk|Eternal Obelisk|magic|cosmic_dao|2|3|0|p8,m8,q8,i4|obelisk:eternal|100
+
 """
 
     // ------------------------------------------------------------------ spells (element: 0 fire 1 water 2 earth 3 wind 4 lightning 5 ice 6 light 7 dark 8 nature)
@@ -697,6 +718,8 @@ astral_convergence|Astral Convergence|6|aoe|68|150|universal_synthesis
     fun validate(): List<String> {
         val bad = ArrayList<String>()
         if (techById.size != TECHS.size) bad.add("technology catalogue contains duplicate ids")
+        if (matById.size != MATS.size) bad.add("material catalogue contains duplicate ids")
+        if (kindById.size != KINDS.size - 1) bad.add("item catalogue contains duplicate ids")
         if (buildingById.size != BUILDINGS.size) bad.add("building catalogue contains duplicate ids")
         for (t in TECHS) {
             if (t.era !in ERAS.indices) bad.add("tech ${t.id} has invalid era ${t.era}")

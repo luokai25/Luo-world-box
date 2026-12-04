@@ -176,6 +176,10 @@ object BuildingGen {
             "observatory" -> observatory(b, v)
             "skyforge" -> skyForge(b, v)
             "sanctum" -> sanctum(b, v)
+            "obelisk" -> obelisk(b, v)
+            "reliquary" -> reliquary(b, v)
+            "celestial_gate" -> celestialGate(b, v)
+            "sanctuary" -> sanctuary(b, v)
             else -> { b.wall(2, H - 10, W - 4, 10); b.gable(1, H - 15, W - 2, 6) }
         }
         // Culture-specific finishing makes the same civic purpose read differently
@@ -200,10 +204,14 @@ object BuildingGen {
         val lower = (h * 0.72f).toInt().coerceAtMost(h - 1)
         val civic = arch.startsWith("hall") || arch.startsWith("castle") ||
             arch.startsWith("temple") || arch.startsWith("cathedral") ||
-            arch.startsWith("manor") || arch.startsWith("tower")
+            arch.startsWith("manor") || arch.startsWith("tower") ||
+            arch.startsWith("obelisk") || arch.startsWith("reliquary") ||
+            arch.startsWith("sanctuary") || arch.startsWith("celestial_gate")
         val arcane = arch.startsWith("temple") || arch.startsWith("pagoda") ||
             arch.startsWith("shrine") || arch.startsWith("portal") ||
-            arch.startsWith("circle") || arch.startsWith("tower")
+            arch.startsWith("circle") || arch.startsWith("tower") ||
+            arch.startsWith("obelisk") || arch.startsWith("reliquary") ||
+            arch.startsWith("sanctuary") || arch.startsWith("celestial_gate")
 
         when (b.style) {
             0 -> {
@@ -402,6 +410,72 @@ object BuildingGen {
             val x = 4 + ((i * 11 + b.seed) and 31) % (w - 8)
             b.set(x, h / 3 - 5 - (i % 3) * 3, if (i % 2 == 0) 0xE8D8FF else 0x8AE8F0)
         }
+    }
+
+
+    /** Monumental rune-carved spires with a distinct silhouette at every culture scale. */
+    private fun obelisk(b: B, v: String) {
+        val w=b.w; val h=b.h; val cx=w/2
+        val stone=if(v=="eternal") 0x655A86 else b.p.wall
+        b.rect(cx-w/5,h-5,w*2/5,3,0x4A4658)
+        b.rect(cx-w/7,h/3,w*2/7,h*2/3-4,stone)
+        b.gable(cx-w/7-2,2,w*2/7+4,h/3,if(v=="eternal") 0x8B78C8 else b.p.trim)
+        b.rect(cx-1,h/3,2,h*2/3-7,0xC9A85A)
+        b.line(cx,h/3+3,cx-w/9,h-9,0xA8E8FF)
+        b.line(cx,h/3+3,cx+w/9,h-9,0xA8E8FF)
+        b.disc(cx,h/3+2,3,if(v=="eternal") 0xD8C8FF else 0x70D8F0)
+        b.disc(cx,h/3+2,1,0xFFFFFF)
+        for(y in h/2 until h-7 step 6){b.set(cx-2,y,0xE8D080);b.set(cx+2,y,0xE8D080)}
+        b.glow(cx,2,0xFFFFFF)
+    }
+
+    /** A guarded reliquary whose central relic is visible through a luminous glass case. */
+    private fun reliquary(b: B, v: String) {
+        val w=b.w; val h=b.h; val cx=w/2
+        b.wall(3,h/2,w-6,h/2-2,0x777C8A)
+        b.rect(4,h/2-2,w-8,2,b.p.trim)
+        b.rect(cx-w/4,4,w/2,h/2,0x343C58)
+        b.rect(cx-w/4+2,6,w/2-4,h/2-4,if(v=="soul") 0x526A9A else 0x4A8A8A)
+        b.gable(cx-w/4,1,w/2,5,b.p.roof)
+        b.disc(cx,h/2-3,max(2,w/9),if(v=="soul") 0xB88AFF else 0xFFD86A)
+        b.disc(cx,h/2-3,2,0xFFFFFF)
+        b.column(5,h/2,w/7); b.column(w-7,h/2,w/7)
+        b.door(cx-3,h-8,6,8)
+        for(x in 4 until w-4 step 5)b.set(x,h-2,0xC9A227)
+    }
+
+    /** A traversable-looking dimensional arch with a bright portal aperture. */
+    private fun celestialGate(b: B, v: String) {
+        val w=b.w; val h=b.h
+        val cx=w/2; val portal=if(v=="portal") 0x9A78FF else 0x70D8F0
+        b.rect(2,h-5,w-4,4,0x626A78)
+        b.rect(4,h/3,4,h*2/3-4,b.p.wall)
+        b.rect(w-8,h/3,4,h*2/3-4,b.p.wall)
+        b.gable(2,1,w-4,h/3+2,b.p.roof)
+        b.rect(cx-1,h/3+2,2,h*2/3-7,b.p.trim)
+        b.rect(8,h/2,w-16,h/2-5,0x22243A)
+        b.disc(cx,h/2+2,max(3,w/7),portal)
+        b.disc(cx,h/2+2,max(1,w/14),0xE8F8FF)
+        for(y in h/2-4 until h-5 step 4){b.set(5,y,0xE8D080);b.set(w-6,y,0xE8D080)}
+        b.glow(cx,2,0xFFFFFF)
+    }
+
+    /** A grand sacred hall crowned by a sun-disc and layered luminous roof. */
+    private fun sanctuary(b: B, v: String) {
+        val w=b.w; val h=b.h; val cx=w/2
+        b.rect(2,h-4,w-4,3,0x777C86)
+        b.wall(5,h/2,w-10,h/2-3,0xC2B99F)
+        for(x in 8 until w-7 step 8)b.column(x,h/2-1,h/2-3)
+        b.gable(2,h/2-7,w-4,8,if(v=="solar") 0xC9A64A:b.p.roof)
+        b.disc(cx,h/3, min(7,w/5),if(v=="solar") 0xFFD86A:0x9A78FF)
+        b.disc(cx,h/3, max(2,min(4,w/8)),0xFFFFFF)
+        b.line(cx,h/3+7,cx,h-8,0xE8D080)
+        for(i in 0 until 8){
+            val x=cx + (if(i%2==0) -1 else 1)*(w/4 + (i/2)*2)
+            val y=h/3 + (i/4)*4
+            b.set(x,y,if(i%2==0) 0xFFF0A0:0xA8E8FF)
+        }
+        b.door(cx-3,h-8,6,8)
     }
 
     // ------------------------------------------------------------------ housing
