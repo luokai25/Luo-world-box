@@ -820,6 +820,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun toggleSpatialView() {
         if (spatialViewEnabled) {
+            cancelCameraTransition()
             camX = spatialCamera.centerX
             camY = spatialCamera.centerY
             zoom = spatialCamera.zoom
@@ -1480,14 +1481,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (hit != null) {
                     val island = hit.island
                     selectedSkyIslandId = island.id
-                    spatialCamera = spatialCamera.copy(
-                        centerX = island.centerX,
-                        centerY = island.centerY,
-                        zoom = (spatialCamera.zoom * 1.35f).coerceIn(Camera3DState.MIN_ZOOM, 48f)
+                    animateCameraTo(
+                        spatialCamera.focusOn(
+                            island.centerX,
+                            island.centerY,
+                            (spatialCamera.zoom * 1.35f).coerceIn(Camera3DState.MIN_ZOOM, 48f)
+                        )
                     )
-                    camX = spatialCamera.centerX
-                    camY = spatialCamera.centerY
-                    zoom = spatialCamera.zoom
                     val type = when ((island.id % 5 + 5) % 5) {
                         1 -> "Frost"
                         2 -> "Arcane"
