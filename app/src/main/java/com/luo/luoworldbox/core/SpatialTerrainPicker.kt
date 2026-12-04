@@ -91,20 +91,16 @@ object SpatialTerrainPicker {
         ax: Float, ay: Float, bx: Float, by: Float,
         cx: Float, cy: Float, dx: Float, dy: Float
     ): Boolean {
-        var positive = false
-        var negative = false
-        val xs = floatArrayOf(ax, bx, cx, dx)
-        val ys = floatArrayOf(ay, by, cy, dy)
-        for (i in 0..3) {
-            val next = (i + 1) % 4
-            val cross = (xs[next] - xs[i]) * (py - ys[i]) -
-                (ys[next] - ys[i]) * (px - xs[i])
-            // The projected tile can be sub-pixel at whole-world zoom levels.
-            // Keep the edge tolerance small enough that tiny quads remain pickable.
-            if (cross > 0.00001f) positive = true
-            if (cross < -0.00001f) negative = true
-            if (positive && negative) return false
-        }
-        return true
+        // The projected tile can be sub-pixel at whole-world zoom levels.
+        // Keep the edge tolerance small enough that tiny quads remain pickable.
+        val c1 = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+        val c2 = (cx - bx) * (py - by) - (cy - by) * (px - bx)
+        val c3 = (dx - cx) * (py - cy) - (dy - cy) * (px - cx)
+        val c4 = (ax - dx) * (py - dy) - (ay - dy) * (px - dx)
+        val positive = c1 > 0.00001f || c2 > 0.00001f ||
+            c3 > 0.00001f || c4 > 0.00001f
+        val negative = c1 < -0.00001f || c2 < -0.00001f ||
+            c3 < -0.00001f || c4 < -0.00001f
+        return !(positive && negative)
     }
 }
