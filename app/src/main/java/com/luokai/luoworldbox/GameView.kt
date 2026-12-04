@@ -880,7 +880,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Rendering ran out of memory. Your current world remains in memory and has not been replaced."
                 )
             } catch (e: Exception) {
-                // surface may be going away
+                // Ignore teardown exceptions, but do not silently retry a real renderer
+                // failure every frame while the Activity and surface are still active.
+                if (running) {
+                    lastError = e.toString()
+                    loading = true
+                    paused = true
+                    loadingText = "Rendering paused after an internal error. Your world is still preserved."
+                    ui.post {
+                        host.showInfo(
+                            "Rendering paused",
+                            "An internal rendering error occurred. The world has been paused to prevent repeated failures."
+                        )
+                    }
+                }
             } finally {
                 if (canvas != null) try { holder.unlockCanvasAndPost(canvas) } catch (e: Exception) { }
             }
