@@ -36,6 +36,21 @@ class SpatialCameraGestureControllerTest {
         assertTrue(next.pitchDegrees in Camera3DState.MIN_PITCH..Camera3DState.MAX_PITCH)
     }
 
+    @Test fun anchoredPinchRemainsStableAtLowestPitchAndZoomLimit() {
+        val initial = Camera3DState(
+            100f, 70f, yawDegrees = 215f,
+            pitchDegrees = Camera3DState.MIN_PITCH, zoom = 2f
+        )
+        val controller = SpatialCameraGestureController(initial)
+        controller.beginPinch(180f, 220f, 100f, 600f, 500f)
+        val anchor = initial.unprojectGround(180f, 220f, 600f, 500f)
+        val next = controller.pinchTo(205f, 245f, 10f)
+        val recovered = next.unprojectGround(205f, 245f, 600f, 500f)
+        assertEquals(Camera3DState.MIN_ZOOM, next.zoom, 0.0001f)
+        assertEquals(anchor.x, recovered.x, 0.0005f)
+        assertEquals(anchor.y, recovered.y, 0.0005f)
+    }
+
     @Test fun orbitSensitivityCanBeAdjustedAndIsClampedToSafeBounds() {
         val controller = SpatialCameraGestureController(Camera3DState(0f, 0f))
         controller.orbitSensitivity = 0.1f
