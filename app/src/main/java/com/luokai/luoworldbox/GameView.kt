@@ -45,6 +45,7 @@ import com.luo.luoworldbox.core.Camera3DState
 import com.luo.luoworldbox.core.SpatialIslandInput
 import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luo.luoworldbox.core.SpatialAtmosphere
+import com.luo.luoworldbox.core.SpatialLighting
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
@@ -974,9 +975,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cachedSpatialViewportHeight = viewportHeight
 
         val path = spatialPath
-        val nightLevel = w.nightLevel().coerceIn(0f, 1f)
-        val terrainNightFactor = 1f - nightLevel * 0.38f
-        val islandNightFactor = 1f - nightLevel * 0.32f
+        val lighting = SpatialLighting.sample(w.time, w.nightLevel())
         for (quad in scene.terrain.quads) {
             path.reset()
             path.moveTo(quad.a.x, quad.a.y)
@@ -986,8 +985,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             path.close()
             val index = quad.tileY * w.w + quad.tileX
             val base = TileRender.color(w, index, quad.tileX, quad.tileY, frame)
-            fill.color = if (quad.isVerticalFace) TileRender.scale(base, 0.52f * terrainNightFactor)
-                else TileRender.scale(base, terrainNightFactor)
+            fill.color = TileRender.scale(
+                base,
+                if (quad.isVerticalFace) lighting.cliffIntensity(quad.direction)
+                else lighting.terrainTopIntensity
+            )
             canvas.drawPath(path, fill)
             if (quad.isVerticalFace) {
                 stroke.color = 0x55301810
@@ -1017,7 +1019,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 path.lineTo(face.c.x, face.c.y)
                 path.lineTo(face.d.x, face.d.y)
                 path.close()
-                fill.color = TileRender.scale(0xFF51466F.toInt(), islandNightFactor)
+                fill.color = TileRender.scale(0xFF51466F.toInt(), lighting.islandSideIntensity)
                 canvas.drawPath(path, fill)
                 stroke.color = 0x88513D72.toInt()
                 stroke.strokeWidth = 0.8f * dp
@@ -1029,7 +1031,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
             }
             path.close()
-            fill.color = TileRender.scale(0xFF29243E.toInt(), islandNightFactor)
+            fill.color = TileRender.scale(0xFF29243E.toInt(), lighting.islandUndersideIntensity)
             canvas.drawPath(path, fill)
 
             path.reset()
@@ -1037,7 +1039,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
             }
             path.close()
-            fill.color = TileRender.scale(0xFF78A86C.toInt(), islandNightFactor)
+            fill.color = TileRender.scale(0xFF78A86C.toInt(), lighting.islandTopIntensity)
             canvas.drawPath(path, fill)
             stroke.color = 0xFFD5E6B5.toInt()
             stroke.strokeWidth = 1.1f * dp

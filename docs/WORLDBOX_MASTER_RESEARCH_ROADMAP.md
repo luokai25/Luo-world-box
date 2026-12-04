@@ -372,6 +372,7 @@ Clarification: the requested "4D dimension" means a touch-controlled spatial 3D 
 - [x] Draw elevation-aware terrain top surfaces and visible vertical cliff faces in the live Canvas renderer using the shared spatial viewport mesh.
 - [x] Draw independent floating-island top silhouettes, undersides, connecting side faces and ground shadows from the existing SkyIsland model.
 - [x] Add spatial sky gradient, deterministic drifting cloud layers with yaw/pitch parallax, night stars, a day glow and atmospheric horizon haze (`SpatialAtmosphere.kt` + GameView sky renderer); advanced volumetric lighting remains open.
+- [x] Add deterministic time-of-day lighting with directional cliff-face shading and separate island top/side/underside intensities (`SpatialLighting.kt`); full dynamic shadows and volumetric light remain open.
 - [x] Add mobile 3D toggle, top-down reset, world-fit recentering, one-finger orbit and two-finger anchored zoom/pan; [ ] add entity focus controls, accessibility and advanced camera presets.
 - [x] Cache spatial terrain meshes while the camera, viewport and tile data remain unchanged; continue updating animated island geometry/clouds independently (`SpatialWorldSceneBuilder.kt` + GameView invalidation).
 - [ ] Profile and tune on representative Android hardware; add interaction and render regression checks.
