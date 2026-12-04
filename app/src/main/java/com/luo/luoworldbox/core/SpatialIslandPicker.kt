@@ -25,11 +25,12 @@ object SpatialIslandPicker {
             val altitude = island.altitude +
                 (sin(timeSeconds * 0.55 + island.id * 1.7) * 0.22).toFloat()
             val center = transform.project(island.centerX, island.centerY, altitude)
-            // Project both world-space radius axes. This keeps picking aligned with the
-            // rendered ellipse at every yaw/pitch instead of assuming screen-horizontal axes.
+
+            // Match SpatialFloatingIslandMesh's elliptical top footprint (Y radius = 0.78X).
+            // Project its actual world axes so the hit region rotates with camera yaw/pitch.
             val hitRadius = max(island.radius, 12f / camera.zoom.coerceAtLeast(0.01f)) * 1.08f
             val axisX = transform.project(island.centerX + hitRadius, island.centerY, altitude)
-            val axisY = transform.project(island.centerX, island.centerY + hitRadius, altitude)
+            val axisY = transform.project(island.centerX, island.centerY + hitRadius * 0.78f, altitude)
             val ux = axisX.x - center.x
             val uy = axisX.y - center.y
             val vx = axisY.x - center.x
