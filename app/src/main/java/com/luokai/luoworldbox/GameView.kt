@@ -117,11 +117,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         "genesis", "verdant_bloom", "celestial_blessing", "arcane_convergence"
     )
     private val undoableTerrainPowers = setOf(
-        "sand", "soil", "grass", "forest", "hills", "snow", "savanna", "jungle",
-        "swamp", "permafrost", "maple", "mushroom", "enchanted", "arcane_desert",
-        "wasteland", "infernal", "corrupted", "celestial", "birch", "flower",
-        "clover", "garlic", "lemon", "candy", "rocklands", "paradox", "singularity",
-        "pickaxe", "sickle", "sponge"
+        "deep", "shallow", "sand", "soil", "grass", "forest", "hills", "mountain",
+        "snow", "lava", "savanna", "jungle", "swamp", "permafrost", "maple",
+        "mushroom", "enchanted", "arcane_desert", "wasteland", "infernal",
+        "corrupted", "celestial", "birch", "flower", "clover", "garlic",
+        "lemon", "candy", "rocklands", "paradox", "singularity"
     )
     private val brushSizes = intArrayOf(1, 2, 3, 5, 8)
     @Volatile private var brushIdx = 1
