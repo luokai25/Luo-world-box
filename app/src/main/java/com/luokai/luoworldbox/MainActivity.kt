@@ -429,7 +429,8 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🌌  Divine worldcraft", "17 DIVINE POWERS", "Reshape terrain, summon cosmic events, bless life, awaken magic and alter the world") { showPowerCatalogue() },
             AtlasEntry("🏯  Tower of 99 Trials", "LEGENDARY INHERITANCE GROUND", "Inspect towers, challengers, floor progress, deaths and ascensions") { showTowerStatus() },
             AtlasEntry("✥  Relocate a creature", "TWO-TAP OBJECT MANIPULATION", "Select a living creature, then choose a safe destination. Identity and progression are preserved.") { view.beginCreatureRelocation() },
-            AtlasEntry("↶  Undo creature relocation", "OBJECT RECOVERY", "Return the last relocated creature to its previous coordinates") { view.undoCreatureRelocation() },
+            AtlasEntry("↶  Undo creature relocation", "OBJECT RECOVERY", "Return the last relocated creature to its previous coordinates, unless it has moved since") { view.undoCreatureRelocation() },
+            AtlasEntry("↷  Redo creature relocation", "OBJECT RECOVERY", "Restore the last undone relocation when the creature has not moved since") { view.redoCreatureRelocation() },
             AtlasEntry("✕  Cancel relocation", "OBJECT MANIPULATION", "Exit relocation mode without moving anything") { view.cancelCreatureRelocation() }
         ))
     }
@@ -1312,6 +1313,7 @@ class MainActivity : Activity(), GameView.Host {
             "1. Explore the map first. Drag with one finger to travel; pinch with two fingers to zoom.\n" +
             "2. Select a power from the bottom bar, then tap or drag on the world to use it. The green ↶ button undoes the last supported terrain stroke. Open Creator controls to clear a selected power and return to inspection / camera mode.\n" +
             "3. In move mode, tap a creature, settlement, building or divine being to inspect its details. Tap the same spot again to cycle overlapping targets. Empty ground shows terrain type, coordinates and fire status.\n" +
+            "   Creator Studio also has a two-tap creature relocation tool: select a living creature, then tap safe land. Undo/redo is available while the creature remains at the expected position.\n" +
             "4. Open the World Atlas to reach the overview, settlements, kingdoms, diplomacy, technology, ecology, gods, the tower and the 4D universe.\n\n" +
             "UNDERSTAND THE SIMULATION\n" +
             "• The world continues evolving: creatures live and die, families grow, settlements expand, technologies are discovered, and kingdoms form relationships and wage wars.\n" +

@@ -382,6 +382,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     /** Arm a two-tap creature relocation tool: select a creature, then choose a destination. */
     fun beginCreatureRelocation() {
+        selected = null
         creatureRelocationId = -1
         creatureRelocationArmed = true
         host.showInfo("CREATURE RELOCATION", "Tap a living creature to select it. Then tap safe land to move it. The creature keeps its identity, skills, inventory, relationships and history.")
@@ -398,6 +399,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val creature = move?.let { m -> world?.creatures?.firstOrNull { it.id == m.id && it.alive } }
             if (move == null || creature == null) {
                 toasts.add("No reversible creature relocation"); toastLife.add(3f)
+            } else if (abs(creature.x - move.toX) > 0.75f || abs(creature.y - move.toY) > 0.75f) {
+                toasts.add("Undo skipped: this creature has moved since relocation"); toastLife.add(4f)
             } else {
                 creature.x = move.fromX; creature.y = move.fromY
                 creature.tx = move.fromX; creature.ty = move.fromY
@@ -405,6 +408,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 creatureMoveRedo.addLast(move)
                 while (creatureMoveRedo.size > 15) creatureMoveRedo.removeFirst()
                 toasts.add("Creature relocation undone"); toastLife.add(3f)
+            }
+        })
+    }
+
+    fun redoCreatureRelocation() {
+        cmds.add(Runnable {
+            val move = if (creatureMoveRedo.isEmpty()) null else creatureMoveRedo.removeLast()
+            val creature = move?.let { m -> world?.creatures?.firstOrNull { it.id == m.id && it.alive } }
+            if (move == null || creature == null) {
+                toasts.add("No reversible creature relocation to redo"); toastLife.add(3f)
+            } else if (abs(creature.x - move.fromX) > 0.75f || abs(creature.y - move.fromY) > 0.75f) {
+                toasts.add("Redo skipped: this creature has moved since undo"); toastLife.add(4f)
+            } else {
+                creature.x = move.toX; creature.y = move.toY
+                creature.tx = move.toX; creature.ty = move.toY
+                creature.hasTarget = false; creature.inside = false; creature.actTimer = 0f
+                creatureMoveUndo.addLast(move)
+                while (creatureMoveUndo.size > 15) creatureMoveUndo.removeFirst()
+                toasts.add("Creature relocation restored"); toastLife.add(3f)
             }
         })
     }
