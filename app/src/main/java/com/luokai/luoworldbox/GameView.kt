@@ -862,14 +862,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun fitSpatialWorld() {
         cancelCameraTransition()
         val currentWorld = world ?: return
-        val extent = max(currentWorld.w, currentWorld.h).toFloat().coerceAtLeast(1f)
-        val fitZoom = min(width.toFloat() / extent, (height - barH).toFloat() / extent) * 0.86f
         val pitch = if (spatialViewEnabled) spatialCamera.pitchDegrees else 58f
+        val yaw = if (spatialViewEnabled) spatialCamera.yawDegrees else 0f
+        val fitZoom = com.luo.luoworldbox.core.SpatialCameraFit.zoomForWorld(
+            currentWorld.w, currentWorld.h, yaw, pitch,
+            width.toFloat().coerceAtLeast(1f),
+            (height - barH).toFloat().coerceAtLeast(1f),
+            paddingPx = 16f * dp,
+            elevationRange = 4.5f
+        )
         spatialCamera = Camera3DState(
             currentWorld.w * 0.5f, currentWorld.h * 0.5f,
-            yawDegrees = if (spatialViewEnabled) spatialCamera.yawDegrees else 0f,
+            yawDegrees = yaw,
             pitchDegrees = pitch,
-            zoom = fitZoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+            zoom = fitZoom
         )
         spatialViewEnabled = true
         camX = spatialCamera.centerX
