@@ -97,8 +97,10 @@ object SpatialTerrainPicker {
             val next = (i + 1) % 4
             val cross = (xs[next] - xs[i]) * (py - ys[i]) -
                 (ys[next] - ys[i]) * (px - xs[i])
-            if (cross > 0.001f) positive = true
-            if (cross < -0.001f) negative = true
+            // The projected tile can be sub-pixel at whole-world zoom levels.
+            // Keep the edge tolerance small enough that tiny quads remain pickable.
+            if (cross > 0.00001f) positive = true
+            if (cross < -0.00001f) negative = true
             if (positive && negative) return false
         }
         return true
