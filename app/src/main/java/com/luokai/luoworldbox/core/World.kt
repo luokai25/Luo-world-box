@@ -63,6 +63,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     @Transient private var toastList: ArrayList<String>? = null
     @Transient private var soundList: ArrayList<String>? = null
     private val burning = ArrayList<Int>()
+    @Transient private var burningMembership: BooleanArray? = null
     val rnd = Random(seed xor 0x5DEECE66DL)
 
     var time = 0.0
@@ -1485,14 +1486,35 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     // ---------------------------------------------------------------- fire
+    private fun burningFlags(): BooleanArray {
+        val current = burningMembership
+        if (current != null && current.size == fire.size) return current
+        val flags = BooleanArray(fire.size)
+        var write = 0
+        // Rebuild and deduplicate after deserialization; the membership cache is transient.
+        for (k in 0 until burning.size) {
+            val index = burning[k]
+            if (index in fire.indices && fire[index].toInt() != 0 && !flags[index]) {
+                flags[index] = true
+                burning[write++] = index
+            }
+        }
+        while (burning.size > write) burning.removeAt(burning.lastIndex)
+        burningMembership = flags
+        return flags
+    }
+
     fun ignite(i: Int) {
         if (i < 0 || i >= w * h) return
         val t = tiles[i].toInt()
         if (fire[i].toInt() != 0) return
+        val flags = burningFlags()
+        if (flags[i]) return
         val house = bld[i] > 0
         if (!(Tile.isFlammable(t) || house)) return
         fire[i] = (if (t == Tile.FOREST) 90 else if (house) 70 else 40).toByte()
         burning.add(i)
+        flags[i] = true
         dirtyRow(i / w)
     }
 
@@ -1501,8 +1523,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val t = tiles[i].toInt()
         if (Tile.isWater(t) || t == Tile.LAVA) return
         if (fire[i].toInt() != 0) return
+        val flags = burningFlags()
+        if (flags[i]) return
         fire[i] = dur.coerceIn(1, 120).toByte()
         burning.add(i)
+        flags[i] = true
         dirtyRow(i / w)
     }
 
@@ -1534,12 +1559,18 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         }
         // Compact in place. Allocating a second list every fire tick can spike
         // memory when a large world has a widespread wildfire.
+        val flags = burningFlags()
         var write = 0
         for (k in 0 until burning.size) {
             val i = burning[k]
             if ((fire[i].toInt() and 0xFF) > 0) {
                 burning[write] = i
+                flags[i] = true
                 write++
+            } else {
+                // Keep the membership bit set until this compaction point so
+                // a later spread in the same tick cannot enqueue this tile twice.
+                flags[i] = false
             }
         }
         while (burning.size > write) burning.removeAt(burning.lastIndex)
