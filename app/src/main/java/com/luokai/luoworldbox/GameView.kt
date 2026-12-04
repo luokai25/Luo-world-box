@@ -1926,10 +1926,35 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun drawBrush(canvas: Canvas) {
         val p = selected ?: return
-        if (mode != MODE_PAINT || !p.brush) return
-        val r = brushSizes[brushIdx]
-        stroke.color = 0xCCFFFFFF.toInt(); stroke.strokeWidth = 1.5f * dp
-        canvas.drawCircle(paintX, paintY, (r + 0.5f) * zoom, stroke)
+        if (mode != MODE_PAINT) return
+
+        val wx = camX + (paintX - width / 2f) / zoom
+        val wy = camY + (paintY - height / 2f) / zoom
+        val tileX = kotlin.math.floor(wx).toInt()
+        val tileY = kotlin.math.floor(wy).toInt()
+        val radius = if (p.brush) brushSizes[brushIdx] else 1
+
+        // High-contrast placement reticle remains visible over every biome.
+        stroke.color = 0xE6FFFFFF.toInt()
+        stroke.strokeWidth = 1.5f * dp
+        stroke.style = Paint.Style.STROKE
+        if (p.brush) {
+            canvas.drawCircle(paintX, paintY, (radius + 0.5f) * zoom, stroke)
+        } else {
+            val half = max(0.5f, zoom * 0.5f)
+            canvas.drawRect(paintX - half, paintY - half, paintX + half, paintY + half, stroke)
+        }
+        val arm = max(7f * dp, min(18f * dp, zoom * 0.38f))
+        canvas.drawLine(paintX - arm, paintY, paintX + arm, paintY, stroke)
+        canvas.drawLine(paintX, paintY - arm, paintX, paintY + arm, stroke)
+
+        text.style = Paint.Style.FILL
+        text.color = Color.WHITE
+        text.textSize = 11f * dp
+        text.setShadowLayer(3f * dp, 0f, 1f * dp, Color.BLACK)
+        val label = if (p.brush) "${p.name} · X $tileX Y $tileY · brush $radius" else "${p.name} · X $tileX Y $tileY"
+        canvas.drawText(label, (paintX + 14f * dp).coerceAtMost(width - 190f * dp), (paintY - 14f * dp).coerceAtLeast(20f * dp), text)
+        text.clearShadowLayer()
     }
 
     // ------------------------------------------------------------------ HUD
