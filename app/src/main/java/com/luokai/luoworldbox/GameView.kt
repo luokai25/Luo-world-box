@@ -1663,7 +1663,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             }
             if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
-            val terrainPoint = worldAtTerrainScreen(sx, sy, w)
 
             if (dimensionalView) {
                 val ds = DimensionalSystems.state(w)
@@ -1777,6 +1776,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 return@Runnable
             }
 
+            val terrainPoint = worldAtTerrainScreen(sx, sy, w)
             val tx = terrainPoint.x.toInt().coerceIn(0, w.w - 1)
             val ty = terrainPoint.y.toInt().coerceIn(0, w.h - 1)
             val index = ty * w.w + tx
