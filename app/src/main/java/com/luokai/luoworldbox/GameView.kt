@@ -332,6 +332,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             redoCount = 0
             world = w
             needFit = true
+            oomRetried = false
             loading = false
         })
     }
