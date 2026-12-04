@@ -24,6 +24,7 @@ object SpatialTerrainViewport {
         worldWidth: Int,
         worldHeight: Int,
         camera: Camera3DState,
+        worldSeed: Long,
         viewportWidth: Float,
         viewportHeight: Float,
         elevationMarginTiles: Int = 6,
@@ -47,7 +48,7 @@ object SpatialTerrainViewport {
         fun sample(x: Int, y: Int): SpatialTerrainSample? {
             if (x !in 0 until worldWidth || y !in 0 until worldHeight) return null
             return samples.getOrPut(key(x, y)) {
-                SpatialTerrain.sample(x, y, tileAt(x, y), 0L)
+                SpatialTerrain.sample(x, y, tileAt(x, y), worldSeed)
             }
         }
         val quads = ArrayList<SpatialMeshQuad>()

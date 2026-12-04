@@ -10,6 +10,7 @@ class SpatialTerrainViewportTest {
             worldWidth = 64,
             worldHeight = 48,
             camera = Camera3DState(32f, 24f, pitchDegrees = 42f, zoom = 8f),
+            worldSeed = 1234L,
             viewportWidth = 480f,
             viewportHeight = 800f
         ) { x, y -> if (x == 32 && y == 24) Tile.MOUNTAIN else Tile.GRASS }
@@ -27,6 +28,7 @@ class SpatialTerrainViewportTest {
             worldWidth = 32,
             worldHeight = 32,
             camera = Camera3DState(1000f, 1000f, pitchDegrees = 90f, zoom = 20f),
+            worldSeed = 55L,
             viewportWidth = 400f,
             viewportHeight = 400f
         ) { _, _ -> Tile.GRASS }
