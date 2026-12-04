@@ -107,6 +107,23 @@ class Camera3DStateTest {
         assertTrue(groundAtScreen.y > recovered.y)
     }
 
+    @Test fun spatialFitAccountsForCameraRotationAndWorldElevation() {
+        val topDown = SpatialCameraFit.zoomForWorld(
+            100, 50, 0f, 90f, 1000f, 700f, 0f, 0f
+        )
+        assertEquals(10f, topDown, 0.0001f)
+
+        val rotated = SpatialCameraFit.zoomForWorld(
+            100, 100, 45f, 55f, 1000f, 700f, 0f, 0f
+        )
+        assertTrue(rotated < topDown)
+
+        val lowAngle = SpatialCameraFit.zoomForWorld(
+            100, 50, 0f, 12f, 1000f, 700f, 0f, 4.5f
+        )
+        assertTrue(lowAngle > 0f && lowAngle <= Camera3DState.MAX_ZOOM)
+    }
+
     @Test fun topDownResetKeepsWorldTargetAndZoom() {
         val camera = Camera3DState(12f, 18f, 130f, 33f, 12f).topDown()
         assertEquals(12f, camera.centerX, 0f)
