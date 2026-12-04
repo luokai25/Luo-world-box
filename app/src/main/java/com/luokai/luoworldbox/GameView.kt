@@ -42,6 +42,7 @@ import com.luokai.luoworldbox.core.WorldConfig
 import com.luokai.luoworldbox.core.WorldGen
 import com.luo.luoworldbox.core.WorldViewTransform
 import com.luo.luoworldbox.core.Camera3DState
+import com.luo.luoworldbox.core.SpatialCameraPreset
 import com.luo.luoworldbox.core.SpatialIslandInput
 import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luo.luoworldbox.core.SpatialAtmosphere
@@ -112,6 +113,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var spatialViewEnabled = false
     @Volatile private var spatialCamera = Camera3DState(64f, 64f)
     @Volatile private var selectedSkyIslandId = -1
+    @Volatile private var cameraPresetIndex = -1
+    private val cameraPresets = arrayOf(
+        SpatialCameraPreset.ISOMETRIC,
+        SpatialCameraPreset.HORIZON,
+        SpatialCameraPreset.SIDE,
+        SpatialCameraPreset.TOP_DOWN
+    )
 
     // HUD state
     private val speeds = intArrayOf(1, 2, 4, 8)
@@ -165,6 +173,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_SPATIAL_TOGGLE = 14
     private val MODE_CAMERA_TOPDOWN = 15
     private val MODE_CAMERA_FIT = 16
+    private val MODE_CAMERA_PRESET = 17
     @Volatile private var panelOpen = false
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
@@ -799,6 +808,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
     }
 
+    private fun cameraPresetRect(out: RectF) {
+        val left = width * 0.5f + 99f * dp
+        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
+    }
+
     private fun toggleSpatialView() {
         if (spatialViewEnabled) {
             camX = spatialCamera.centerX
@@ -851,7 +865,28 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         while (toastLife.size > toasts.size) toastLife.removeAt(0)
     }
 
+    private fun cycleCameraPreset() {
+        val preset = cameraPresets[(cameraPresetIndex + 1).mod(cameraPresets.size)]
+        cameraPresetIndex = (cameraPresetIndex + 1).mod(cameraPresets.size)
+        if (!spatialViewEnabled) {
+            spatialCamera = Camera3DState(
+                camX, camY,
+                zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+            )
+            spatialViewEnabled = true
+        }
+        spatialCamera = spatialCamera.withPreset(preset)
+        camX = spatialCamera.centerX
+        camY = spatialCamera.centerY
+        zoom = spatialCamera.zoom
+        toasts.add("Camera view • ${preset.name.replace('_', ' ').lowercase()}")
+        if (toasts.size > 5) toasts.removeAt(0)
+        toastLife.add(3f)
+        while (toastLife.size > toasts.size) toastLife.removeAt(0)
+    }
+
     private fun setCameraTopDown() {
+        cameraPresetIndex = cameraPresets.indexOf(SpatialCameraPreset.TOP_DOWN)
         if (!spatialViewEnabled) {
             spatialCamera = Camera3DState(
                 camX, camY, pitchDegrees = 90f,
@@ -1138,6 +1173,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val spatialButton = RectF().also { spatialToggleRect(it) }.contains(ev.x, ev.y)
                 val topDownButton = RectF().also { cameraTopDownRect(it) }.contains(ev.x, ev.y)
                 val fitButton = RectF().also { cameraFitRect(it) }.contains(ev.x, ev.y)
+                val presetButton = RectF().also { cameraPresetRect(it) }.contains(ev.x, ev.y)
                 val inMini = showMini && mr.contains(ev.x, ev.y)
                 if (inMini) jumpToMini(ev.x, ev.y, mr)
                 val inMenu = rect.contains(ev.x, ev.y)
@@ -1148,6 +1184,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     spatialButton -> MODE_SPATIAL_TOGGLE
                     topDownButton -> MODE_CAMERA_TOPDOWN
                     fitButton -> MODE_CAMERA_FIT
+                    presetButton -> MODE_CAMERA_PRESET
                     dimensionalUiAction.isNotEmpty() -> MODE_DIMENSION_UI
                     inMini -> MODE_MINI
                     ev.y >= barTop -> { hudStartX = ev.x; hudScrollStart = scrollX; MODE_HUD }
@@ -1283,6 +1320,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_SPATIAL_TOGGLE -> if (tap) toggleSpatialView()
                     MODE_CAMERA_TOPDOWN -> if (tap) setCameraTopDown()
                     MODE_CAMERA_FIT -> if (tap) fitSpatialWorld()
+                    MODE_CAMERA_PRESET -> if (tap) cycleCameraPreset()
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
@@ -2843,6 +2881,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 10f * dp
         text.color = 0xFFE5EDF4.toInt()
         canvas.drawText("FIT", rect.centerX(), rect.centerY() + 4f * dp, text)
+
+        cameraPresetRect(rect)
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
+        text.textSize = 10f * dp
+        text.color = 0xFFE5EDF4.toInt()
+        canvas.drawText("VIEW", rect.centerX(), rect.centerY() + 4f * dp, text)
 
         drawDimensionalControls(canvas, w)
 
