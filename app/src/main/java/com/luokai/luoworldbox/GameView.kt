@@ -146,7 +146,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     )
     private val brushSizes = intArrayOf(1, 2, 3, 5, 8)
     @Volatile private var brushIdx = 1
-    private var scrollX = 0f
+    @Volatile private var scrollX = 0f
 
     // touch state
     private val MODE_NONE = 0
@@ -173,7 +173,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var panelPortrait: Bitmap? = null
     @Volatile private var panelHealth = -1f
     @Volatile private var panelMenu = false
-    private var panelMenuEntries: List<CanvasMenuEntry> = emptyList()
+    @Volatile private var panelMenuEntries: List<CanvasMenuEntry> = emptyList()
     @Volatile private var panelScroll = 0f
     private var panelLastY = 0f
     private var panelDragged = false
