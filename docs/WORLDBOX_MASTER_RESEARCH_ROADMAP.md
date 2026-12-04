@@ -54,6 +54,18 @@ The README and source also confirm major existing foundations: the 12-era techno
 
 Stages are grouped by system dependency. The implementation order is deliberately **Stage 13 first**, as requested. After the endgame slice is implemented and validated, return to earlier dependencies in the order below.
 
+### Stage 0 — Spatial 3D world presentation and free-orbit camera
+**Goal:** the player can hold the world as a spatial scene: orbit from top-down to a low side view, inspect real terrain height and island undersides, and freely zoom/pan across a layered sky-world. This is the player's intended meaning of “3D”; it is distinct from the optional four-axis mathematical simulation.
+
+- [ ] Replace the flat-map-only presentation with a true 3D terrain/island renderer using elevation-aware meshes or a mobile-efficient equivalent.
+- [ ] Implement a free-orbit camera with yaw, pitch, smooth transitions, pan and unrestricted-feeling zoom bounded by sensible performance limits.
+- [ ] Add ground-plane picking that remains accurate at every camera angle; keep painting, inspection, selection and placement aligned with rendered terrain.
+- [ ] Build floating islands with top surfaces, vertical cliff/rock undersides, altitude, shadows, atmospheric perspective and sky separation.
+- [ ] Add sky layers, clouds, distant islands, lighting and depth cues without obscuring gameplay.
+- [ ] Make every landmass independently explorable; camera focus, zoom and selection should work at any island altitude.
+- [ ] Add mobile gesture mode controls, top-down reset, side-view presets, accessibility options and performance fallbacks.
+- [ ] Add deterministic projection/picking tests, gesture tests, screenshot checks and device performance profiling.
+
 ### Stage 1 — Planet formation, terrain, geology and hydrology
 **Goal:** every world should have coherent landforms, water systems, minerals and regional identity.
 
@@ -233,6 +245,10 @@ Update this section in the same commit that completes a task. Use:
 |---|---|---|---|
 | R-01 | Review existing Luo WorldBox notes, specs and source inventory | DONE | Existing docs and core architecture inspected; this master index created |
 | R-02 | First broad public WorldBox and academic research sweep | DONE — first pass | Official sources and 22 scholarly references; continue targeted research per stage |\n| R-03 | Public community discussions, posts, proposals and player techniques | DONE — expanded first pass | Reddit, Steam, IdeaBox and public Discord discovery; performance, ecology, trade, warfare, building and player-technique findings added 2026-12-04 |
+| V3D-01 | Correct the meaning of player-facing 3D and define spatial camera architecture | DONE | User clarified the intended interaction on 2026-12-04; the 3D camera specification and projection contract are documented |
+| V3D-02 | Pure free-orbit camera math: yaw, pitch, zoom, projection and ground picking | IN PROGRESS | `Camera3DState` added with deterministic unit tests; next integrate into GameView and validate gesture/render alignment |
+| V3D-03 | True 3D terrain and floating-island geometry | NOT STARTED | Requires elevation mesh/terrain representation and side/underside rendering; do not mark complete from camera math alone |
+| V3D-04 | Sky, atmospheric depth, shadows and multi-altitude island composition | NOT STARTED | Build after terrain geometry and camera projection are integrated |
 | S13-01 | Persistent World Seed lifecycle: maturity, stability, biomass and stages | DONE | Commit `8cc3513`; JVM tests and CI run #347 passed |
 | S13-02 | World Seed ecosystem awakening and bounded native life | DONE | Commit `8cc3513`; bounded Lifeweave Sylph awakening and persistence validated by CI run #347 |
 | S13-03 | World Seed inspection and player-facing controls | DONE | Selected-seed status, biome hazard/resource requirements and in-game TEND SEED control; JVM tests and CI run #348 passed |
