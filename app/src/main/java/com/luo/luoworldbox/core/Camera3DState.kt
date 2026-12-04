@@ -3,6 +3,14 @@ package com.luo.luoworldbox.core
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** Named, repeatable spatial viewpoints exposed by the mobile camera controls. */
+enum class SpatialCameraPreset(val yawDegrees: Float, val pitchDegrees: Float) {
+    TOP_DOWN(0f, 90f),
+    ISOMETRIC(45f, 55f),
+    HORIZON(0f, 28f),
+    SIDE(90f, 18f)
+}
+
 /** Screen-space point produced by the free-orbit world camera. */
 data class Camera3DPoint(val x: Float, val y: Float)
 
@@ -103,7 +111,36 @@ data class Camera3DState(
         )
     }
 
-    fun topDown(): Camera3DState = copy(pitchDegrees = 90f, yawDegrees = 0f)
+    fun topDown(): Camera3DState = withPreset(SpatialCameraPreset.TOP_DOWN)
+
+    /** Apply a named view without changing the focused world location or zoom. */
+    fun withPreset(preset: SpatialCameraPreset): Camera3DState = copy(
+        yawDegrees = preset.yawDegrees,
+        pitchDegrees = preset.pitchDegrees
+    ).normalized()
+
+    /** Focus a world-space point and optionally choose a closer inspection zoom. */
+    fun focusOn(worldX: Float, worldY: Float, targetZoom: Float = zoom): Camera3DState = copy(
+        centerX = worldX,
+        centerY = worldY,
+        zoom = targetZoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
+    )
+
+    /**
+     * Smoothly interpolate camera state. Yaw follows the shortest arc so a
+     * transition from 359° to 1° rotates two degrees rather than 358°.
+     */
+    fun interpolateTo(target: Camera3DState, fraction: Float): Camera3DState {
+        val t = fraction.coerceIn(0f, 1f)
+        val yawDelta = ((target.yawDegrees - yawDegrees + 540f) % 360f) - 180f
+        return Camera3DState(
+            centerX = centerX + (target.centerX - centerX) * t,
+            centerY = centerY + (target.centerY - centerY) * t,
+            yawDegrees = yawDegrees + yawDelta * t,
+            pitchDegrees = pitchDegrees + (target.pitchDegrees - pitchDegrees) * t,
+            zoom = zoom + (target.zoom - zoom) * t
+        ).normalized()
+    }
 
     companion object {
         const val MIN_PITCH = 12f
