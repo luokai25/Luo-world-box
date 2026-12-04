@@ -363,6 +363,7 @@ Clarification: the requested "4D dimension" means a touch-controlled spatial 3D 
 - [x] Camera-projected terrain mesh data for tile top quads and exposed vertical cliff quads, with geometry tests (`SpatialTerrainMesh.kt`); renderer integration remains pending.
 - [x] Viewport terrain mesher with camera-ground footprint bounds, elevation margin, projected-frustum culling and back-to-front quad ordering (`SpatialTerrainViewport.kt`); live GameView drawing and input integration remain pending.
 - [x] Shared spatial world/screen transform bridge for projected points, ground unprojection, tile picking and tile-corner projection; terrain meshing and viewport sampling reuse one transform per frame (`SpatialWorldTransform.kt`).
+- [x] Platform-independent gesture controller for one-finger pan/orbit and midpoint-anchored two-finger pinch zoom, with deterministic gesture-math tests (`SpatialCameraGestureController.kt`); Android `GameView` event routing remains pending.
 - [ ] Connect camera state to the live GameView renderer and touch gestures; preserve painting, selection, dimensional tools and minimap behaviour.
 - [ ] Draw elevation-aware terrain top surfaces and visible vertical cliff faces in the live renderer.
 - [ ] Replace the flat-world backdrop with real independent floating-island geometry, altitude, underside silhouettes and shadows.
@@ -370,4 +371,4 @@ Clarification: the requested "4D dimension" means a touch-controlled spatial 3D 
 - [ ] Complete pinch zoom, pan/orbit gesture modes, focus controls, camera presets and accessibility.
 - [ ] Profile and tune on representative Android hardware; add interaction and render regression checks.
 
-Current status: Phase 2 is IN PROGRESS. The camera, deterministic elevation, cliff geometry, viewport mesher and shared coordinate bridge are implemented and covered by unit tests. They are still not connected to live GameView drawing, entity overlays or input. Phases 3-5 remain NOT STARTED. Do not describe the game as already rendering a true 3D world until live rendering and device validation are complete.
+Current status: Phase 2 is IN PROGRESS. The camera, deterministic elevation, cliff geometry, viewport mesher, shared coordinate bridge and platform-independent gesture math are implemented and covered by unit tests. They are still not connected to live GameView drawing, entity overlays or Android input routing. Phases 3-5 remain NOT STARTED. Do not describe the game as already rendering a true 3D world until live rendering and device validation are complete.

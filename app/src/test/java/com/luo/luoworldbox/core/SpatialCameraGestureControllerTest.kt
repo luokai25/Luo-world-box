@@ -1,0 +1,45 @@
+package com.luo.luoworldbox.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SpatialCameraGestureControllerTest {
+    @Test fun dragPansTheCameraWithoutChangingItsOrientation() {
+        val controller = SpatialCameraGestureController(Camera3DState(20f, 30f, zoom = 10f))
+        controller.beginDrag(100f, 100f)
+        val next = controller.dragTo(120f, 110f)
+        assertEquals(18f, next.centerX, 0.0001f)
+        assertEquals(29f, next.centerY, 0.0001f)
+        assertEquals(0f, next.yawDegrees, 0.0001f)
+        assertEquals(90f, next.pitchDegrees, 0.0001f)
+    }
+
+    @Test fun orbitDragChangesYawAndPitchWithinCameraLimits() {
+        val controller = SpatialCameraGestureController(Camera3DState(0f, 0f))
+        controller.beginDrag(0f, 0f, orbit = true)
+        val next = controller.dragTo(100f, 1000f)
+        assertEquals(35f, next.yawDegrees, 0.0001f)
+        assertEquals(Camera3DState.MIN_PITCH, next.pitchDegrees, 0.0001f)
+    }
+
+    @Test fun pinchZoomKeepsTheGroundAnchorUnderTheMovingMidpoint() {
+        val initial = Camera3DState(50f, 40f, yawDegrees = 24f, pitchDegrees = 48f, zoom = 8f)
+        val controller = SpatialCameraGestureController(initial)
+        controller.beginPinch(300f, 400f, 100f, 800f, 1000f)
+        val before = controller.camera.unprojectGround(300f, 400f, 800f, 1000f)
+        val next = controller.pinchTo(320f, 410f, 150f)
+        val after = next.unprojectGround(320f, 410f, 800f, 1000f)
+        assertEquals(before.x, after.x, 0.0002f)
+        assertEquals(before.y, after.y, 0.0002f)
+        assertEquals(12f, next.zoom, 0.0001f)
+        assertTrue(next.pitchDegrees in Camera3DState.MIN_PITCH..Camera3DState.MAX_PITCH)
+    }
+
+    @Test fun pinchZoomClampsAtMaximumWithoutProducingInvalidCameraState() {
+        val controller = SpatialCameraGestureController(Camera3DState(0f, 0f, zoom = 90f))
+        controller.beginPinch(200f, 200f, 10f, 400f, 400f)
+        val next = controller.pinchTo(200f, 200f, 100f)
+        assertEquals(Camera3DState.MAX_ZOOM, next.zoom, 0.0001f)
+    }
+}
