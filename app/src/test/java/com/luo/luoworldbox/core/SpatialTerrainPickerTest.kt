@@ -42,6 +42,24 @@ class SpatialTerrainPickerTest {
         assertEquals(y, hit.tileY)
     }
 
+    @Test fun picksShallowWaterElevationAtLowPitch() {
+        val camera = Camera3DState(60f, 60f, yawDegrees = 18f, pitchDegrees = 12f, zoom = 8f)
+        val x = 61
+        val y = 62
+        val seed = 44L
+        val tileAt: (Int, Int) -> Int = { tx, ty ->
+            if (tx == x && ty == y) Tile.SHALLOW else Tile.DEEP
+        }
+        val elevation = SpatialTerrain.sample(x, y, Tile.SHALLOW, seed).elevation
+        val screen = camera.project(x + 0.5f, y + 0.5f, elevation, 640f, 480f)
+        val hit = SpatialTerrainPicker.pick(
+            camera, 120, 120, seed, 640f, 480f, screen.x, screen.y, tileAt
+        )
+        assertNotNull(hit)
+        assertEquals(x, hit!!.tileX)
+        assertEquals(y, hit.tileY)
+    }
+
     @Test fun returnsNullWhenTheScreenRayMissesTheWorld() {
         val hit = SpatialTerrainPicker.pick(
             Camera3DState(20f, 20f, pitchDegrees = 58f, zoom = 8f),
