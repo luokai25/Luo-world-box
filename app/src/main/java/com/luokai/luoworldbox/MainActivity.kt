@@ -550,7 +550,7 @@ class MainActivity : Activity(), GameView.Host {
         }) { raw ->
             val entries = raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
                 val f = line.split("\t")
-                if (f.size < 12) null else {
+                if (f.size < 8) null else {
                     val id = f[0].toIntOrNull() ?: return@mapNotNull null
                     val era = f[5].toIntOrNull() ?: 0
                     AtlasEntry("🏘  ${f[1]}", "${f[3]} / ${f[4]} population capacity  •  ${f[2]}",
