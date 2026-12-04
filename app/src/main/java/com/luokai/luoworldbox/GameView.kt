@@ -403,6 +403,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cmds.add(Runnable { world?.let(fn) })
     }
 
+    /** All toast state is owned by the game thread; UI callbacks enqueue instead of racing the renderer. */
+    private fun queueToast(message: String, durationSeconds: Float = 3f) {
+        cmds.add(Runnable {
+            toasts.add(message)
+            toastLife.add(durationSeconds)
+            while (toasts.size > 5) {
+                toasts.removeAt(0)
+                if (toastLife.isNotEmpty()) toastLife.removeAt(0)
+            }
+            while (toastLife.size > toasts.size) toastLife.removeAt(0)
+        })
+    }
+
     fun queryGame(fn: (World) -> String, cb: (String) -> Unit) {
         cmds.add(Runnable {
             val w = world
@@ -866,7 +879,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun toggleSpatialView() {
-        if (spatialViewEnabled) {
+        val message = if (spatialViewEnabled) {
             camX = spatialCamera.centerX
             camY = spatialCamera.centerY
             zoom = spatialCamera.zoom
@@ -874,18 +887,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             // The spatial renderer owns terrain dirtiness while active. Repaint the
             // cached flat-map bitmap once when returning to the classic renderer.
             world?.markAllDirty()
-            toasts.add("Top-down world view")
+            "Top-down world view"
         } else {
             spatialCamera = Camera3DState(
                 camX, camY, yawDegrees = 0f, pitchDegrees = 58f,
                 zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
             )
             spatialViewEnabled = true
-            toasts.add("Spatial view • drag to orbit")
+            "Spatial view • drag to orbit"
         }
-        if (toasts.size > 5) toasts.removeAt(0)
-        toastLife.add(3f)
-        while (toastLife.size > toasts.size) toastLife.removeAt(0)
+        queueToast(message)
     }
 
     private fun clampSpatialCamera() {
@@ -914,10 +925,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         camX = spatialCamera.centerX
         camY = spatialCamera.centerY
         zoom = spatialCamera.zoom
-        toasts.add("World centered")
-        if (toasts.size > 5) toasts.removeAt(0)
-        toastLife.add(3f)
-        while (toastLife.size > toasts.size) toastLife.removeAt(0)
+        queueToast("World centered")
     }
 
     private fun setCameraTopDown() {
@@ -1441,24 +1449,24 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         .filter { it.second <= max(2.5f, reach * 1.8f).let { radius -> radius * radius } }
                         .minByOrNull { it.second }?.first
                     if (target == null) {
-                        ui.post { toasts.add("No living creature found here"); toastLife.add(3f) }
+                        queueToast("No living creature found here")
                     } else {
                         creatureRelocationId = target.id
-                        ui.post { toasts.add("Selected ${target.name.ifBlank { target.sp.name }} · tap a destination"); toastLife.add(4f) }
+                        queueToast("Selected ${target.name.ifBlank { target.sp.name }} · tap a destination", 4f)
                     }
                 } else {
                     val target = w.creatures.firstOrNull { it.id == creatureRelocationId && it.alive }
                     if (target == null) {
                         creatureRelocationId = -1
                         creatureRelocationArmed = false
-                        ui.post { toasts.add("Selected creature is no longer available"); toastLife.add(3f) }
+                        queueToast("Selected creature is no longer available")
                     } else {
                         val tx = wx.toInt().coerceIn(0, w.w - 1)
                         val ty = wy.toInt().coerceIn(0, w.h - 1)
                         val tile = w.tiles[ty * w.w + tx].toInt()
                         val blocked = tile == Tile.DEEP || tile == Tile.SHALLOW || tile == Tile.LAVA
                         if (blocked && !target.flies) {
-                            ui.post { toasts.add("Choose solid, safe land for this creature"); toastLife.add(3f) }
+                            queueToast("Choose solid, safe land for this creature")
                         } else {
                             val move = CreatureMove(target.id, target.x, target.y, tx + 0.5f, ty + 0.5f)
                             target.x = move.toX
@@ -1473,7 +1481,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             creatureMoveRedo.clear()
                             creatureRelocationId = -1
                             creatureRelocationArmed = false
-                            ui.post { toasts.add("Creature relocated · undo available"); toastLife.add(3f) }
+                            queueToast("Creature relocated · undo available")
                         }
                     }
                 }
