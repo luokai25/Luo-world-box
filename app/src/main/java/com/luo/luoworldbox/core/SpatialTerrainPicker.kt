@@ -17,7 +17,9 @@ data class SpatialTerrainHit(
  * the hit so shallow-angle taps do not fall back to a distant ground coordinate.
  */
 object SpatialTerrainPicker {
-    private val candidateElevations = floatArrayOf(-1.6f, 0.05f, 0.35f, 1.35f, 2.8f)
+    private val candidateElevations = floatArrayOf(
+        -1.6f, -0.35f, 0.05f, 0.25f, 0.35f, 0.9f, 1.35f, 2.8f
+    )
 
     fun pick(
         camera: Camera3DState,
