@@ -47,6 +47,7 @@ class SpatialTerrainTest {
   // The mountain top at Y=150 projects inside the viewport at this camera angle,
   // although its ground projection is outside the old six-tile sampling margin.
   assertTrue(frame.maxTileY >= 150)
+  assertTrue(frame.quads.any { it.tileY == 150 })
  }
 
  @Test fun distantCosmicWorldUsesBoundedTerrainLevelOfDetail() {
