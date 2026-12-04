@@ -153,6 +153,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var panelScroll = 0f
     private var panelLastY = 0f
     private var panelDragged = false
+    private var lastInspectionScreenX = Float.NaN
+    private var lastInspectionScreenY = Float.NaN
+    private var lastInspectionAtMs = 0L
+    private var inspectionCycleIndex = 0
     @Volatile private var dimensionalView = true
     @Volatile private var dimensionalCreate = false
     @Volatile private var dimensionalMove = false
@@ -946,9 +950,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             }
 
-            val chosen = hits.minWithOrNull(compareBy<InspectionHit> { it.distanceSquared }.thenBy { it.priority })
-            if (chosen != null) {
-                chosen.open()
+            val orderedHits = hits.sortedWith(compareBy<InspectionHit> { it.distanceSquared }.thenBy { it.priority })
+            if (orderedHits.isNotEmpty()) {
+                val now = System.currentTimeMillis()
+                val sameSpot = now - lastInspectionAtMs <= 3500L &&
+                    !lastInspectionScreenX.isNaN() &&
+                    hypot(sx - lastInspectionScreenX, sy - lastInspectionScreenY) <= 20f * dp
+                inspectionCycleIndex = if (sameSpot) (inspectionCycleIndex + 1) % orderedHits.size else 0
+                lastInspectionScreenX = sx
+                lastInspectionScreenY = sy
+                lastInspectionAtMs = now
+                if (orderedHits.size > 1) {
+                    toasts.add("Target ${inspectionCycleIndex + 1} / ${orderedHits.size} · tap again to cycle")
+                    toastLife.add(2.8f)
+                    if (toasts.size > 5) { toasts.removeAt(0); toastLife.removeAt(0) }
+                }
+                orderedHits[inspectionCycleIndex].open()
                 return@Runnable
             }
 
