@@ -223,7 +223,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     // rendering
     private val dp = resources.displayMetrics.density
-    private var bitmap: Bitmap? = null
+    @Volatile private var bitmap: Bitmap? = null
     private var bmpWorld: World? = null
     private var rowBuf = IntArray(0)
     private val fx = Effects(resources.displayMetrics.density)
