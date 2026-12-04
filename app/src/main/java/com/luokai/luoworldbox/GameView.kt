@@ -754,6 +754,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             try {
                 canvas = if (Build.VERSION.SDK_INT >= 26) holder.lockHardwareCanvas() else holder.lockCanvas()
                 if (canvas != null) renderFrame(canvas)
+            } catch (e: OutOfMemoryError) {
+                // Never discard the live world after a renderer allocation failure.
+                // Pause safely and leave the in-memory world available for onPause saving.
+                loading = true
+                paused = true
+                loadingText = "Rendering paused to protect your current world. Your world data is still preserved."
+                ui.post { host.showInfo("Rendering paused", loadingText) }
             } catch (e: Exception) {
                 // surface may be going away
             } finally {
@@ -863,6 +870,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             camY = spatialCamera.centerY
             zoom = spatialCamera.zoom
             spatialViewEnabled = false
+            // The spatial renderer owns terrain dirtiness while active. Repaint the
+            // cached flat-map bitmap once when returning to the classic renderer.
+            world?.markAllDirty()
             toasts.add("Top-down world view")
         } else {
             spatialCamera = Camera3DState(
@@ -1033,6 +1043,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cachedSpatialTerrainCamera = camera
         cachedSpatialViewportWidth = viewportWidth
         cachedSpatialViewportHeight = viewportHeight
+        // Spatial geometry now reflects all current tile edits; do not keep rebuilding
+        // the same viewport on every frame while the flat bitmap is intentionally idle.
+        w.clearDirty()
 
         val path = spatialPath
         val lighting = SpatialLighting.sample(w.time, w.nightLevel())
@@ -1736,19 +1749,35 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         val terrainDirty = w.dirtyMax >= w.dirtyMin
         if (terrainDirty) cachedSpatialTerrain = null
-        try {
-            refreshBitmap(w)
-        } catch (e: OutOfMemoryError) {
-            if (!oomRetried) {
-                oomRetried = true
-                loading = true
-                world = null
-                bitmap = null
-                bmpWorld = null
-                ui.post { host.showInfo("Not enough memory", "This device could not hold a world that large. A smaller world will be created.") }
-                newWorld(WorldConfig(sizeIndex = 7))
+        if (!spatialViewEnabled) {
+            try {
+                refreshBitmap(w)
+            } catch (e: OutOfMemoryError) {
+                if (!oomRetried) {
+                    oomRetried = true
+                    bitmap?.recycle()
+                    bitmap = null
+                    bmpWorld = null
+                    spatialViewEnabled = true
+                    spatialCamera = Camera3DState(
+                        camX, camY, yawDegrees = 0f, pitchDegrees = 58f,
+                        zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+                    )
+                    cachedSpatialTerrain = null
+                    ui.post {
+                        host.showInfo(
+                            "Low-memory rendering enabled",
+                            "Your current world and progress were preserved. The game switched to the spatial renderer instead of replacing your world."
+                        )
+                    }
+                } else {
+                    loading = true
+                    paused = true
+                    loadingText = "Rendering paused to protect your current world. Your world data is still preserved."
+                    ui.post { host.showInfo("Rendering paused", loadingText) }
+                }
+                return
             }
-            return
         }
         if (spatialViewEnabled) {
             spatialCamera = spatialCamera.copy(
