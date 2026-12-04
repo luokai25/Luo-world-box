@@ -128,20 +128,22 @@ class MainActivity : Activity(), GameView.Host {
     override fun onResume() {
         super.onResume()
         enterImmersive()
-        view.appPaused = openDialogs > 0
+        if (::view.isInitialized) view.appPaused = openDialogs > 0
         if (::appUpdateManager.isInitialized) appUpdateManager.onResume()
     }
 
     override fun onPause() {
         super.onPause()
-        view.appPaused = true
-        view.saveNowBlocking()
+        if (::view.isInitialized) {
+            view.appPaused = true
+            view.saveNowBlocking()
+        }
     }
 
     override fun onDestroy() {
-        appUpdateManager.stop()
+        if (::appUpdateManager.isInitialized) appUpdateManager.stop()
         super.onDestroy()
-        sfx.release()
+        if (::sfx.isInitialized) sfx.release()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
