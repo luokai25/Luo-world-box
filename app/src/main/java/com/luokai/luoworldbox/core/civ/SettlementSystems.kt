@@ -31,8 +31,14 @@ object SettlementSystems {
         return (hardCap * 0.82f).toInt().coerceIn(1, hardCap)
     }
 
-    fun shouldFoundColony(population: Int, housingCapacity: Int, settlementLimit: Int): Boolean =
-        population >= 6 && population >= colonyThreshold(housingCapacity, settlementLimit)
+    fun shouldFoundColony(population: Int, housingCapacity: Int, settlementLimit: Int): Boolean {
+        val hardCap = villagePopulationLimit(housingCapacity, settlementLimit)
+        if (hardCap <= 0) return false
+        // Small homes may have a hard cap below six; never require more residents
+        // than the parent settlement is physically allowed to house.
+        return population >= minOf(6, hardCap) &&
+            population >= colonyThreshold(housingCapacity, settlementLimit)
+    }
 
     fun kingdomPopulationLimit(villages: Int, cityCount: Int, highestEra: Int): Int =
         (280L + villages.coerceAtLeast(1).toLong() * 190L +
