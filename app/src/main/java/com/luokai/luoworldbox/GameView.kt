@@ -2498,8 +2498,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun drawBrush(canvas: Canvas) {
         val p = selected ?: return
         if (mode != MODE_PAINT) return
+        val currentWorld = world ?: return
 
-        val worldPoint = worldAtScreen(paintX, paintY)
+        val worldPoint = worldAtTerrainScreen(paintX, paintY, currentWorld)
         val wx = worldPoint.x
         val wy = worldPoint.y
         val tileX = kotlin.math.floor(wx).toInt()
