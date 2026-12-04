@@ -35,14 +35,17 @@ The player can intervene at any point, create an entirely different path, or rem
 - [x] Integrate the spatial renderer with the existing world and preserve the classic top-down mode.
 - [x] Render persistent floating islands with distinct visual families, undersides, shadows and atmospheric separation.
 - [x] Add sky gradient, clouds, stars, day/night shading and mobile orbit/zoom gestures.
-- [ ] Add reliable focus controls for creatures, settlements, islands and points of interest.
-- [ ] Add camera presets: strategic top-down, isometric, horizon/side view, island focus and free orbit.
-- [ ] Add accessibility controls, gesture sensitivity, reset/recenter and clear camera-mode feedback.
-- [ ] Validate picking, painting, selection and placement at extreme yaw/pitch and zoom levels.
+- [x] Add animated focus controls for creatures, divine beings, buildings, settlements and floating islands.
+- [x] Add camera presets: strategic top-down, isometric, horizon/side view, island focus and free orbit.
+- [x] Add touch orbit sensitivity levels, direct gesture interruption, top-down reset, world recenter/fit and camera-mode feedback.
+- [ ] Validate every terrain surface, selection and placement at extreme yaw/pitch and zoom levels; elevated terrain picking and spatial paint/inspection are implemented, but vertical-face picking and full placement validation remain open.
 - [ ] Profile frame time, memory, mesh rebuilds and touch latency on representative Android devices; retain a low-cost fallback.
-- [ ] Add automated projection, gesture, picking and render-regression tests.
+- [x] Add automated projection, gesture, elevation-aware terrain-picking and camera-fit tests.
+- [ ] Add render-regression tests and complete full Android CI/device validation.
 
 **Exit criteria:** every visible spatial surface can be inspected and interacted with consistently; camera movement is predictable on touch devices; no existing top-down feature or save is broken; measured performance is acceptable on target hardware.
+
+**Implementation note (2026-12-04):** the Phase 0 camera/focus slice is under review in [PR #2](https://github.com/luokai25/Luo-world-box/pull/2). It adds named views, eased focus, responsive mobile camera controls, projection-aware world fit, elevation-aware terrain picking and expanded unit tests. The latest full CI run is pending; no device performance validation is claimed.
 
 ### Phase 1 — Planet formation, terrain, geology and hydrology
 **Outcome:** every region has coherent physical geography and resource distribution.

@@ -42,11 +42,14 @@ import com.luokai.luoworldbox.core.WorldConfig
 import com.luokai.luoworldbox.core.WorldGen
 import com.luo.luoworldbox.core.WorldViewTransform
 import com.luo.luoworldbox.core.Camera3DState
+import com.luo.luoworldbox.core.SpatialCameraPreset
 import com.luo.luoworldbox.core.SpatialIslandInput
 import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luo.luoworldbox.core.SpatialAtmosphere
 import com.luo.luoworldbox.core.SpatialLighting
 import com.luo.luoworldbox.core.SpatialIslandPicker
+import com.luo.luoworldbox.core.SpatialTerrainPicker
+import com.luo.luoworldbox.core.Camera3DGroundPoint
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
@@ -112,6 +115,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var spatialViewEnabled = false
     @Volatile private var spatialCamera = Camera3DState(64f, 64f)
     @Volatile private var selectedSkyIslandId = -1
+    @Volatile private var cameraPresetIndex = -1
+    @Volatile private var spatialOrbitSensitivityIndex = 1
+    private val spatialOrbitSensitivities = floatArrayOf(0.18f, 0.35f, 0.7f)
+    private val spatialOrbitSensitivityLabels = arrayOf("SLOW", "NORM", "FAST")
+    @Volatile private var cameraTransitionFrom: Camera3DState? = null
+    @Volatile private var cameraTransitionTarget: Camera3DState? = null
+    @Volatile private var cameraTransitionStartedAtNanos = 0L
+    private val cameraTransitionDurationNanos = 240_000_000L
+    private val cameraPresets = arrayOf(
+        SpatialCameraPreset.ISOMETRIC,
+        SpatialCameraPreset.HORIZON,
+        SpatialCameraPreset.SIDE,
+        SpatialCameraPreset.TOP_DOWN
+    )
 
     // HUD state
     private val speeds = intArrayOf(1, 2, 4, 8)
@@ -165,6 +182,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_SPATIAL_TOGGLE = 14
     private val MODE_CAMERA_TOPDOWN = 15
     private val MODE_CAMERA_FIT = 16
+    private val MODE_CAMERA_PRESET = 17
+    private val MODE_CAMERA_SENSITIVITY = 18
     @Volatile private var panelOpen = false
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
@@ -664,6 +683,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             frameDt = dt
             last = now
             while (true) { (cmds.poll() ?: break).run() }
+            advanceCameraTransition(now)
             var ti = 0
             while (ti < toasts.size) {
                 toastLife[ti] = toastLife[ti] - dt
@@ -729,7 +749,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun handleHeld(w: World, nowMs: Long) {
         val p = selected
         if (mode != MODE_PAINT || p == null) return
-        val worldPoint = worldAtScreen(paintX, paintY)
+        val worldPoint = worldAtTerrainScreen(paintX, paintY, w)
         val wx = worldPoint.x
         val wy = worldPoint.y
         if (firstPaint) {
@@ -783,24 +803,47 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 .unprojectGround(screenX, screenY)
         }
 
-    private fun spatialToggleRect(out: RectF) {
-        val buttonWidth = 42f * dp
-        out.set(width * 0.5f - buttonWidth - 3f * dp, 28f * dp,
-            width * 0.5f - 3f * dp, 28f * dp + 46f * dp)
+    /** Pick the actual visible terrain surface for paint and inspection actions. */
+    private fun worldAtTerrainScreen(screenX: Float, screenY: Float, target: World): Camera3DGroundPoint {
+        if (!spatialViewEnabled) return worldAtScreen(screenX, screenY)
+        val hit = SpatialTerrainPicker.pick(
+            spatialCamera, target.w, target.h, target.seed,
+            width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
+            screenX, screenY
+        ) { x, y -> target.tiles[y * target.w + x].toInt() }
+        return if (hit != null) Camera3DGroundPoint(hit.worldX, hit.worldY)
+        else worldAtScreen(screenX, screenY)
     }
 
-    private fun cameraTopDownRect(out: RectF) {
-        val left = width * 0.5f + 3f * dp
-        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
+    // Five compact controls share a centered row. This keeps the camera UI
+    // clear of the brush control on the left and the menu control on the right.
+    private val cameraControlWidth get() = 36f * dp
+    private val cameraControlGap get() = 4f * dp
+    private val cameraControlRowWidth get() = cameraControlWidth * 5f + cameraControlGap * 4f
+
+    private fun cameraControlRect(index: Int, out: RectF) {
+        val left = ((width.toFloat() - cameraControlRowWidth) * 0.5f)
+            .coerceAtLeast(58f * dp) + index * (cameraControlWidth + cameraControlGap)
+        out.set(left, 28f * dp, left + cameraControlWidth, 74f * dp)
     }
 
-    private fun cameraFitRect(out: RectF) {
-        val left = width * 0.5f + 51f * dp
-        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
+    private fun spatialToggleRect(out: RectF) = cameraControlRect(0, out)
+    private fun cameraTopDownRect(out: RectF) = cameraControlRect(1, out)
+    private fun cameraFitRect(out: RectF) = cameraControlRect(2, out)
+    private fun cameraPresetRect(out: RectF) = cameraControlRect(3, out)
+    private fun cameraSensitivityRect(out: RectF) = cameraControlRect(4, out)
+
+    private fun cycleCameraSensitivity() {
+        spatialOrbitSensitivityIndex = (spatialOrbitSensitivityIndex + 1) % spatialOrbitSensitivities.size
+        toasts.add("Orbit sensitivity • ${spatialOrbitSensitivityLabels[spatialOrbitSensitivityIndex].lowercase()}")
+        if (toasts.size > 5) toasts.removeAt(0)
+        toastLife.add(3f)
+        while (toastLife.size > toasts.size) toastLife.removeAt(0)
     }
 
     private fun toggleSpatialView() {
         if (spatialViewEnabled) {
+            cancelCameraTransition()
             camX = spatialCamera.centerX
             camY = spatialCamera.centerY
             zoom = spatialCamera.zoom
@@ -831,15 +874,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun fitSpatialWorld() {
+        cancelCameraTransition()
         val currentWorld = world ?: return
-        val extent = max(currentWorld.w, currentWorld.h).toFloat().coerceAtLeast(1f)
-        val fitZoom = min(width.toFloat() / extent, (height - barH).toFloat() / extent) * 0.86f
         val pitch = if (spatialViewEnabled) spatialCamera.pitchDegrees else 58f
+        val yaw = if (spatialViewEnabled) spatialCamera.yawDegrees else 0f
+        val fitZoom = com.luo.luoworldbox.core.SpatialCameraFit.zoomForWorld(
+            currentWorld.w, currentWorld.h, yaw, pitch,
+            width.toFloat().coerceAtLeast(1f),
+            (height - barH).toFloat().coerceAtLeast(1f),
+            paddingPx = 16f * dp,
+            elevationRange = 4.5f
+        )
         spatialCamera = Camera3DState(
             currentWorld.w * 0.5f, currentWorld.h * 0.5f,
-            yawDegrees = if (spatialViewEnabled) spatialCamera.yawDegrees else 0f,
+            yawDegrees = yaw,
             pitchDegrees = pitch,
-            zoom = fitZoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+            zoom = fitZoom
         )
         spatialViewEnabled = true
         camX = spatialCamera.centerX
@@ -851,19 +901,64 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         while (toastLife.size > toasts.size) toastLife.removeAt(0)
     }
 
+    private fun cancelCameraTransition() {
+        cameraTransitionFrom = null
+        cameraTransitionTarget = null
+    }
+
+    private fun animateCameraTo(target: Camera3DState) {
+        cameraTransitionFrom = spatialCamera
+        cameraTransitionTarget = target.normalized()
+        cameraTransitionStartedAtNanos = System.nanoTime()
+    }
+
+    private fun focusSpatialTarget(worldX: Float, worldY: Float, zoomMultiplier: Float = 1.4f) {
+        if (!spatialViewEnabled) return
+        val targetZoom = (spatialCamera.zoom * zoomMultiplier)
+            .coerceIn(Camera3DState.MIN_ZOOM, 48f)
+        animateCameraTo(spatialCamera.focusOn(worldX, worldY, targetZoom))
+    }
+
+    private fun advanceCameraTransition(nowNanos: Long) {
+        val from = cameraTransitionFrom ?: return
+        val target = cameraTransitionTarget ?: return
+        val progress = ((nowNanos - cameraTransitionStartedAtNanos).toFloat() /
+            cameraTransitionDurationNanos.toFloat()).coerceIn(0f, 1f)
+        val eased = progress * progress * (3f - 2f * progress)
+        spatialCamera = from.interpolateTo(target, eased)
+        camX = spatialCamera.centerX
+        camY = spatialCamera.centerY
+        zoom = spatialCamera.zoom
+        if (progress >= 1f) cancelCameraTransition()
+    }
+
+    private fun cycleCameraPreset() {
+        val preset = cameraPresets[(cameraPresetIndex + 1) % cameraPresets.size]
+        cameraPresetIndex = (cameraPresetIndex + 1).mod(cameraPresets.size)
+        if (!spatialViewEnabled) {
+            spatialCamera = Camera3DState(
+                camX, camY,
+                zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+            )
+            spatialViewEnabled = true
+        }
+        animateCameraTo(spatialCamera.withPreset(preset))
+        toasts.add("Camera view • ${preset.name.replace('_', ' ').lowercase()}")
+        if (toasts.size > 5) toasts.removeAt(0)
+        toastLife.add(3f)
+        while (toastLife.size > toasts.size) toastLife.removeAt(0)
+    }
+
     private fun setCameraTopDown() {
+        cameraPresetIndex = cameraPresets.indexOf(SpatialCameraPreset.TOP_DOWN)
         if (!spatialViewEnabled) {
             spatialCamera = Camera3DState(
                 camX, camY, pitchDegrees = 90f,
                 zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
             )
             spatialViewEnabled = true
-        } else {
-            spatialCamera = spatialCamera.topDown()
         }
-        camX = spatialCamera.centerX
-        camY = spatialCamera.centerY
-        zoom = spatialCamera.zoom
+        animateCameraTo(spatialCamera.topDown())
     }
 
     private fun spatialCanvasMatrix(): Matrix {
@@ -1138,6 +1233,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val spatialButton = RectF().also { spatialToggleRect(it) }.contains(ev.x, ev.y)
                 val topDownButton = RectF().also { cameraTopDownRect(it) }.contains(ev.x, ev.y)
                 val fitButton = RectF().also { cameraFitRect(it) }.contains(ev.x, ev.y)
+                val presetButton = RectF().also { cameraPresetRect(it) }.contains(ev.x, ev.y)
+                val sensitivityButton = RectF().also { cameraSensitivityRect(it) }.contains(ev.x, ev.y)
                 val inMini = showMini && mr.contains(ev.x, ev.y)
                 if (inMini) jumpToMini(ev.x, ev.y, mr)
                 val inMenu = rect.contains(ev.x, ev.y)
@@ -1148,6 +1245,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     spatialButton -> MODE_SPATIAL_TOGGLE
                     topDownButton -> MODE_CAMERA_TOPDOWN
                     fitButton -> MODE_CAMERA_FIT
+                    presetButton -> MODE_CAMERA_PRESET
+                    sensitivityButton -> MODE_CAMERA_SENSITIVITY
                     dimensionalUiAction.isNotEmpty() -> MODE_DIMENSION_UI
                     inMini -> MODE_MINI
                     ev.y >= barTop -> { hudStartX = ev.x; hudScrollStart = scrollX; MODE_HUD }
@@ -1196,7 +1295,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     }
                     MODE_PAN -> {
                         if (spatialViewEnabled) {
-                            spatialCamera = spatialCamera.orbit(ev.x - lastX, ev.y - lastY)
+                            cancelCameraTransition()
+                            spatialCamera = spatialCamera.orbit(ev.x - lastX, ev.y - lastY, spatialOrbitSensitivities[spatialOrbitSensitivityIndex])
                             camX = spatialCamera.centerX
                             camY = spatialCamera.centerY
                         } else {
@@ -1226,6 +1326,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val my = (ev.getY(0) + ev.getY(1)) / 2f
                         val d = max(1f, hypot(ev.getX(0) - ev.getX(1), ev.getY(0) - ev.getY(1)))
                         if (spatialViewEnabled) {
+                            cancelCameraTransition()
                             spatialCamera = spatialCamera
                                 .panScreen(mx - zMidX, my - zMidY)
                                 .zoomAt(
@@ -1283,6 +1384,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_SPATIAL_TOGGLE -> if (tap) toggleSpatialView()
                     MODE_CAMERA_TOPDOWN -> if (tap) setCameraTopDown()
                     MODE_CAMERA_FIT -> if (tap) fitSpatialWorld()
+                    MODE_CAMERA_PRESET -> if (tap) cycleCameraPreset()
+                    MODE_CAMERA_SENSITIVITY -> if (tap) cycleCameraSensitivity()
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
@@ -1353,7 +1456,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun inspectAt(sx: Float, sy: Float) {
-        val worldPoint = worldAtScreen(sx, sy)
+        val inspectWorld = world
+        val worldPoint = if (inspectWorld != null) worldAtTerrainScreen(sx, sy, inspectWorld)
+            else worldAtScreen(sx, sy)
         val wx = worldPoint.x
         val wy = worldPoint.y
         val reach = max(0.55f, inspectionReachDp * dp / zoom)
@@ -1419,14 +1524,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (hit != null) {
                     val island = hit.island
                     selectedSkyIslandId = island.id
-                    spatialCamera = spatialCamera.copy(
-                        centerX = island.centerX,
-                        centerY = island.centerY,
-                        zoom = (spatialCamera.zoom * 1.35f).coerceIn(Camera3DState.MIN_ZOOM, 48f)
+                    animateCameraTo(
+                        spatialCamera.focusOn(
+                            island.centerX,
+                            island.centerY,
+                            (spatialCamera.zoom * 1.35f).coerceIn(Camera3DState.MIN_ZOOM, 48f)
+                        )
                     )
-                    camX = spatialCamera.centerX
-                    camY = spatialCamera.centerY
-                    zoom = spatialCamera.zoom
                     val type = when ((island.id % 5 + 5) % 5) {
                         1 -> "Frost"
                         2 -> "Arcane"
@@ -1485,6 +1589,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val dx = divine.x - wx; val dy = divine.y - wy
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 2) {
+                    focusSpatialTarget(divine.x, divine.y)
                     val body = "DIVINE ENTITY\nTier: ${divine.tier}\nDivine rank: ${divine.divineRank}\nDomain: ${divine.domain}\nFollowers: ${divine.followers}\nWorship: ${divine.worship.toInt()}\nInfluence: ${divine.influence.toInt()}\nTemperament: ${divine.temperament}\nLocation: ${divine.x.toInt()}, ${divine.y.toInt()}"
                     ui.post { host.showInfo(divine.name, body) }
                 })
@@ -1495,6 +1600,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val dx = creature.x - wx; val dy = creature.y - wy
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 1) {
+                    focusSpatialTarget(creature.x, creature.y)
                     val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
                     val report = Report.creature(w, creature) + "\n\nINSPECTED LOCATION\nX: ${creature.x.toInt()}  Y: ${creature.y.toInt()}"
                     val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
@@ -1517,6 +1623,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     val tolerance = max(0.55f, reach)
                     if (distanceSquared <= tolerance * tolerance) {
                         hits.add(InspectionHit(distanceSquared, 0) {
+                            focusSpatialTarget((left + right) * 0.5f, (top + bottom) * 0.5f)
                             val body = "SETTLEMENT BUILDING\nVillage: ${v.name}\nBuilding type ID: ${building.type}\nLocation: ${building.x}, ${building.y}\nFootprint: ${bt.w} × ${bt.h}\nSettlement population: ${v.pop}\nEra: ${v.era}\nTechnology: ${v.tech}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
                             ui.post { host.showInfo("Building · ${v.name}", body) }
                         })
@@ -1526,6 +1633,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val distanceSquared = dx * dx + dy * dy
                 if (distanceSquared < v.radius * v.radius) {
                     hits.add(InspectionHit(distanceSquared, 3) {
+                        focusSpatialTarget(v.cx, v.cy)
                         val report = Report.village(w, v) + "\n\nSETTLEMENT CENTER\nX: ${v.cx.toInt()}  Y: ${v.cy.toInt()}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
                         ui.post { host.showInfo("Village ${v.name}", report) }
                     })
@@ -1616,6 +1724,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun jumpToMini(x: Float, y: Float, r: RectF) {
         val w = world ?: return
+        if (spatialViewEnabled) cancelCameraTransition()
         camX = ((x - r.left) / r.width() * w.w).coerceIn(0f, w.w.toFloat())
         camY = ((y - r.top) / r.height() * w.h).coerceIn(0f, w.h.toFloat())
     }
@@ -2389,8 +2498,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun drawBrush(canvas: Canvas) {
         val p = selected ?: return
         if (mode != MODE_PAINT) return
+        val currentWorld = world ?: return
 
-        val worldPoint = worldAtScreen(paintX, paintY)
+        val worldPoint = worldAtTerrainScreen(paintX, paintY, currentWorld)
         val wx = worldPoint.x
         val wy = worldPoint.y
         val tileX = kotlin.math.floor(wx).toInt()
@@ -2843,6 +2953,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 10f * dp
         text.color = 0xFFE5EDF4.toInt()
         canvas.drawText("FIT", rect.centerX(), rect.centerY() + 4f * dp, text)
+
+        cameraPresetRect(rect)
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
+        text.textSize = 10f * dp
+        text.color = 0xFFE5EDF4.toInt()
+        canvas.drawText("VIEW", rect.centerX(), rect.centerY() + 4f * dp, text)
+
+        cameraSensitivityRect(rect)
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
+        text.textSize = 9f * dp
+        text.color = 0xFFE5EDF4.toInt()
+        canvas.drawText(spatialOrbitSensitivityLabels[spatialOrbitSensitivityIndex], rect.centerX(), rect.centerY() + 4f * dp, text)
 
         drawDimensionalControls(canvas, w)
 
