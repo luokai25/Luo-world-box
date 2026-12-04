@@ -2,6 +2,8 @@ package com.luokai.luoworldbox.core
 
 import java.util.Random
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -110,6 +112,46 @@ object WorldGen {
 
     /** Pseudo-random 0..1 from a tile position; thread safe, so generation can run on every core. */
     private fun rand01(x: Int, y: Int, salt: Int): Float = TileRender.hash(x + salt * 7919, y * 31 + salt) / 255f
+
+    /** Creates persistent, seed-stable sky islands without modifying ground tiles. */
+    private fun generateSkyIslands(world: World, cfg: WorldConfig, seed: Long) {
+        val automaticCount = (sqrt(world.w.toDouble() * world.h.toDouble() / 16384.0) * 1.5)
+            .toInt().coerceIn(1, 24)
+        val requestedCount = if (cfg.skyIslands < 0) automaticCount else cfg.skyIslands.coerceIn(0, 64)
+        if (requestedCount == 0) return
+
+        val islandRandom = Random(seed xor 0x6A09E667F3BCC909L)
+        val maxRadius = (5f + sqrt(world.w / 128f) * 1.3f).coerceIn(5.5f, 12f)
+        var nextId = 1
+        repeat(requestedCount) {
+            var placed = false
+            for (attempt in 0 until 90) {
+                if (placed) break
+                val radius = (4f + islandRandom.nextFloat() * (maxRadius - 4f)).coerceIn(4f, 12f)
+                val margin = radius + 2f
+                val usableWidth = (world.w - margin * 2f).coerceAtLeast(1f)
+                val usableHeight = (world.h - margin * 2f).coerceAtLeast(1f)
+                val cx = margin + islandRandom.nextFloat() * usableWidth
+                val cy = margin + islandRandom.nextFloat() * usableHeight
+                val separated = world.islands.all { other ->
+                    val dx = cx - other.cx
+                    val dy = cy - other.cy
+                    val required = (radius + other.r) * 1.35f
+                    dx * dx + dy * dy >= required * required
+                }
+                if (!separated) continue
+
+                val x0 = floor(cx - radius).toInt().coerceAtLeast(0)
+                val y0 = floor(cy - radius).toInt().coerceAtLeast(0)
+                val x1 = ceil(cx + radius).toInt().coerceAtMost(world.w - 1)
+                val y1 = ceil(cy + radius).toInt().coerceAtMost(world.h - 1)
+                val altitude = 7f + islandRandom.nextFloat() * 19f
+                world.islands.add(SkyIsland(nextId, cx, cy, radius, altitude, x0, y0, x1, y1))
+                nextId++
+                placed = true
+            }
+        }
+    }
 
     fun generate(cfg: WorldConfig, seed: Long, progress: (String) -> Unit = {}): World {
         val size = WorldConfig.SIZES[cfg.sizeIndex.coerceIn(0, WorldConfig.SIZES.size - 1)]
@@ -223,6 +265,8 @@ object WorldGen {
                 }
             }
         }
+        progress("Suspending sky islands...")
+        generateSkyIslands(world, cfg, seed)
         progress("Planting trees...")
         if (cfg.populate) {
             progress("Breeding animals and tribes...")
