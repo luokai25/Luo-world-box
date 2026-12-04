@@ -403,6 +403,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cmds.add(Runnable { world?.let(fn) })
     }
 
+    private fun pauseForMemoryFailure(title: String, message: String) {
+        loading = true
+        paused = true
+        loadingText = message
+        ui.post { host.showInfo(title, message) }
+    }
+
     /** All toast state is owned by the game thread; UI callbacks enqueue instead of racing the renderer. */
     private fun queueToast(message: String, durationSeconds: Float = 3f) {
         cmds.add(Runnable {
@@ -429,7 +436,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val w = world
             var ok = false
             if (w != null) {
-                try { SaveStore.save(context.filesDir, slot, w); ok = true } catch (e: Exception) { }
+                try {
+                    SaveStore.save(context.filesDir, slot, w)
+                    ok = true
+                } catch (e: OutOfMemoryError) {
+                    pauseForMemoryFailure("Save paused", "There was not enough memory to finish saving. Your current world remains in memory.")
+                } catch (e: Exception) {
+                }
             }
             ui.post { done(ok) }
         })
@@ -440,8 +453,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (!running) return
         val latch = CountDownLatch(1)
         cmds.add(Runnable {
-            try { world?.let { SaveStore.save(context.filesDir, SaveStore.AUTO, it) } } catch (e: Exception) { }
-            latch.countDown()
+            try {
+                world?.let { SaveStore.save(context.filesDir, SaveStore.AUTO, it) }
+            } catch (e: OutOfMemoryError) {
+                pauseForMemoryFailure("Autosave paused", "There was not enough memory to finish autosaving. Your current world remains in memory.")
+            } catch (e: Exception) {
+            } finally {
+                latch.countDown()
+            }
         })
         try { latch.await(2, TimeUnit.SECONDS) } catch (e: InterruptedException) { }
     }
@@ -748,8 +767,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     acc += dt * speeds[speedIdx]
                     var n = 0
                     while (acc >= STEP && n < 10) {
-                        try { w.step(STEP); DimensionalSystems.stepLifeForms(w, STEP) } catch (e: Exception) { lastError = e.toString() }
-                        acc -= STEP; n++
+                        try {
+                            w.step(STEP)
+                            DimensionalSystems.stepLifeForms(w, STEP)
+                        } catch (e: OutOfMemoryError) {
+                            pauseForMemoryFailure(
+                                "Simulation paused",
+                                "The simulation ran out of memory. Your current world was preserved; save or restart before continuing."
+                            )
+                            acc = 0f
+                            break
+                        } catch (e: Exception) {
+                            lastError = e.toString()
+                        }
+                        acc -= STEP
+                        n++
                     }
                     if (n == 10) acc = 0f
                     for (snd in w.drainSounds()) sfx?.play(snd)
@@ -760,7 +792,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     autosave += dt
                     if (autosave > 180f) {
                         autosave = 0f
-                        try { SaveStore.save(context.filesDir, SaveStore.AUTO, w) } catch (e: Exception) { }
+                        try {
+                            SaveStore.save(context.filesDir, SaveStore.AUTO, w)
+                        } catch (e: OutOfMemoryError) {
+                            pauseForMemoryFailure(
+                                "Autosave paused",
+                                "There was not enough memory to complete autosave. Your current world remains in memory."
+                            )
+                        } catch (e: Exception) {
+                        }
                     }
                 }
             }
@@ -771,10 +811,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             } catch (e: OutOfMemoryError) {
                 // Never discard the live world after a renderer allocation failure.
                 // Pause safely and leave the in-memory world available for onPause saving.
-                loading = true
-                paused = true
-                loadingText = "Rendering paused to protect your current world. Your world data is still preserved."
-                ui.post { host.showInfo("Rendering paused", loadingText) }
+                pauseForMemoryFailure(
+                    "Rendering paused",
+                    "Rendering ran out of memory. Your current world remains in memory and has not been replaced."
+                )
             } catch (e: Exception) {
                 // surface may be going away
             } finally {
@@ -1788,10 +1828,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         )
                     }
                 } else {
-                    loading = true
-                    paused = true
-                    loadingText = "Rendering paused to protect your current world. Your world data is still preserved."
-                    ui.post { host.showInfo("Rendering paused", loadingText) }
+                    pauseForMemoryFailure(
+                        "Rendering paused",
+                        "Rendering ran out of memory. Your current world remains in memory and has not been replaced."
+                    )
                 }
                 return
             }
