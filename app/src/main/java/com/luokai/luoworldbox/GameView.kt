@@ -886,7 +886,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             spatialViewEnabled = false
             // The spatial renderer owns terrain dirtiness while active. Repaint the
             // cached flat-map bitmap once when returning to the classic renderer.
-            world?.markAllDirty()
+            postGame { it.markAllDirty() }
             "Top-down world view"
         } else {
             spatialCamera = Camera3DState(
