@@ -171,7 +171,10 @@ object DimensionalSystems {
             appendLine("Biomass: " + "%.1f".format(seed.biomass * 100f) + "%")
             appendLine("4D biome: " + biome.title)
             appendLine("Local hazard: " + biome.hazard)
+            val pressure = hazardPressure(biome)
+            appendLine("Hazard pressure: " + "%.0f".format(pressure * 100f) + "%")
             appendLine("Nearby life-forms: " + nearbyLife)
+            appendLine("Hazard response: " + if (seed.stability < 0.4f) "critical — tend with native resource" else if (pressure >= 0.65f) "high — stability requires active care" else "stable — natural recovery possible")
             appendLine("Native ecosystem: " + if (seed.ecosystemAwakened) "awakened" else "not yet awakened")
             append("Tending requires one " + biome.resource + " cell within the seed's local 4D habitat.")
         }
@@ -208,6 +211,18 @@ object DimensionalSystems {
         return true
     }
 
+    /** Normalised hazard pressure used by seed growth and recovery (0 = benign, 1 = extreme). */
+    private fun hazardPressure(biome: DimensionalBiome): Float = when (biome) {
+        DimensionalBiome.LIFEWEAVE_BASIN -> 0.34f
+        DimensionalBiome.AXIOM_PLAINS -> 0.22f
+        DimensionalBiome.GRAVITY_GARDEN -> 0.42f
+        DimensionalBiome.CHRONAL_FOREST -> 0.46f
+        DimensionalBiome.MEMORY_EXPANSE -> 0.48f
+        DimensionalBiome.STELLAR_CRAGS -> 0.66f
+        DimensionalBiome.VOID_OCEAN -> 0.58f
+        DimensionalBiome.FOLDSPACE_RIFT -> 0.82f
+    }
+
     /** Advance seeded habitats slowly; local 4D ecology and nearby life determine their growth. */
     @Synchronized fun stepWorldSeeds(world: World, deltaSeconds: Float) {
         val dt = deltaSeconds.coerceIn(0f, 2f)
@@ -238,9 +253,16 @@ object DimensionalSystems {
                 val dw = (life.w - anchor.w) * 0.45f
                 if (dx * dx + dy * dy + dz * dz + dw * dw <= 144f) nearbyLife++
             }
-            val growth = 0.000025f + suitability * 0.000035f + nearbyLife.coerceAtMost(8) * 0.000002f
+            val pressure = hazardPressure(biome)
+            val localSupport = nearbyLife.coerceAtMost(8) * 0.0000015f
+            val growth = (0.000025f + suitability * 0.000035f) *
+                (0.55f + seed.stability * 0.45f) * (1f - pressure * 0.35f) +
+                nearbyLife.coerceAtMost(8) * 0.000002f
             seed.maturity = (seed.maturity + dt * growth).coerceAtMost(1f)
-            val stabilityDelta = (suitability - 0.62f) * 0.000012f * dt
+            // Harsh dimensional hazards erode stability; suitable biomes and living neighbours
+            // help the seed recover. This is deliberately gradual so a seed never fails in one tick.
+            val stabilityDelta = ((suitability - 0.62f) * 0.000012f -
+                pressure * 0.000008f + localSupport) * dt
             seed.stability = (seed.stability + stabilityDelta).coerceIn(0.05f, 0.98f)
             seed.biomass = (seed.maturity * (0.65f + seed.stability * 0.35f)).coerceIn(0f, 1f)
             if (!seed.ecosystemAwakened && seed.maturity >= 0.75f && seed.stability >= 0.45f &&

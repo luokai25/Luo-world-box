@@ -297,6 +297,42 @@ class DimensionalSystemsTest {
         assertFalse(DimensionalSystems.tendWorldSeed(world, structure.id))
     }
 
+    @Test fun worldSeedStabilityRespondsToBiomeHazardsAndCanRecoverInSafeBiomes() {
+        val world = World(64, 64, 124L)
+        var harshX = -1f
+        var harshY = -1f
+        var safeX = -1f
+        var safeY = -1f
+        loop@ for (x in 0..63) {
+            for (y in 0..63) {
+                when (DimensionalTerrain.biomeAt(world.seed, x.toFloat(), y.toFloat(), 0f, 0f)) {
+                    DimensionalBiome.FOLDSPACE_RIFT -> { harshX = x.toFloat(); harshY = y.toFloat() }
+                    DimensionalBiome.LIFEWEAVE_BASIN -> { safeX = x.toFloat(); safeY = y.toFloat() }
+                    else -> Unit
+                }
+                if (harshX >= 0f && safeX >= 0f) break@loop
+            }
+        }
+        assertTrue(harshX >= 0f && safeX >= 0f)
+        var structure: DimensionalStructure? = null
+        repeat(8) { structure = DimensionalSystems.create(world, harshX, harshY) }
+        val seed = DimensionalSystems.worldSeeds(world).single()
+        seed.maturity = 0.8f
+        seed.stability = 0.7f
+        val beforeHarsh = seed.stability
+        DimensionalSystems.stepWorldSeeds(world, 2f)
+        assertTrue("rift hazard should erode stability", seed.stability < beforeHarsh)
+
+        assertTrue(DimensionalSystems.delete(world, structure!!.id))
+        repeat(8) { structure = DimensionalSystems.create(world, safeX, safeY) }
+        val safeSeed = DimensionalSystems.worldSeeds(world).single()
+        safeSeed.maturity = 0.8f
+        safeSeed.stability = 0.7f
+        val beforeSafe = safeSeed.stability
+        DimensionalSystems.stepWorldSeeds(world, 2f)
+        assertTrue("lifeweave basin should support recovery", safeSeed.stability > beforeSafe)
+    }
+
     @Test fun worldSeedStagesAdvanceThroughTheFullGenesisLifecycle() {
         val seed = DimensionalWorldSeed(77)
         assertEquals("Dormant", seed.stage)
