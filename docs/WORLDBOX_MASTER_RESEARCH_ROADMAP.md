@@ -5,7 +5,7 @@
 **Research status:** First broad research pass completed; ongoing source discovery remains open  
 **Implementation order:** Work from the final stage backwards, then complete the earlier stages in dependency order  
 **Current active stage:** Stage 13 — World Genesis, Reality Engineering & Endgame  
-**Last reviewed:** 2026-12-04  
+**Last reviewed:** 2026-12-04 — community and terrain/ecology research expanded  
 **Community intelligence register:** `docs/WORLDBOX_COMMUNITY_INTELLIGENCE.md`  
 **Repository baseline before this roadmap:** `9ea82d099386c239047854b26507584710fcd802`
 
@@ -232,7 +232,7 @@ Update this section in the same commit that completes a task. Use:
 | ID | Work item | Status | Evidence / next action |
 |---|---|---|---|
 | R-01 | Review existing Luo WorldBox notes, specs and source inventory | DONE | Existing docs and core architecture inspected; this master index created |
-| R-02 | First broad public WorldBox and academic research sweep | DONE — first pass | Official sources and 13 scholarly references; continue targeted research per stage |\n| R-03 | Public community discussions, posts, proposals and player techniques | DONE — first pass | See `docs/WORLDBOX_COMMUNITY_INTELLIGENCE.md`; ongoing review required |
+| R-02 | First broad public WorldBox and academic research sweep | DONE — first pass | Official sources and 22 scholarly references; continue targeted research per stage |\n| R-03 | Public community discussions, posts, proposals and player techniques | DONE — expanded first pass | Reddit, Steam, IdeaBox and public Discord discovery; performance, ecology, trade, warfare, building and player-technique findings added 2026-12-04 |
 | S13-01 | Persistent World Seed lifecycle: maturity, stability, biomass and stages | DONE | Commit `8cc3513`; JVM tests and CI run #347 passed |
 | S13-02 | World Seed ecosystem awakening and bounded native life | DONE | Commit `8cc3513`; bounded Lifeweave Sylph awakening and persistence validated by CI run #347 |
 | S13-03 | World Seed inspection and player-facing controls | IN PROGRESS | Selected-seed status panel and inspection details added; awaiting new CI |
@@ -291,6 +291,19 @@ These pages are useful for detailed observed mechanics but are not official sour
 ### Published research — procedural content and generated art
 12. Summerville, A. et al. (2018), [Procedural Content Generation via Machine Learning (PCGML)](https://doi.org/10.1109/TG.2018.2846639), *IEEE Transactions on Games*, 10(3), 257–270. Surveys machine-learning methods for functional game content and their limits.
 13. Fukaya, K., Daylamani-Zad, D. & Agius, H. (2025), [Intelligent Generation of Graphical Game Assets: A Conceptual Framework and Systematic Review of the State of the Art](https://doi.org/10.1145/3708499), *ACM Computing Surveys*, 57(5), Article 118. Reviews 239 accepted papers on graphical asset generation and offers a framework for procedural/AI-generated game assets.
+
+### Published research — hydrology, planetary formation, ecology and scalable simulation
+14. Génevaux, J.-D. et al. (2013), [Terrain generation using procedural models based on hydrology](https://doi.org/10.1145/2461912.2461996), *ACM Transactions on Graphics*, 32(4), Article 143. Builds hierarchical drainage networks, watersheds and river paths as explicit terrain structures rather than painting rivers onto arbitrary noise.
+15. Cordonnier, G. et al. (2016), [Large Scale Terrain Generation from Tectonic Uplift and Fluvial Erosion](https://doi.org/10.1111/cgf.12820), *Computer Graphics Forum*, 35(2), 165–175. Combines tectonic uplift and stream-power erosion to create large-scale mountain ranges, watersheds and river networks.
+16. Cortial, Y. (2019), [Procedural Tectonic Planets](https://doi.org/10.1111/CGF.13614), *Computer Graphics Forum*, 38(2), 1–11. Models plate motion, subduction, collisions, ridges, mountain ranges and island arcs through controllable procedural planet generation.
+17. [A Critical Evaluation of Procedural Content Generation Approaches for Digital Twins](https://doi.org/10.1155/2022/5629645) (2022), *Computational Intelligence and Neuroscience*. Reviews procedural terrain and virtual-world generation, highlighting the gap between prototype methods and validation in real environments.
+18. [Physically-based analytical erosion for fast terrain generation](https://doi.org/10.1111/cgf.15033) (2024), *Computer Graphics Forum*, 43(2), e15033. Uses analytical solutions and multigrid acceleration to make tectonic/fluvial erosion more controllable without relying on thousands of simulation iterations.
+19. [Stability of ecological systems: A theoretical review](https://doi.org/10.1016/j.physrep.2024.08.001) (2024), *Physics Reports*, 1088, 1–41. Reviews ecological stability concepts and how interaction-network structure affects species coexistence and persistence.
+20. Mandal, S. & Tiwari, P. K. (2026), [Predator–prey interactions: How prey refuge, additional food, seasonality, and stochasticity shape ecological stability?](https://doi.org/10.1016/j.matcom.2025.11.026), *Mathematics and Computers in Simulation*, 243, 121–148. Examines prey refuges, supplementary food, seasonal forcing, stochasticity and extinction/persistence outcomes.
+21. [Approximate agent-based simulation accelerated through metric-space indexing](https://doi.org/10.1016/j.jocs.2026.102864) (2026), *Journal of Computational Science*, 98, 102864. Explores metric-space indexing and reuse of similar scenarios to accelerate agent-based simulation; reported speed/accuracy trade-offs are specific to its evacuation model and must not be assumed to transfer directly to Luo.
+22. [A Survey on Procedural Modelling for Virtual Worlds](https://doi.org/10.1111/cgf.12276) (2014), *Computer Graphics Forum*, 33(6), 31–50. Surveys controllable procedural methods for terrain, vegetation, rivers, roads, buildings and cities, with attention to designer interaction and creative control.
+
+**Research translation:** terrain work should model drainage, watersheds and plate-scale structure; ecology should track interaction networks, carrying capacity, refuges and seasonal resource pulses; simulation optimisation should be benchmarked against exact outcomes and error bounds before any approximation is accepted.
 
 ### Further research to collect in later passes
 - Ecological modelling: trophic networks, carrying capacity, metapopulations, disease ecology, adaptive landscapes and resilience.

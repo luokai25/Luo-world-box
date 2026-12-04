@@ -163,3 +163,81 @@ At each substantial research pass:
 ## Important design filter
 
 Luo World Box is not intended to become a literal clone of WorldBox. Use community ideas to discover missing player needs, friction and interesting mechanics. Then design original systems that fit Luo's anime-fantasy world, cultivation, magic, divine lineages, 4D world layer and long-form simulation.
+
+
+## Community review addendum — 2026-12-04
+
+This pass adds newer posts and high-vote IdeaBox items. Vote totals and statuses are snapshots, not permanent rankings.
+
+### 8. Performance and complexity are part of feature design
+
+**Reddit — WorldBox and its optimization problem (3 Dec 2026)**  
+https://www.reddit.com/r/Worldbox/comments/1ybn5xt/worldbox_and_its_optimization_problem/  
+Players report performance degradation in large simulations and debate per-unit AI workload, engine/runtime overhead and zoomed-out rendering. These are community diagnoses, not verified profiling results.
+
+**Reddit — Is the game poorly optimized?**  
+https://www.reddit.com/r/Worldbox/comments/1vzxzdx/is_the_game_poorly_optimized/  
+A player reports severe slowdown around a large population and discusses main-thread limitations; comments speculate about single-thread simulation. Treat the explanation as a hypothesis, not confirmed engine internals.
+
+**Reddit — Fix broken features Box**  
+https://www.reddit.com/r/Worldbox/comments/1sw1o46/fix_broken_features_box/  
+A high-engagement complaint focuses on settlement migration/repopulation, army behaviour, naval balance and progression regressions. The key lesson is to protect working core loops while adding complexity.
+
+**Luo adaptation — every stage, especially Stage 12**
+- Profile update cost by population, active systems, map size and camera zoom; record frame time and simulation throughput.
+- Use multi-rate simulation: nearby/visible entities update frequently; distant entities use aggregated or slower updates.
+- Prefer bounded populations and sparse state, event-driven work, spatial indexes and cached rendering.
+- Add performance budgets and stress tests before enabling expensive features by default.
+- Regression-test migration, settlement founding, army movement, ecosystem population and time-speed independence after related changes.
+- Do not accept a feature solely because its small-world test passes.
+
+### 9. More high-signal requests from the official IdeaBox
+
+**Official IdeaBox — top and trending snapshots**  
+https://ideabox.featureupvote.com/  
+This pass surfaced:
+- Kingdom walls — approximately 4.2K votes; destructible defensive structures.
+- Peace conferences and puppet states — approximately 3.4K votes.
+- Sea update — approximately 3K votes, covering marine life, wrecks, pirates and naval conflict.
+- Mounts — approximately 2.8K votes.
+- Bridges — approximately 2.6K votes.
+- Heroes — approximately 2.2K votes.
+- Military formations and named ranks — approximately 1.9K votes.
+- Fog of war for AI — approximately 1.9K votes.
+- Trade routes, festivals, biome-specific buildings and castles also appear among highly supported proposals.
+
+**Luo adaptation**
+- Stage 1: bridges, coast/river crossing rules, sea lanes and water terrain constraints.
+- Stage 2: marine food webs, wreck ecology, migration corridors, predator/prey balance and stable animal populations.
+- Stage 5: walls, castles, biome-aware building materials and defensive settlement layouts.
+- Stage 6: trade route planning, caravan/ship capacity, markets, cargo and route safety.
+- Stage 8: peace conferences, puppet/vassal settlement terms, military formations, ranks, heroes and fog-of-war intelligence.
+- Stage 9: mounts as a mobility technology with breeding, feed, terrain suitability and cavalry counters.
+- Stage 12: player-controlled fog-of-war, speed controls, world history and inspectable AI plans.
+
+### 10. Community bug reports and practical player techniques
+
+**Reddit — animal populations and mobile time passage**  
+https://www.reddit.com/r/Worldbox/comments/1xpcnfw/who_desperately_neers_an_update/  
+Players report unstable animal populations, weak predator/prey persistence and mobile time-passage/pathfinding problems. These reports should motivate controlled ecology and frame-rate-independent simulation tests, not automatic assumptions about the exact cause.
+
+**Reddit — beginner tips and tricks**  
+https://www.reddit.com/r/Worldbox/comments/1jinzxu  
+A player documented a multi-power sequence for relocating a unit between kingdoms in an older 0.22 version. This is a useful example of emergent player technique: players combine pause, status changes and movement powers to achieve a result not exposed as a single command. The post explicitly warns that its knowledge is outdated; do not implement its exact sequence as a current WorldBox fact.
+
+**Luo adaptation**
+- Provide explicit, safe relocation/transfer tools rather than requiring hidden power combinations.
+- Preserve allegiance, culture, family, inventory and history according to the selected transfer mode.
+- Expose action previews and explain irreversible side effects.
+- Add deterministic tests ensuring simulation results do not change when frame rate or speed setting changes.
+
+### New tasks added to the cross-stage research queue
+
+- [ ] **S1-Community:** study community landmass, bridges, sea lanes, coastlines, minerals and geological resource proposals; compare against Luo terrain/hydrology source.
+- [ ] **S2-Community:** test ecological carrying capacity, predator/prey persistence, marine ecology, animal migration and quarantine.
+- [ ] **S5-Community:** biome-aware buildings, walls, castles, forts, slums, outposts and settlement visual identity.
+- [ ] **S6-Community:** trade routes, caravans, markets, merchant professions and route security.
+- [ ] **S8-Community:** war goals, peace conferences, vassals, civil wars, army formations, morale, fog-of-war and occupation logistics.
+- [ ] **S9-Community:** mounts, specialist equipment, elite units and region-gated technology.
+- [ ] **S12-Community:** performance budgets, speed control, AI explainability, history, safe player control and regression tooling.
+
