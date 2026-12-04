@@ -82,6 +82,19 @@ data class Camera3DState(
         return Camera3DPoint(screenX, screenY)
     }
 
+    /** Invert a screen point onto a known horizontal elevation plane. */
+    fun unprojectAtElevation(
+        screenX: Float,
+        screenY: Float,
+        elevation: Float,
+        viewportWidth: Float,
+        viewportHeight: Float
+    ): Camera3DGroundPoint {
+        val pitch = Math.toRadians(pitchDegrees.coerceIn(MIN_PITCH, MAX_PITCH).toDouble())
+        val groundScreenY = screenY + elevation * cos(pitch).toFloat() * zoom
+        return unprojectGround(screenX, groundScreenY, viewportWidth, viewportHeight)
+    }
+
     /** Invert a screen point onto the ground plane (elevation zero). */
     fun unprojectGround(
         screenX: Float,
