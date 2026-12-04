@@ -1,0 +1,88 @@
+package com.luokai.luoworldbox.core
+
+import java.io.File
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
+import java.io.Serializable
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.GZIPInputStream
+import java.util.zip.Deflater
+import java.util.zip.GZIPOutputStream
+import com.luokai.luoworldbox.core.civ.civRecompute
+
+class SaveHeader(val year: Int, val pop: Int, val size: Int, val savedAt: Long) : Serializable
+
+object SaveStore {
+    const val AUTO = "autosave"
+
+    private fun file(dir: File, slot: String) = File(dir, "$slot.sav")
+
+    fun save(dir: File, slot: String, world: World) {
+        require(slot.matches(Regex("[A-Za-z0-9_-]{1,40}"))) { "Invalid save slot name" }
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("Could not create save directory")
+        val tmp = File(dir, "$slot.tmp")
+        val dst = file(dir, slot)
+        try {
+            val gz = object : GZIPOutputStream(tmp.outputStream().buffered(), 1 shl 16) {
+                init { def.setLevel(Deflater.BEST_SPEED) }
+            }
+            ObjectOutputStream(gz).use {
+                it.writeObject(SaveHeader(world.year, world.population(), world.w, System.currentTimeMillis()))
+                it.writeObject(world)
+                it.flush()
+            }
+            try {
+                Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+            MetaSystems.save(dir, slot, world)
+            IdentitySystems.save(dir, slot, world)
+            PoliticsSystems.save(dir, slot, world)
+            SubspeciesSystems.save(dir, slot, world)
+            TowerSystems.save(dir, slot, world)
+            DimensionalSystems.save(dir, slot, world)
+        } catch (e: Exception) {
+            tmp.delete()
+            throw e
+        }
+    }
+
+    fun load(dir: File, slot: String): World? {
+        val f = file(dir, slot)
+        if (!f.exists()) return null
+        return try {
+            ObjectInputStream(GZIPInputStream(f.inputStream().buffered())).use {
+                it.readObject() // header
+                val w = it.readObject() as World
+                MetaSystems.load(dir, slot, w)
+                IdentitySystems.load(dir, slot, w)
+                PoliticsSystems.load(dir, slot, w)
+                SubspeciesSystems.load(dir, slot, w)
+                TowerSystems.load(dir, slot, w)
+                DimensionalSystems.load(dir, slot, w)
+                // Rebuild derived building and district effects for old and new saves.
+                for (v in w.villages) w.civRecompute(v)
+                w.markAllDirty()
+                w
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun header(dir: File, slot: String): SaveHeader? {
+        val f = file(dir, slot)
+        if (!f.exists()) return null
+        return try {
+            ObjectInputStream(GZIPInputStream(f.inputStream().buffered())).use { it.readObject() as SaveHeader }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun exists(dir: File, slot: String) = file(dir, slot).exists()
+}
