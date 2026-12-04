@@ -801,31 +801,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 .unprojectGround(screenX, screenY)
         }
 
-    private fun spatialToggleRect(out: RectF) {
-        val buttonWidth = 42f * dp
-        out.set(width * 0.5f - buttonWidth - 3f * dp, 28f * dp,
-            width * 0.5f - 3f * dp, 28f * dp + 46f * dp)
+    // Five compact controls share a centered row. This keeps the camera UI
+    // clear of the brush control on the left and the menu control on the right.
+    private val cameraControlWidth get() = 36f * dp
+    private val cameraControlGap get() = 4f * dp
+    private val cameraControlRowWidth get() = cameraControlWidth * 5f + cameraControlGap * 4f
+
+    private fun cameraControlRect(index: Int, out: RectF) {
+        val left = ((width.toFloat() - cameraControlRowWidth) * 0.5f)
+            .coerceAtLeast(58f * dp) + index * (cameraControlWidth + cameraControlGap)
+        out.set(left, 28f * dp, left + cameraControlWidth, 74f * dp)
     }
 
-    private fun cameraTopDownRect(out: RectF) {
-        val left = width * 0.5f + 3f * dp
-        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
-    }
-
-    private fun cameraFitRect(out: RectF) {
-        val left = width * 0.5f + 51f * dp
-        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
-    }
-
-    private fun cameraPresetRect(out: RectF) {
-        val left = width * 0.5f + 99f * dp
-        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
-    }
-
-    private fun cameraSensitivityRect(out: RectF) {
-        val left = width * 0.5f + 147f * dp
-        out.set(left, 28f * dp, left + 46f * dp, 28f * dp + 46f * dp)
-    }
+    private fun spatialToggleRect(out: RectF) = cameraControlRect(0, out)
+    private fun cameraTopDownRect(out: RectF) = cameraControlRect(1, out)
+    private fun cameraFitRect(out: RectF) = cameraControlRect(2, out)
+    private fun cameraPresetRect(out: RectF) = cameraControlRect(3, out)
+    private fun cameraSensitivityRect(out: RectF) = cameraControlRect(4, out)
 
     private fun cycleCameraSensitivity() {
         spatialOrbitSensitivityIndex = (spatialOrbitSensitivityIndex + 1) % spatialOrbitSensitivities.size
