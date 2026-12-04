@@ -807,6 +807,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             break
                         } catch (e: Exception) {
                             lastError = e.toString()
+                            paused = true
+                            acc = 0f
+                            ui.post {
+                                host.showInfo(
+                                    "Simulation paused",
+                                    "An internal simulation error occurred. The world has been paused to prevent repeated damage. Save it before continuing."
+                                )
+                            }
+                            break
                         }
                         acc -= STEP
                         n++
