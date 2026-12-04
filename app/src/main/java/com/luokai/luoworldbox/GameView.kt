@@ -879,6 +879,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun toggleSpatialView() {
+        if (spatialViewEnabled && bitmap == null) {
+            queueToast("Top-down renderer is unavailable in low-memory mode", 4f)
+            return
+        }
         val message = if (spatialViewEnabled) {
             camX = spatialCamera.centerX
             camY = spatialCamera.centerY
