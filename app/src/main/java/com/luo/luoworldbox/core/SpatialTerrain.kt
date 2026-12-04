@@ -1,5 +1,7 @@
 package com.luo.luoworldbox.core
 
+import com.luokai.luoworldbox.core.Tile
+
 import kotlin.math.abs
 
 data class SpatialTerrainSample(val tileX:Int,val tileY:Int,val tile:Int,val elevation:Float,val isLand:Boolean)
