@@ -49,4 +49,26 @@ class SpatialTerrainPickerTest {
         ) { _, _ -> Tile.GRASS }
         assertNull(hit)
     }
+
+    @Test fun stillPicksSubPixelTerrainAtWholeWorldZoom() {
+        val camera = Camera3DState(
+            1112f, 1112f, yawDegrees = 31f,
+            pitchDegrees = Camera3DState.MIN_PITCH,
+            zoom = Camera3DState.MIN_ZOOM
+        )
+        val x = 1112
+        val y = 1112
+        val seed = 73L
+        val tileAt: (Int, Int) -> Int = { tx, ty ->
+            if (tx == x && ty == y) Tile.MOUNTAIN else Tile.DEEP
+        }
+        val elevation = SpatialTerrain.sample(x, y, Tile.MOUNTAIN, seed).elevation
+        val screen = camera.project(x + 0.5f, y + 0.5f, elevation, 393f, 780f)
+        val hit = SpatialTerrainPicker.pick(
+            camera, 2224, 2224, seed, 393f, 780f, screen.x, screen.y, tileAt
+        )
+        assertNotNull(hit)
+        assertEquals(x, hit!!.tileX)
+        assertEquals(y, hit.tileY)
+    }
 }
