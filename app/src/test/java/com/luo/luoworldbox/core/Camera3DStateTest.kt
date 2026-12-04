@@ -47,6 +47,38 @@ class Camera3DStateTest {
         assertEquals(before.y, after.y, 0.0002f)
     }
 
+    @Test fun namedPresetsChangeViewWithoutMovingTargetOrChangingZoom() {
+        val camera = Camera3DState(12f, 18f, 130f, 33f, 12f)
+        val isometric = camera.withPreset(SpatialCameraPreset.ISOMETRIC)
+        assertEquals(12f, isometric.centerX, 0f)
+        assertEquals(18f, isometric.centerY, 0f)
+        assertEquals(12f, isometric.zoom, 0f)
+        assertEquals(45f, isometric.yawDegrees, 0f)
+        assertEquals(55f, isometric.pitchDegrees, 0f)
+
+        val horizon = camera.withPreset(SpatialCameraPreset.HORIZON)
+        assertEquals(28f, horizon.pitchDegrees, 0f)
+    }
+
+    @Test fun focusMovesTargetAndClampsInspectionZoom() {
+        val focused = Camera3DState(1f, 2f, zoom = 8f).focusOn(80f, 45f, 200f)
+        assertEquals(80f, focused.centerX, 0f)
+        assertEquals(45f, focused.centerY, 0f)
+        assertEquals(Camera3DState.MAX_ZOOM, focused.zoom, 0f)
+    }
+
+    @Test fun interpolationUsesShortestYawArcAndClampsFraction() {
+        val start = Camera3DState(0f, 0f, yawDegrees = 359f, pitchDegrees = 90f, zoom = 4f)
+        val end = Camera3DState(10f, 20f, yawDegrees = 1f, pitchDegrees = 30f, zoom = 8f)
+        val halfway = start.interpolateTo(end, 0.5f)
+        assertEquals(5f, halfway.centerX, 0f)
+        assertEquals(10f, halfway.centerY, 0f)
+        assertEquals(0f, halfway.yawDegrees, 0.001f)
+        assertEquals(60f, halfway.pitchDegrees, 0f)
+        assertEquals(6f, halfway.zoom, 0f)
+        assertEquals(end, start.interpolateTo(end, 2f))
+    }
+
     @Test fun topDownResetKeepsWorldTargetAndZoom() {
         val camera = Camera3DState(12f, 18f, 130f, 33f, 12f).topDown()
         assertEquals(12f, camera.centerX, 0f)
