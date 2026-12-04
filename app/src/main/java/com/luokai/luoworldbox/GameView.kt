@@ -429,6 +429,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val overflow = activeTerrainOverflow
             activeTerrainOverflow = false
             if (overflow) {
+                terrainUndo.clear()
+                terrainRedo.clear()
+                undoCount = 0
+                redoCount = 0
                 toasts.add("Stroke too large for safe undo; use shorter strokes")
                 toastLife.add(4f)
                 return@Runnable
