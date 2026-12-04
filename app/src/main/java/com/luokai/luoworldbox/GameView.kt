@@ -882,12 +882,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cameraTransitionStartedAtNanos = System.nanoTime()
     }
 
+    private fun focusSpatialTarget(worldX: Float, worldY: Float, zoomMultiplier: Float = 1.4f) {
+        if (!spatialViewEnabled) return
+        val targetZoom = (spatialCamera.zoom * zoomMultiplier)
+            .coerceIn(Camera3DState.MIN_ZOOM, 48f)
+        animateCameraTo(spatialCamera.focusOn(worldX, worldY, targetZoom))
+    }
+
     private fun advanceCameraTransition(nowNanos: Long) {
         val from = cameraTransitionFrom ?: return
         val target = cameraTransitionTarget ?: return
         val progress = ((nowNanos - cameraTransitionStartedAtNanos).toFloat() /
             cameraTransitionDurationNanos.toFloat()).coerceIn(0f, 1f)
-        spatialCamera = from.interpolateTo(target, progress)
+        val eased = progress * progress * (3f - 2f * progress)
+        spatialCamera = from.interpolateTo(target, eased)
         camX = spatialCamera.centerX
         camY = spatialCamera.centerY
         zoom = spatialCamera.zoom
@@ -1546,6 +1554,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val dx = divine.x - wx; val dy = divine.y - wy
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 2) {
+                    focusSpatialTarget(divine.x, divine.y)
                     val body = "DIVINE ENTITY\nTier: ${divine.tier}\nDivine rank: ${divine.divineRank}\nDomain: ${divine.domain}\nFollowers: ${divine.followers}\nWorship: ${divine.worship.toInt()}\nInfluence: ${divine.influence.toInt()}\nTemperament: ${divine.temperament}\nLocation: ${divine.x.toInt()}, ${divine.y.toInt()}"
                     ui.post { host.showInfo(divine.name, body) }
                 })
@@ -1556,6 +1565,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val dx = creature.x - wx; val dy = creature.y - wy
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 1) {
+                    focusSpatialTarget(creature.x, creature.y)
                     val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
                     val report = Report.creature(w, creature) + "\n\nINSPECTED LOCATION\nX: ${creature.x.toInt()}  Y: ${creature.y.toInt()}"
                     val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
@@ -1578,6 +1588,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     val tolerance = max(0.55f, reach)
                     if (distanceSquared <= tolerance * tolerance) {
                         hits.add(InspectionHit(distanceSquared, 0) {
+                            focusSpatialTarget((left + right) * 0.5f, (top + bottom) * 0.5f)
                             val body = "SETTLEMENT BUILDING\nVillage: ${v.name}\nBuilding type ID: ${building.type}\nLocation: ${building.x}, ${building.y}\nFootprint: ${bt.w} × ${bt.h}\nSettlement population: ${v.pop}\nEra: ${v.era}\nTechnology: ${v.tech}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
                             ui.post { host.showInfo("Building · ${v.name}", body) }
                         })
@@ -1587,6 +1598,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val distanceSquared = dx * dx + dy * dy
                 if (distanceSquared < v.radius * v.radius) {
                     hits.add(InspectionHit(distanceSquared, 3) {
+                        focusSpatialTarget(v.cx, v.cy)
                         val report = Report.village(w, v) + "\n\nSETTLEMENT CENTER\nX: ${v.cx.toInt()}  Y: ${v.cy.toInt()}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
                         ui.post { host.showInfo("Village ${v.name}", report) }
                     })
