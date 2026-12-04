@@ -114,6 +114,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var spatialCamera = Camera3DState(64f, 64f)
     @Volatile private var selectedSkyIslandId = -1
     @Volatile private var cameraPresetIndex = -1
+    @Volatile private var spatialOrbitSensitivityIndex = 1
+    private val spatialOrbitSensitivities = floatArrayOf(0.18f, 0.35f, 0.7f)
+    private val spatialOrbitSensitivityLabels = arrayOf("SLOW", "NORM", "FAST")
     @Volatile private var cameraTransitionFrom: Camera3DState? = null
     @Volatile private var cameraTransitionTarget: Camera3DState? = null
     @Volatile private var cameraTransitionStartedAtNanos = 0L
@@ -178,6 +181,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_CAMERA_TOPDOWN = 15
     private val MODE_CAMERA_FIT = 16
     private val MODE_CAMERA_PRESET = 17
+    private val MODE_CAMERA_SENSITIVITY = 18
     @Volatile private var panelOpen = false
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
@@ -818,6 +822,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
     }
 
+    private fun cameraSensitivityRect(out: RectF) {
+        val left = width * 0.5f + 147f * dp
+        out.set(left, 28f * dp, left + 46f * dp, 28f * dp + 46f * dp)
+    }
+
+    private fun cycleCameraSensitivity() {
+        spatialOrbitSensitivityIndex = (spatialOrbitSensitivityIndex + 1) % spatialOrbitSensitivities.size
+        toasts.add("Orbit sensitivity • ${spatialOrbitSensitivityLabels[spatialOrbitSensitivityIndex].lowercase()}")
+        if (toasts.size > 5) toasts.removeAt(0)
+        toastLife.add(3f)
+        while (toastLife.size > toasts.size) toastLife.removeAt(0)
+    }
+
     private fun toggleSpatialView() {
         if (spatialViewEnabled) {
             cancelCameraTransition()
@@ -1205,6 +1222,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val topDownButton = RectF().also { cameraTopDownRect(it) }.contains(ev.x, ev.y)
                 val fitButton = RectF().also { cameraFitRect(it) }.contains(ev.x, ev.y)
                 val presetButton = RectF().also { cameraPresetRect(it) }.contains(ev.x, ev.y)
+                val sensitivityButton = RectF().also { cameraSensitivityRect(it) }.contains(ev.x, ev.y)
                 val inMini = showMini && mr.contains(ev.x, ev.y)
                 if (inMini) jumpToMini(ev.x, ev.y, mr)
                 val inMenu = rect.contains(ev.x, ev.y)
@@ -1216,6 +1234,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     topDownButton -> MODE_CAMERA_TOPDOWN
                     fitButton -> MODE_CAMERA_FIT
                     presetButton -> MODE_CAMERA_PRESET
+                    sensitivityButton -> MODE_CAMERA_SENSITIVITY
                     dimensionalUiAction.isNotEmpty() -> MODE_DIMENSION_UI
                     inMini -> MODE_MINI
                     ev.y >= barTop -> { hudStartX = ev.x; hudScrollStart = scrollX; MODE_HUD }
@@ -1265,7 +1284,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_PAN -> {
                         if (spatialViewEnabled) {
                             cancelCameraTransition()
-                            spatialCamera = spatialCamera.orbit(ev.x - lastX, ev.y - lastY)
+                            spatialCamera = spatialCamera.orbit(ev.x - lastX, ev.y - lastY, spatialOrbitSensitivities[spatialOrbitSensitivityIndex])
                             camX = spatialCamera.centerX
                             camY = spatialCamera.centerY
                         } else {
@@ -1354,6 +1373,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_CAMERA_TOPDOWN -> if (tap) setCameraTopDown()
                     MODE_CAMERA_FIT -> if (tap) fitSpatialWorld()
                     MODE_CAMERA_PRESET -> if (tap) cycleCameraPreset()
+                    MODE_CAMERA_SENSITIVITY -> if (tap) cycleCameraSensitivity()
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
@@ -2924,6 +2944,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 10f * dp
         text.color = 0xFFE5EDF4.toInt()
         canvas.drawText("VIEW", rect.centerX(), rect.centerY() + 4f * dp, text)
+
+        cameraSensitivityRect(rect)
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
+        text.textSize = 9f * dp
+        text.color = 0xFFE5EDF4.toInt()
+        canvas.drawText(spatialOrbitSensitivityLabels[spatialOrbitSensitivityIndex], rect.centerX(), rect.centerY() + 4f * dp, text)
 
         drawDimensionalControls(canvas, w)
 
