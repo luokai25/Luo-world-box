@@ -34,4 +34,18 @@ class SpatialTerrainTest {
   assertTrue(ocean.elevation<beach.elevation)
   assertTrue(!ocean.isLand)
  }
+ @Test fun shallowCameraIncludesElevatedTerrainWhoseGroundIsOutsideViewportBounds() {
+  val camera = Camera3DState(128f, 128f, yawDegrees = 0f, pitchDegrees = 12f, zoom = 96f)
+  val frame = SpatialTerrainViewport.build(
+   worldWidth = 256,
+   worldHeight = 256,
+   camera = camera,
+   worldSeed = 77L,
+   viewportWidth = 500f,
+   viewportHeight = 500f
+  ) { _, _ -> Tile.MOUNTAIN }
+  // The mountain top at Y=150 projects inside the viewport at this camera angle,
+  // although its ground projection is outside the old six-tile sampling margin.
+  assertTrue(frame.maxTileY >= 150)
+ }
 }
