@@ -801,6 +801,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         while (toastLife.size > toasts.size) toastLife.removeAt(0)
     }
 
+    private fun clampSpatialCamera() {
+        val currentWorld = world ?: return
+        spatialCamera = spatialCamera.copy(
+            centerX = spatialCamera.centerX.coerceIn(0f, currentWorld.w.toFloat()),
+            centerY = spatialCamera.centerY.coerceIn(0f, currentWorld.h.toFloat())
+        )
+        camX = spatialCamera.centerX
+        camY = spatialCamera.centerY
+        zoom = spatialCamera.zoom
+    }
+
     private fun setCameraTopDown() {
         if (!spatialViewEnabled) {
             spatialCamera = Camera3DState(
@@ -817,17 +828,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun spatialCanvasMatrix(): Matrix {
-        val yaw = Math.toRadians(spatialCamera.yawDegrees.toDouble())
-        val pitch = Math.toRadians(spatialCamera.pitchDegrees.toDouble())
-        val c = kotlin.math.cos(yaw).toFloat()
-        val s = kotlin.math.sin(yaw).toFloat()
-        val p = kotlin.math.sin(pitch).toFloat()
-        val cx = width * 0.5f
-        val cy = height * 0.5f
+        val affine = com.luo.luoworldbox.core.SpatialWorldTransform(
+            spatialCamera, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f)
+        ).overlayTransform()
         return Matrix().apply {
             setValues(floatArrayOf(
-                c, -s, cx - c * cx + s * cy,
-                s * p, c * p, cy - s * p * cx - c * p * cy,
+                affine.scaleX, affine.skewX, affine.translateX,
+                affine.skewY, affine.scaleY, affine.translateY,
                 0f, 0f, 1f
             ))
         }
@@ -1028,6 +1035,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             camX = spatialCamera.centerX
                             camY = spatialCamera.centerY
                             zoom = spatialCamera.zoom
+                            clampSpatialCamera()
                         } else {
                             val anchor = worldAtScreen(zMidX, zMidY)
                             zoom = (zoom * d / zDist).coerceIn(minZoom(), 64f)
