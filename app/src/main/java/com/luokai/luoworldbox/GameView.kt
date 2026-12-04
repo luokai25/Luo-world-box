@@ -1817,7 +1817,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         stroke.color = 0x66FFFFFF; stroke.strokeWidth = 1.5f * dp
         canvas.drawRect(dst, stroke)
 
-        val reach = if (spatialViewEnabled) hypot(width.toFloat(), height.toFloat()) / max(1f, s) * 1.35f else 0f
+        val reach = if (spatialViewEnabled) hypot(width.toFloat(), height.toFloat()) /
+            max(Camera3DState.MIN_ZOOM, s) * 1.35f else 0f
         val pitchReach = if (spatialViewEnabled) reach /
             kotlin.math.sin(Math.toRadians(spatialCamera.pitchDegrees.toDouble())).toFloat().coerceAtLeast(0.2f) else 0f
         val vx0 = if (spatialViewEnabled) max(0, (camX - reach).toInt() - 2) else max(0, ((-ox) / s).toInt() - 1)
