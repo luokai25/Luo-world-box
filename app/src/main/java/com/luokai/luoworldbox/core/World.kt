@@ -1097,8 +1097,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
         for (v in villages.toList()) {
             if (v.expansionCd > 0f) { v.expansionCd = (v.expansionCd - dt).coerceAtLeast(0f); continue }
-            if (v.pop < 6 || v.buildings.isEmpty()) continue
+            if (v.buildings.isEmpty()) continue
             val tier = SettlementSystems.tier(v.era, v.buildings.size)
+            val hardCap = SettlementSystems.villagePopulationLimit(v.capacity, tier.populationLimit)
+            val minimumColonyAdults = SettlementSystems.minimumColonyAdults(v.capacity, tier.populationLimit)
+            if (hardCap <= 0 || v.pop < minimumColonyAdults) continue
             val localLimitReached = SettlementSystems.shouldFoundColony(v.pop, v.capacity, tier.populationLimit)
             val kingdomPopulationCeiling = kingdomCaps[v.kingdomId] ?: Int.MAX_VALUE
             val kingdomAtCapacity = v.kingdomId >= 0 &&
@@ -1108,19 +1111,23 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (!localLimitReached && !kingdomAtCapacity) continue
             val residents = creatures.filter { it.alive && it.villageId == v.id && it.spId == v.speciesId }
             val adults = residents.count { it.isAdult }
-            if (adults < 6) { v.expansionCd = 12f; continue }
+            if (adults < minimumColonyAdults) { v.expansionCd = 12f; continue }
 
             // Select complete family groups, including their children and elders.
             // A colony is never populated by truncating a family list at an arbitrary index.
             val familyGroups = residents.groupBy { MetaSystems.person(this, it.id)?.familyId ?: -it.id }
             val familyAdultCounts = familyGroups.mapValues { (_, members) -> members.count { it.isAdult } }
             val familyResidentCounts = familyGroups.mapValues { (_, members) -> members.size }
+            val migrationLimit = hardCap.coerceAtMost(24)
             val chosenFamilies = SettlementSystems.selectMigrationFamilies(
-                familyAdultCounts, familyResidentCounts
+                familyAdultCounts, familyResidentCounts,
+                minimumAdults = minimumColonyAdults,
+                maximumAdults = migrationLimit,
+                maximumResidents = migrationLimit
             )
             if (chosenFamilies.isEmpty()) { v.expansionCd = 12f; continue }
             val migrants = chosenFamilies.flatMap { familyGroups[it].orEmpty() }
-            if (migrants.count { it.isAdult } < 6 || migrants.size > 24) {
+            if (migrants.count { it.isAdult } < minimumColonyAdults || migrants.size > migrationLimit) {
                 v.expansionCd = 12f
                 continue
             }
