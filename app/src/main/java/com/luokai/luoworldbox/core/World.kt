@@ -1532,13 +1532,17 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 removeBuilding(i)
             }
         }
-        val out = ArrayList<Int>(burning.size)
+        // Compact in place. Allocating a second list every fire tick can spike
+        // memory when a large world has a widespread wildfire.
+        var write = 0
         for (k in 0 until burning.size) {
             val i = burning[k]
-            if ((fire[i].toInt() and 0xFF) > 0) out.add(i)
+            if ((fire[i].toInt() and 0xFF) > 0) {
+                burning[write] = i
+                write++
+            }
         }
-        burning.clear()
-        burning.addAll(out)
+        while (burning.size > write) burning.removeAt(burning.lastIndex)
     }
 
     // ---------------------------------------------------------------- zones
