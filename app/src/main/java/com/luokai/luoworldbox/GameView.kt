@@ -329,6 +329,30 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             terrainRedo.clear()
             activeTerrainBefore = null
             activeTerrainOverflow = false
+            creatureMoveUndo.clear()
+            creatureMoveRedo.clear()
+            creatureRelocationArmed = false
+            creatureRelocationId = -1
+            selectedSkyIslandId = -1
+            selectedDimensionalId = -1
+            lastInspectionScreenX = Float.NaN
+            lastInspectionScreenY = Float.NaN
+            lastInspectionAtMs = 0L
+            inspectionCycleIndex = 0
+            synchronized(dimensionalRotationLock) {
+                pendingRotationXW = 0f
+                pendingRotationYW = 0f
+                pendingRotationZW = 0f
+                pendingRotationXY = 0f
+                pendingRotationXZ = 0f
+                pendingRotationYZ = 0f
+            }
+            dimensionalCreate = false
+            dimensionalMove = false
+            dimensionalBlock = false
+            dimensionalErase = false
+            dimensionalRotate = false
+            dimensionalHarvest = false
             undoCount = 0
             redoCount = 0
             world = w
