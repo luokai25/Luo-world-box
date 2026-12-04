@@ -364,6 +364,7 @@ Clarification: the requested "4D dimension" means a touch-controlled spatial 3D 
 - [x] Viewport terrain mesher with camera-ground footprint bounds, elevation margin, projected-frustum culling and back-to-front quad ordering (`SpatialTerrainViewport.kt`); live GameView drawing and input integration remain pending.
 - [x] Shared spatial world/screen transform bridge for projected points, ground unprojection, tile picking and tile-corner projection; terrain meshing and viewport sampling reuse one transform per frame (`SpatialWorldTransform.kt`).
 - [x] Platform-independent gesture controller for one-finger pan/orbit and midpoint-anchored two-finger pinch zoom, with deterministic gesture-math tests (`SpatialCameraGestureController.kt`); Android `GameView` event routing remains pending.
+- [x] Render-only floating-island geometry generated from the existing persistent island identity, center, radius and altitude: deterministic irregular top silhouette, narrower lower underside and connecting side faces (`SpatialFloatingIslandMesh.kt`); live drawing, lighting and shadow integration remain pending.
 - [ ] Connect camera state to the live GameView renderer and touch gestures; preserve painting, selection, dimensional tools and minimap behaviour.
 - [ ] Draw elevation-aware terrain top surfaces and visible vertical cliff faces in the live renderer.
 - [ ] Replace the flat-world backdrop with real independent floating-island geometry, altitude, underside silhouettes and shadows.
