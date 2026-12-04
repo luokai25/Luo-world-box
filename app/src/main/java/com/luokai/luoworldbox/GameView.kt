@@ -868,14 +868,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val ds = DimensionalSystems.state(w)
                 val cell = DimensionalSystems.nearestCell(w, wx, wy, ds.observerZ, ds.observerW, max(2f, reach * 1.8f))
                 if (cell != null) {
-                    ui.post { host.showInfo(cell.material, "FOUR-DIMENSIONAL HYPERVOXEL\\nMaterial: ${cell.material}\\nX=${cell.x} Y=${cell.y} Z=${cell.z} W=${cell.w}") }
+                    ui.post { host.showInfo(cell.material, "FOUR-DIMENSIONAL HYPERVOXEL\nMaterial: ${cell.material}\nX=${cell.x} Y=${cell.y} Z=${cell.z} W=${cell.w}") }
                     return@Runnable
                 }
                 val item = DimensionalSystems.nearest(w, wx, wy, ds.observerZ, ds.observerW, max(2f, reach * 1.8f))
                 if (item != null) {
                     selectedDimensionalId = item.id
-                    val extra = if (item.form == "W-Gate") "\\n\\nSelect ENTER GATE to travel to this structure's Z/W cross-section." else "\\n\\nUse MOVE, Z− / Z+ and W− / W+ to reposition this structure."
-                    ui.post { host.showInfo(item.name, "FOUR-DIMENSIONAL OBJECT\\nForm: ${item.form}\\nX=${item.x} Y=${item.y} Z=${item.z} W=${item.w}$extra") }
+                    val extra = if (item.form == "W-Gate") "\n\nSelect ENTER GATE to travel to this structure's Z/W cross-section." else "\n\nUse MOVE, Z− / Z+ and W− / W+ to reposition this structure."
+                    ui.post { host.showInfo(item.name, "FOUR-DIMENSIONAL OBJECT\nForm: ${item.form}\nX=${item.x} Y=${item.y} Z=${item.z} W=${item.w}$extra") }
                     return@Runnable
                 }
             }
@@ -890,7 +890,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 .map { being ->
                     val dx = being.x - wx
                     val dy = being.y - wy
-                    Triple(being, dx * dx + dy * dy, being.x to being.y)
+                    being to (dx * dx + dy * dy)
                 }
                 .filter { it.second <= reach * reach }
                 .minByOrNull { it.second }
@@ -899,7 +899,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val dx = divine.x - wx; val dy = divine.y - wy
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 2) {
-                    val body = "DIVINE ENTITY\\nTier: ${divine.tier}\\nDivine rank: ${divine.divineRank}\\nDomain: ${divine.domain}\\nFollowers: ${divine.followers}\\nWorship: ${divine.worship.toInt()}\\nInfluence: ${divine.influence.toInt()}\\nTemperament: ${divine.temperament}\\nLocation: ${divine.x.toInt()}, ${divine.y.toInt()}"
+                    val body = "DIVINE ENTITY\nTier: ${divine.tier}\nDivine rank: ${divine.divineRank}\nDomain: ${divine.domain}\nFollowers: ${divine.followers}\nWorship: ${divine.worship.toInt()}\nInfluence: ${divine.influence.toInt()}\nTemperament: ${divine.temperament}\nLocation: ${divine.x.toInt()}, ${divine.y.toInt()}"
                     ui.post { host.showInfo(divine.name, body) }
                 })
             }
@@ -910,7 +910,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 1) {
                     val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
-                    val report = Report.creature(w, creature) + "\\n\\nINSPECTED LOCATION\\nX: ${creature.x.toInt()}  Y: ${creature.y.toInt()}"
+                    val report = Report.creature(w, creature) + "\n\nINSPECTED LOCATION\nX: ${creature.x.toInt()}  Y: ${creature.y.toInt()}"
                     val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
                     ui.post { showCreaturePanel(creature.sp.name, report, portrait, health) }
                 })
@@ -931,7 +931,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     val tolerance = max(0.55f, reach)
                     if (distanceSquared <= tolerance * tolerance) {
                         hits.add(InspectionHit(distanceSquared, 0) {
-                            val body = "SETTLEMENT BUILDING\\nVillage: ${v.name}\\nBuilding type ID: ${building.type}\\nLocation: ${building.x}, ${building.y}\\nFootprint: ${bt.w} × ${bt.h}\\nSettlement population: ${v.pop}\\nEra: ${v.era}\\nTechnology: ${v.tech}\\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
+                            val body = "SETTLEMENT BUILDING\nVillage: ${v.name}\nBuilding type ID: ${building.type}\nLocation: ${building.x}, ${building.y}\nFootprint: ${bt.w} × ${bt.h}\nSettlement population: ${v.pop}\nEra: ${v.era}\nTechnology: ${v.tech}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
                             ui.post { host.showInfo("Building · ${v.name}", body) }
                         })
                     }
@@ -940,7 +940,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val distanceSquared = dx * dx + dy * dy
                 if (distanceSquared < v.radius * v.radius) {
                     hits.add(InspectionHit(distanceSquared, 3) {
-                        val report = Report.village(w, v) + "\\n\\nSETTLEMENT CENTER\\nX: ${v.cx.toInt()}  Y: ${v.cy.toInt()}\\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
+                        val report = Report.village(w, v) + "\n\nSETTLEMENT CENTER\nX: ${v.cx.toInt()}  Y: ${v.cy.toInt()}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
                         ui.post { host.showInfo("Village ${v.name}", report) }
                     })
                 }
@@ -1005,7 +1005,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 else -> "Unknown terrain"
             }
             val burning = w.fire[index].toInt() > 0
-            val body = "TERRAIN TILE\\nType: $tileName\\nCoordinates: $tx, $ty\\nFire: ${if (burning) "Burning" else "Not burning"}\\nTile index: ${w.tiles[index].toInt()}\\n\\nTip: Use a terrain brush to reshape this tile. Supported terrain strokes can be undone."
+            val body = "TERRAIN TILE\nType: $tileName\nCoordinates: $tx, $ty\nFire: ${if (burning) "Burning" else "Not burning"}\nTile index: ${w.tiles[index].toInt()}\n\nTip: Use a terrain brush to reshape this tile. Supported terrain strokes can be undone."
             ui.post { host.showInfo(tileName, body) }
         })
     }
