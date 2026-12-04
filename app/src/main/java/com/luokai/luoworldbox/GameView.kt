@@ -42,6 +42,7 @@ import com.luokai.luoworldbox.core.WorldConfig
 import com.luokai.luoworldbox.core.WorldGen
 import com.luo.luoworldbox.core.WorldViewTransform
 import com.luo.luoworldbox.core.Camera3DState
+import com.luo.luoworldbox.core.SpatialCameraFit
 import com.luo.luoworldbox.core.SpatialIslandInput
 import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luo.luoworldbox.core.SpatialAtmosphere
