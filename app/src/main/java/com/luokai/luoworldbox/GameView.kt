@@ -903,7 +903,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun cycleCameraPreset() {
-        val preset = cameraPresets[(cameraPresetIndex + 1).mod(cameraPresets.size)]
+        val preset = cameraPresets[(cameraPresetIndex + 1) % cameraPresets.size]
         cameraPresetIndex = (cameraPresetIndex + 1).mod(cameraPresets.size)
         if (!spatialViewEnabled) {
             spatialCamera = Camera3DState(
