@@ -297,6 +297,21 @@ class DimensionalSystemsTest {
         assertFalse(DimensionalSystems.tendWorldSeed(world, structure.id))
     }
 
+    @Test fun worldSeedStagesAdvanceThroughTheFullGenesisLifecycle() {
+        val seed = DimensionalWorldSeed(77)
+        assertEquals("Dormant", seed.stage)
+        seed.maturity = 0.12f
+        assertEquals("Crystallizing", seed.stage)
+        seed.maturity = 0.30f
+        assertEquals("Atmosphere", seed.stage)
+        seed.maturity = 0.50f
+        assertEquals("Primordial", seed.stage)
+        seed.maturity = 0.75f
+        assertEquals("Biosphere", seed.stage)
+        seed.maturity = 1f
+        assertEquals("Self-sustaining", seed.stage)
+    }
+
     @Test fun fourDimensionalPredatorsFeedAcrossAllFourCoordinates() {
         val world = World(64, 64, 121L)
         val predator = DimensionalSystems.spawnLifeForm(world, 30f, 30f, 2f, 3f, "Void Ray")!!

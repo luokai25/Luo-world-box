@@ -3030,7 +3030,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val deltaZ = item.z - state.observerZ
             val distance = kotlin.math.hypot(deltaW, deltaZ)
             val opacity = (235f / (1f + distance * 0.17f)).toInt().coerceIn(24, 235)
-            val scale = item.scale * (1f + distance.coerceAtMost(12f) * 0.025f)
+            val seedState = if (item.form == "World Seed") DimensionalSystems.worldSeed(w, item.id) else null
+            val seedMaturity = seedState?.maturity ?: 0f
+            val seedGrowthScale = if (seedState != null) 0.78f + seedMaturity * 0.52f else 1f
+            val scale = item.scale * seedGrowthScale * (1f + distance.coerceAtMost(12f) * 0.025f)
             val cx = ox + item.x * s + deltaW * 11f * dp
             val cy = oy + item.y * s - deltaZ * s - deltaW * 6f * dp
             if (cx < -160f * dp || cx > width + 160f * dp || cy < -160f * dp || cy > height + 160f * dp) continue
@@ -3042,7 +3045,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 "Dimensional Foundry" -> 0xFFFF986B.toInt()
                 "Hyper Garden" -> 0xFFB5EF8C.toInt()
                 "Foldspace Tower" -> 0xFF82B9FF.toInt()
-                "World Seed" -> 0xFFFF9DCB.toInt()
+                "World Seed" -> when (seedState?.stage) {
+                    "Dormant" -> 0xFF8D91B8.toInt()
+                    "Crystallizing" -> 0xFF88DBFF.toInt()
+                    "Atmosphere" -> 0xFFB9D9FF.toInt()
+                    "Primordial" -> 0xFFB5EF8C.toInt()
+                    "Biosphere" -> 0xFF65E0AE.toInt()
+                    "Self-sustaining" -> 0xFFFFD27A.toInt()
+                    else -> 0xFFFF9DCB.toInt()
+                }
                 else -> 0xFF8CEBFF.toInt()
             }
             val rgb = accent and 0x00FFFFFF
@@ -3090,16 +3101,29 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     canvas.drawLine(cx, cy - 34f * dp, cx, cy + 34f * dp, stroke)
                     canvas.drawOval(rect, stroke)
                 }
+                "World Seed" -> {
+                    canvas.drawOval(rect, stroke)
+                    val ringRadius = (7f + seedMaturity * 15f) * dp * scale
+                    canvas.drawCircle(cx, cy, ringRadius, stroke)
+                    val progress = rect
+                    progress.set(cx - 25f * dp * scale, cy - 25f * dp * scale,
+                        cx + 25f * dp * scale, cy + 25f * dp * scale)
+                    stroke.strokeWidth = (1.4f + seedMaturity * 1.2f) * dp
+                    canvas.drawArc(progress, -90f, seedMaturity * 360f, false, stroke)
+                    stroke.strokeWidth = 1.35f * dp
+                }
                 else -> canvas.drawArc(rect, angle * 57f, 270f, false, stroke)
             }
             addPaint.color = (min(105, opacity / 2) shl 24) or rgb
-            canvas.drawCircle(cx, cy, 22f * dp * scale, addPaint)
+            val glowRadius = (22f + if (seedState != null) seedMaturity * 12f else 0f) * dp * scale
+            canvas.drawCircle(cx, cy, glowRadius, addPaint)
             fill.color = (opacity shl 24) or 0x00F5FBFF
             canvas.drawCircle(cx, cy, 2.4f * dp, fill)
             if (s >= 2.2f) {
                 text.textSize = 9f * dp
                 text.color = (opacity shl 24) or 0x00F4F5FF
-                canvas.drawText(item.name, cx, cy - 31f * dp, text)
+                val label = if (seedState != null) item.name + " · " + (seedMaturity * 100f).toInt() + "%" else item.name
+                canvas.drawText(label, cx, cy - 31f * dp, text)
             }
         }
 

@@ -212,7 +212,7 @@ Stages are grouped by system dependency. The implementation order is deliberatel
 - [x] Mature seeds awaken a native ecosystem and support a bounded, persistent population.
 - [x] Add world-seed inspection: stage, maturity, stability, biomass, life count, hazard and next requirement.
 - [ ] Add seed tending: consume matching local 4D resources to accelerate maturation and stability; later extend with energy, boundary stabilisation, compatible organisms and hazard response.
-- [ ] Add world-scale law experiments with bounded regions, prerequisites, rollback and cascading-risk warnings.
+- [ ] Add stage-dependent World Seed visuals: silhouette scale, colour, growth ring, aura and maturity label.\n- [ ] Add world-scale law experiments with bounded regions, prerequisites, rollback and cascading-risk warnings.
 - [ ] Add world seed export/branching rules that prevent accidental duplication of unique lineages and artifacts.
 - [ ] Add reality-engineering institutions, axiom maps, world architects and endgame quests.
 - [ ] Add endgame consequences: unstable laws, ecological invasions, causal fractures, dimensional collapse and recovery.
@@ -237,8 +237,8 @@ Update this section in the same commit that completes a task. Use:
 | S13-02 | World Seed ecosystem awakening and bounded native life | DONE | Commit `8cc3513`; bounded Lifeweave Sylph awakening and persistence validated by CI run #347 |
 | S13-03 | World Seed inspection and player-facing controls | IN PROGRESS | Selected-seed status panel and inspection details added; awaiting new CI |
 | S13-04 | Seed tending, resource budgets and hazard response | IN PROGRESS | Consume one matching local 4D resource to increase maturity/stability; tests and CI pending; hazard response remains later work |
-| S13-05 | Bounded reality-law experiments and rollback | NOT STARTED | Add only after the seed lifecycle is stable |
-| S13-06 | Mature-world stewardship and endgame events | NOT STARTED | Later Stage 13 work |
+| S13-05 | Stage-dependent World Seed visual evolution | IN PROGRESS | Add growth scale, stage palette, progress ring, aura and maturity label; visual code and stage-boundary test prepared for CI |\n| S13-06 | Bounded reality-law experiments and rollback | NOT STARTED | Add only after the seed lifecycle is stable |
+| S13-07 | Mature-world stewardship and endgame events | NOT STARTED | Later Stage 13 work |
 
 ### Session handoff rule
 
