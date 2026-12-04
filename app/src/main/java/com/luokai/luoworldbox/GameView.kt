@@ -1821,14 +1821,30 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val w = world
         if (loading || w == null) { drawLoading(canvas); return }
         if (needFit) {
-            val v0 = w.villages.firstOrNull()
-            if (v0 != null) {
-                camX = v0.cx; camY = v0.cy
-                zoom = max(28f, minZoom())
+            if (spatialViewEnabled) {
+                // A newly loaded world may have different dimensions from the previous
+                // one. Recenter and refit the 3D camera instead of reusing stale coordinates.
+                val yaw = spatialCamera.yawDegrees
+                val pitch = spatialCamera.pitchDegrees
+                val fitZoom = SpatialCameraFit.zoomToFit(
+                    w.w, w.h, yaw, pitch,
+                    width.toFloat().coerceAtLeast(1f),
+                    (height - barH).toFloat().coerceAtLeast(1f)
+                )
+                spatialCamera = Camera3DState(w.w / 2f, w.h / 2f, yaw, pitch, fitZoom)
+                camX = spatialCamera.centerX
+                camY = spatialCamera.centerY
+                zoom = spatialCamera.zoom
             } else {
-                camX = w.w / 2f; camY = w.h / 2f
-                zoom = min(width / w.w.toFloat(), (height - barH) / w.h.toFloat()) * 0.95f
-                zoom = max(zoom, minZoom())
+                val v0 = w.villages.firstOrNull()
+                if (v0 != null) {
+                    camX = v0.cx; camY = v0.cy
+                    zoom = max(28f, minZoom())
+                } else {
+                    camX = w.w / 2f; camY = w.h / 2f
+                    zoom = min(width / w.w.toFloat(), (height - barH) / w.h.toFloat()) * 0.95f
+                    zoom = max(zoom, minZoom())
+                }
             }
             needFit = false
         }
