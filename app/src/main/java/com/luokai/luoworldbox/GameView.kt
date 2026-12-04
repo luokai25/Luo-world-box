@@ -390,12 +390,28 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (edit == null || w == null) {
                 toasts.add("No reversible terrain stroke"); toastLife.add(3f)
             } else {
-                val current = snapshotFor(w, edit.before.keys)
-                restoreSnapshot(w, edit.before)
-                terrainRedo.addLast(TerrainEdit(edit.before, current))
-                while (terrainRedo.size > 15) terrainRedo.removeFirst()
-                undoCount = terrainUndo.size; redoCount = terrainRedo.size
-                toasts.add("Terrain stroke undone"); toastLife.add(3f)
+                val restore = LinkedHashMap<Int, TileSnapshot>()
+                val redoState = LinkedHashMap<Int, TileSnapshot>()
+                var conflicts = 0
+                for ((index, expectedAfter) in edit.after) {
+                    val current = TileSnapshot(w.tiles[index], w.fire[index])
+                    if (current == expectedAfter) {
+                        edit.before[index]?.let { restore[index] = it }
+                        redoState[index] = expectedAfter
+                    } else conflicts++
+                }
+                if (restore.isEmpty()) {
+                    toasts.add("Undo skipped: the affected world tiles have changed since this stroke")
+                    toastLife.add(4f)
+                } else {
+                    restoreSnapshot(w, restore)
+                    terrainRedo.addLast(TerrainEdit(restore, redoState))
+                    while (terrainRedo.size > 15) terrainRedo.removeFirst()
+                    val changed = restore.size
+                    undoCount = terrainUndo.size; redoCount = terrainRedo.size
+                    toasts.add(if (conflicts > 0) "Undid $changed tiles · skipped $conflicts changed tiles" else "Terrain stroke undone")
+                    toastLife.add(4f)
+                }
             }
         })
     }
@@ -407,12 +423,28 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (edit == null || w == null) {
                 toasts.add("No terrain stroke to redo"); toastLife.add(3f)
             } else {
-                val current = snapshotFor(w, edit.after.keys)
-                restoreSnapshot(w, edit.after)
-                terrainUndo.addLast(TerrainEdit(current, edit.after))
-                while (terrainUndo.size > 15) terrainUndo.removeFirst()
-                undoCount = terrainUndo.size; redoCount = terrainRedo.size
-                toasts.add("Terrain stroke restored"); toastLife.add(3f)
+                val applyAfter = LinkedHashMap<Int, TileSnapshot>()
+                val undoBefore = LinkedHashMap<Int, TileSnapshot>()
+                var conflicts = 0
+                for ((index, expectedBefore) in edit.before) {
+                    val current = TileSnapshot(w.tiles[index], w.fire[index])
+                    if (current == expectedBefore) {
+                        edit.after[index]?.let { applyAfter[index] = it }
+                        undoBefore[index] = current
+                    } else conflicts++
+                }
+                if (applyAfter.isEmpty()) {
+                    toasts.add("Redo skipped: the affected world tiles have changed since undo")
+                    toastLife.add(4f)
+                } else {
+                    restoreSnapshot(w, applyAfter)
+                    terrainUndo.addLast(TerrainEdit(undoBefore, applyAfter))
+                    while (terrainUndo.size > 15) terrainUndo.removeFirst()
+                    undoCount = terrainUndo.size; redoCount = terrainRedo.size
+                    val changed = applyAfter.size
+                    toasts.add(if (conflicts > 0) "Redid $changed tiles · skipped $conflicts changed tiles" else "Terrain stroke restored")
+                    toastLife.add(4f)
+                }
             }
         })
     }
