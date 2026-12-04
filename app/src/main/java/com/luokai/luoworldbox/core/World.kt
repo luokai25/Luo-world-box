@@ -1533,6 +1533,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
     private fun stepFire() {
         if (burning.isEmpty()) return
+        val flags = burningFlags()
         val n = burning.size
         val mult = age.fire
         for (k in 0 until n) {
@@ -1559,7 +1560,6 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         }
         // Compact in place. Allocating a second list every fire tick can spike
         // memory when a large world has a widespread wildfire.
-        val flags = burningFlags()
         var write = 0
         for (k in 0 until burning.size) {
             val i = burning[k]
