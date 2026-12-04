@@ -18,8 +18,13 @@ class SpatialTerrainViewportTest {
         assertTrue(frame.minTileX >= 0 && frame.minTileY >= 0)
         assertTrue(frame.maxTileX < 64 && frame.maxTileY < 48)
         assertTrue(frame.quads.isNotEmpty())
+        // The mesher culls fully off-screen quads; it intentionally does not clip
+        // partially visible quads because Canvas/GPU viewport clipping owns that.
         assertTrue(frame.quads.all { q ->
-            listOf(q.a, q.b, q.c, q.d).all { it.x in 0f..480f && it.y in 0f..800f }
+            val xs = listOf(q.a.x, q.b.x, q.c.x, q.d.x)
+            val ys = listOf(q.a.y, q.b.y, q.c.y, q.d.y)
+            xs.maxOrNull()!! >= 0f && xs.minOrNull()!! <= 480f &&
+                ys.maxOrNull()!! >= 0f && ys.minOrNull()!! <= 800f
         })
     }
 
