@@ -351,3 +351,20 @@ These pages are useful for detailed observed mechanics but are not official sour
 - [ ] UI makes the system understandable and usable.
 - [ ] No external copyrighted game assets or copied proprietary code are introduced.
 - [ ] CI passes before the ledger is marked DONE.
+
+
+## 4. Spatial 3D presentation progress (Stage 0)
+
+Clarification: the requested "4D dimension" means a touch-controlled spatial 3D view: orbit from top-down to side-on, inspect real terrain depth, see floating islands with undersides and sky above, and zoom freely. It does not mean the mathematical fourth-axis simulation. The legacy dimensional simulation remains a separate optional mechanic.
+
+- [x] Camera mathematics: yaw, pitch, orthographic projection, ground unprojection, anchored zoom and top-down reset (Camera3DState.kt; automated tests).
+- [x] Deterministic render-only terrain elevation mapping derived from existing tile IDs and world seed (SpatialTerrain.kt); no save migration.
+- [x] Exposed vertical terrain-face geometry model and tests for cliffs, height differences, water level and deterministic sampling.
+- [ ] Connect camera state to the live GameView renderer and touch gestures; preserve painting, selection, dimensional tools and minimap behaviour.
+- [ ] Draw elevation-aware terrain top surfaces and visible vertical cliff faces in the live renderer.
+- [ ] Replace the flat-world backdrop with real independent floating-island geometry, altitude, underside silhouettes and shadows.
+- [ ] Add sky dome/layers, clouds at depth, atmospheric perspective and lighting.
+- [ ] Complete pinch zoom, pan/orbit gesture modes, focus controls, camera presets and accessibility.
+- [ ] Profile and tune on representative Android hardware; add interaction and render regression checks.
+
+Current status: Phase 2 is IN PROGRESS. The elevation and exposed-face geometry model is implemented and tested in source, but it is not yet connected to the live renderer. Phases 3-5 remain NOT STARTED. Do not describe the game as already rendering a true 3D world until live rendering and device validation are complete.
