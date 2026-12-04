@@ -97,10 +97,8 @@ class Camera3DStateTest {
         val camera = Camera3DState(30f, 40f, yawDegrees = 72f, pitchDegrees = 18f, zoom = 7f)
         val point = camera.project(35f, 44f, 16f, 720f, 480f)
         val groundAtScreen = camera.unprojectGround(point.x, point.y, 720f, 480f)
-        val pitch = Math.toRadians(camera.pitchDegrees.toDouble())
-        val elevationShift = 16f * kotlin.math.cos(pitch).toFloat() / kotlin.math.sin(pitch).toFloat()
-        val recovered = camera.unprojectGround(
-            point.x, point.y + elevationShift * camera.zoom, 720f, 480f
+        val recovered = camera.unprojectAtElevation(
+            point.x, point.y, 16f, 720f, 480f
         )
         assertEquals(35f, recovered.x, 0.0005f)
         assertEquals(44f, recovered.y, 0.0005f)
