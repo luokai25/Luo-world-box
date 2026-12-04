@@ -275,6 +275,28 @@ class DimensionalSystemsTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun worldSeedsExposeStatusAndConsumeTheirNativeLocalResourceWhenTended() {
+        val world = World(64, 64, 123L)
+        var seedStructure: DimensionalStructure? = null
+        repeat(8) { seedStructure = DimensionalSystems.create(world, 20f, 22f) }
+        val structure = seedStructure!!
+        val seed = DimensionalSystems.worldSeeds(world).single()
+        val details = DimensionalSystems.describeWorldSeed(world, structure.id)!!
+        assertTrue(details.contains("GENESIS STAGE: Dormant"))
+        assertTrue(details.contains("Local hazard:"))
+        assertTrue(details.contains("Tending requires one"))
+        assertFalse(DimensionalSystems.tendWorldSeed(world, structure.id))
+
+        val harvested = DimensionalSystems.harvestResource(world, structure.x, structure.y, structure.z, structure.w)!!
+        assertEquals(harvested.biome.resource, harvested.cell.material)
+        assertTrue(DimensionalSystems.tendWorldSeed(world, structure.id))
+        assertTrue(seed.maturity > 0f)
+        assertTrue(seed.stability > 0.55f)
+        assertTrue(seed.biomass > 0f)
+        assertTrue(DimensionalSystems.snapshotCells(world).isEmpty())
+        assertFalse(DimensionalSystems.tendWorldSeed(world, structure.id))
+    }
+
     @Test fun fourDimensionalPredatorsFeedAcrossAllFourCoordinates() {
         val world = World(64, 64, 121L)
         val predator = DimensionalSystems.spawnLifeForm(world, 30f, 30f, 2f, 3f, "Void Ray")!!

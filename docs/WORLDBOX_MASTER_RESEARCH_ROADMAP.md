@@ -6,6 +6,7 @@
 **Implementation order:** Work from the final stage backwards, then complete the earlier stages in dependency order  
 **Current active stage:** Stage 13 — World Genesis, Reality Engineering & Endgame  
 **Last reviewed:** 2026-12-04  
+**Community intelligence register:** `docs/WORLDBOX_COMMUNITY_INTELLIGENCE.md`  
 **Repository baseline before this roadmap:** `9ea82d099386c239047854b26507584710fcd802`
 
 ---
@@ -14,6 +15,7 @@
 
 This is the persistent master index for research and implementation. It combines:
 - Existing Luo project notes, screenshots, reverse-engineering documents, source code and tests.
+- Public player communities: Reddit discussions, Steam forums, the official IdeaBox, publicly indexed Discord material, player techniques, comments and bug reports. See the separate community intelligence register.
 - Public WorldBox developer announcements, changelogs and public reference documentation.
 - Peer-reviewed papers and published technical research relevant to simulation, procedural worlds, ecology, cities, culture, artificial life, game AI and generated art.
 - Original Luo design decisions and implementation tasks.
@@ -205,11 +207,11 @@ Stages are grouped by system dependency. The implementation order is deliberatel
 **ACTIVE — work here first.**  
 **Goal:** advanced civilisations can create, cultivate, stabilise and eventually govern new living worlds. The endgame should be a new simulation layer, not simply a bigger damage number.
 
-- [ ] World Seeds mature through distinct stages: dormant, crystallising, atmosphere, primordial, biosphere and self-sustaining.
+- [x] World Seeds mature through distinct stages: dormant, crystallising, atmosphere, primordial, biosphere and self-sustaining.
 - [ ] Seed maturation depends on 4D biome suitability, stability, energy, nearby life and environmental hazards.
-- [ ] Mature seeds awaken a native ecosystem and support a bounded, persistent population.
-- [ ] Add world-seed inspection: stage, maturity, stability, biomass, life count, hazard and next requirement.
-- [ ] Add seed tending: replenish energy, stabilise boundaries, introduce compatible organisms and prevent runaway growth.
+- [x] Mature seeds awaken a native ecosystem and support a bounded, persistent population.
+- [x] Add world-seed inspection: stage, maturity, stability, biomass, life count, hazard and next requirement.
+- [ ] Add seed tending: consume matching local 4D resources to accelerate maturation and stability; later extend with energy, boundary stabilisation, compatible organisms and hazard response.
 - [ ] Add world-scale law experiments with bounded regions, prerequisites, rollback and cascading-risk warnings.
 - [ ] Add world seed export/branching rules that prevent accidental duplication of unique lineages and artifacts.
 - [ ] Add reality-engineering institutions, axiom maps, world architects and endgame quests.
@@ -217,7 +219,7 @@ Stages are grouped by system dependency. The implementation order is deliberatel
 - [ ] Add a final world stewardship layer: preserve, merge, abandon or protect mature worlds.
 - [ ] Validate all endgame state through sidecar versioning, save migration, deterministic simulation tests and large-world profiling.
 
-**Current Stage 13 task:** implement a persistent World Seed lifecycle in the existing 4D habitat. The first slice is deliberately bounded: maturation, stability, biomass, ecosystem awakening, save/load compatibility and deletion cleanup. It must not generate an entire second Android world or duplicate the main world state in one step.
+**Current Stage 13 task:** make the persistent World Seed lifecycle usable in the existing 4D habitat. The first validated slice includes maturation, stability, biomass, ecosystem awakening, save/load compatibility and deletion cleanup. The current follow-up adds player inspection and resource-based tending. It must not generate an entire second Android world or duplicate the main world state in one step.
 
 ## 4. Progress ledger
 
@@ -230,11 +232,11 @@ Update this section in the same commit that completes a task. Use:
 | ID | Work item | Status | Evidence / next action |
 |---|---|---|---|
 | R-01 | Review existing Luo WorldBox notes, specs and source inventory | DONE | Existing docs and core architecture inspected; this master index created |
-| R-02 | First broad public WorldBox and academic research sweep | DONE — first pass | Source library below; continue adding sources as new systems are researched |
-| S13-01 | Persistent World Seed lifecycle: maturity, stability, biomass and stages | IN PROGRESS | Implementation added; run JVM tests and CI before marking done |
-| S13-02 | World Seed ecosystem awakening and bounded native life | IN PROGRESS | First Lifeweave Sylph awakening added; validate save/load and edge cases |
-| S13-03 | World Seed inspection and player-facing controls | NOT STARTED | Add readable selected-seed details and safe tending controls |
-| S13-04 | Seed tending, resource budgets and hazard response | NOT STARTED | Design after first lifecycle is validated |
+| R-02 | First broad public WorldBox and academic research sweep | DONE — first pass | Official sources and 13 scholarly references; continue targeted research per stage |\n| R-03 | Public community discussions, posts, proposals and player techniques | DONE — first pass | See `docs/WORLDBOX_COMMUNITY_INTELLIGENCE.md`; ongoing review required |
+| S13-01 | Persistent World Seed lifecycle: maturity, stability, biomass and stages | DONE | Commit `8cc3513`; JVM tests and CI run #347 passed |
+| S13-02 | World Seed ecosystem awakening and bounded native life | DONE | Commit `8cc3513`; bounded Lifeweave Sylph awakening and persistence validated by CI run #347 |
+| S13-03 | World Seed inspection and player-facing controls | IN PROGRESS | Selected-seed status panel and inspection details added; awaiting new CI |
+| S13-04 | Seed tending, resource budgets and hazard response | IN PROGRESS | Consume one matching local 4D resource to increase maturity/stability; tests and CI pending; hazard response remains later work |
 | S13-05 | Bounded reality-law experiments and rollback | NOT STARTED | Add only after the seed lifecycle is stable |
 | S13-06 | Mature-world stewardship and endgame events | NOT STARTED | Later Stage 13 work |
 
@@ -250,7 +252,7 @@ At the start of each continuation:
 
 ## 5. Research library
 
-### Official WorldBox sources
+### Public community research\nSee [`WORLDBOX_COMMUNITY_INTELLIGENCE.md`](WORLDBOX_COMMUNITY_INTELLIGENCE.md) for the detailed source register, individual discussions, player observations, implementation adaptations and recurring monitoring checklist. This register includes Reddit, Steam, IdeaBox and public Discord discovery. Private messages and non-indexed server discussions are explicitly outside the research claim.\n\n### Official WorldBox sources
 1. [WorldBox official changelog](https://www.superworldbox.com/changelog) — version history and feature changes; primary source for what shipped.
 2. [WorldBox official Steam announcements](https://steamcommunity.com/app/1206560/announcements/) — developer explanations, previews and update notes.
 3. [Families, Genealogy, Graphs](https://steamcommunity.com/games/1206560/announcements/detail/3890611710917417279) — family ties, living members, ancestral lines and meta-object graphs.

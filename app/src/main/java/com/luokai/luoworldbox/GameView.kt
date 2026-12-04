@@ -1013,7 +1013,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val item = DimensionalSystems.nearest(w, wx, wy, ds.observerZ, ds.observerW, max(2f, reach * 1.8f))
                 if (item != null) {
                     selectedDimensionalId = item.id
-                    val extra = if (item.form == "W-Gate") "\n\nSelect ENTER GATE to travel to this structure's Z/W cross-section." else "\n\nUse MOVE, Z− / Z+ and W− / W+ to reposition this structure."
+                    val seedDetails = DimensionalSystems.describeWorldSeed(w, item.id)
+                    val extra = when {
+                        seedDetails != null -> "\n\n$seedDetails\n\nSelect TEND SEED to consume one matching local 4D resource cell."
+                        item.form == "W-Gate" -> "\n\nSelect ENTER GATE to travel to this structure's Z/W cross-section."
+                        else -> "\n\nUse MOVE, Z− / Z+ and W− / W+ to reposition this structure."
+                    }
                     ui.post { host.showInfo(item.name, "FOUR-DIMENSIONAL OBJECT\nForm: ${item.form}\nX=${item.x} Y=${item.y} Z=${item.z} W=${item.w}$extra") }
                     return@Runnable
                 }
@@ -2427,6 +2432,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             y in (320f * dp)..(352f * dp) -> "rotate"
             y in (356f * dp)..(388f * dp) -> "harvest"
             y in (392f * dp)..(424f * dp) -> "enter"
+            y in (428f * dp)..(456f * dp) && selectedDimensionalId >= 0 &&
+                world?.let { DimensionalSystems.worldSeed(it, selectedDimensionalId) } != null -> "tend"
             y in (460f * dp)..(492f * dp) -> "life"
             else -> ""
         }
@@ -2475,6 +2482,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val state = DimensionalSystems.state(w)
                         val form = DimensionalSystems.spawnLifeForm(w, camX, camY, state.observerZ, state.observerW)
                         toasts.add(if (form == null) "4D ecology population limit reached" else "Life emerged: " + form.species)
+                        toastLife.add(4f)
+                    }
+                    "tend" -> {
+                        val tended = selectedDimensionalId >= 0 && DimensionalSystems.tendWorldSeed(w, selectedDimensionalId)
+                        toasts.add(if (tended) "World Seed tended · one 4D resource consumed" else "Harvest the matching local 4D resource first")
                         toastLife.add(4f)
                     }
                 }
@@ -2936,13 +2948,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawText("⇢ ENTER GATE", 94f * dp, 412f * dp, text)
         roundBox(canvas, 62f * dp, 460f * dp, 126f * dp, 492f * dp, 0xD927382E.toInt(), 0xFF6B9A78.toInt())
         canvas.drawText("SPAWN LIFE", 94f * dp, 480f * dp, text)
-        text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
-        text.textAlign = Paint.Align.LEFT
-        canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 438f * dp, text)
-        val biome = DimensionalTerrain.biomeAt(w.seed, camX, camY, state.observerZ, state.observerW)
-        text.textSize = 9f * dp
-        text.color = 0xFFD8E7FF.toInt()
-        canvas.drawText(if (kotlin.math.abs(state.observerZ) + kotlin.math.abs(state.observerW) < 0.01f) "ORIGIN WORLD SLICE" else biome.title.uppercase(), 64f * dp, 454f * dp, text)
+        val selectedSeed = if (selectedDimensionalId >= 0) DimensionalSystems.worldSeed(w, selectedDimensionalId) else null
+        if (selectedSeed != null) {
+            roundBox(canvas, 62f * dp, 428f * dp, 126f * dp, 456f * dp, 0xD9473048.toInt(), 0xFFFF9DCB.toInt())
+            text.textSize = 9f * dp; text.color = 0xFFFFE7F2.toInt()
+            canvas.drawText("TEND SEED", 94f * dp, 440f * dp, text)
+            text.textSize = 8f * dp
+            canvas.drawText(selectedSeed.stage.uppercase() + " · " + (selectedSeed.maturity * 100f).toInt() + "%", 94f * dp, 451f * dp, text)
+        } else {
+            text.textSize = 10f * dp; text.color = 0xFFBDEFFF.toInt()
+            text.textAlign = Paint.Align.LEFT
+            canvas.drawText("Z " + "%.1f".format(state.observerZ) + "  W " + "%.1f".format(state.observerW), 64f * dp, 438f * dp, text)
+            val biome = DimensionalTerrain.biomeAt(w.seed, camX, camY, state.observerZ, state.observerW)
+            text.textSize = 9f * dp
+            text.color = 0xFFD8E7FF.toInt()
+            canvas.drawText(if (kotlin.math.abs(state.observerZ) + kotlin.math.abs(state.observerW) < 0.01f) "ORIGIN WORLD SLICE" else biome.title.uppercase(), 64f * dp, 454f * dp, text)
+        }
         text.textAlign = Paint.Align.CENTER
     }
 

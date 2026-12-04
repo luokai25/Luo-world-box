@@ -147,6 +147,67 @@ object DimensionalSystems {
     @Synchronized fun snapshotWorldSeeds(world: World): List<DimensionalWorldSeed> =
         worldSeeds(world).map { it.copy() }
 
+    @Synchronized fun worldSeed(world: World, structureId: Int): DimensionalWorldSeed? =
+        worldSeeds(world).firstOrNull { it.structureId == structureId }
+
+    /** Human-readable status and exact local requirements for one authored World Seed. */
+    @Synchronized fun describeWorldSeed(world: World, structureId: Int): String? {
+        val seed = worldSeed(world, structureId) ?: return null
+        val anchor = state(world).structures.firstOrNull { it.id == structureId && it.form == "World Seed" } ?: return null
+        val biome = DimensionalTerrain.biomeAt(world.seed, anchor.x, anchor.y, anchor.z, anchor.w)
+        var nearbyLife = 0
+        for (life in lifeForms(world)) {
+            if (!life.alive) continue
+            val dx = life.x - anchor.x
+            val dy = life.y - anchor.y
+            val dz = (life.z - anchor.z) * 0.45f
+            val dw = (life.w - anchor.w) * 0.45f
+            if (dx * dx + dy * dy + dz * dz + dw * dw <= 144f) nearbyLife++
+        }
+        return buildString {
+            appendLine("GENESIS STAGE: " + seed.stage)
+            appendLine("Maturity: " + "%.1f".format(seed.maturity * 100f) + "%")
+            appendLine("Stability: " + "%.1f".format(seed.stability * 100f) + "%")
+            appendLine("Biomass: " + "%.1f".format(seed.biomass * 100f) + "%")
+            appendLine("4D biome: " + biome.title)
+            appendLine("Local hazard: " + biome.hazard)
+            appendLine("Nearby life-forms: " + nearbyLife)
+            appendLine("Native ecosystem: " + if (seed.ecosystemAwakened) "awakened" else "not yet awakened")
+            append("Tending requires one " + biome.resource + " cell within the seed's local 4D habitat.")
+        }
+    }
+
+    /** Consume a matching nearby 4D resource to accelerate and stabilise a World Seed. */
+    @Synchronized fun tendWorldSeed(world: World, structureId: Int): Boolean {
+        val seed = worldSeed(world, structureId) ?: return false
+        val anchor = state(world).structures.firstOrNull { it.id == structureId && it.form == "World Seed" } ?: return false
+        val biome = DimensionalTerrain.biomeAt(world.seed, anchor.x, anchor.y, anchor.z, anchor.w)
+        val resourceIndex = cells(world).indexOfFirst { cell ->
+            if (cell.material != biome.resource) false
+            else {
+                val dx = cell.x - anchor.x
+                val dy = cell.y - anchor.y
+                val dz = (cell.z - anchor.z) * 0.45f
+                val dw = (cell.w - anchor.w) * 0.45f
+                dx * dx + dy * dy + dz * dz + dw * dw <= 100f
+            }
+        }
+        if (resourceIndex < 0) return false
+        cells(world).removeAt(resourceIndex)
+        seed.maturity = (seed.maturity + 0.04f).coerceAtMost(1f)
+        seed.stability = (seed.stability + 0.12f).coerceAtMost(0.98f)
+        seed.biomass = (seed.maturity * (0.65f + seed.stability * 0.35f)).coerceIn(0f, 1f)
+        if (!seed.ecosystemAwakened && seed.maturity >= 0.75f && seed.stability >= 0.45f &&
+            lifeForms(world).size < 500) {
+            if (spawnLifeForm(world, anchor.x, anchor.y, anchor.z, anchor.w, "Lifeweave Sylph") != null) {
+                seed.ecosystemAwakened = true
+                world.log(anchor.name + " awakened its first native life-form")
+            }
+        }
+        world.log(anchor.name + " absorbed " + biome.resource + "; maturity and stability increased")
+        return true
+    }
+
     /** Advance seeded habitats slowly; local 4D ecology and nearby life determine their growth. */
     @Synchronized fun stepWorldSeeds(world: World, deltaSeconds: Float) {
         val dt = deltaSeconds.coerceIn(0f, 2f)
