@@ -466,14 +466,14 @@ object BuildingGen {
         b.rect(2,h-4,w-4,3,0x777C86)
         b.wall(5,h/2,w-10,h/2-3,0xC2B99F)
         for(x in 8 until w-7 step 8)b.column(x,h/2-1,h/2-3)
-        b.gable(2,h/2-7,w-4,8,if(v=="solar") 0xC9A64A:b.p.roof)
-        b.disc(cx,h/3, min(7,w/5),if(v=="solar") 0xFFD86A:0x9A78FF)
+        b.gable(2,h/2-7,w-4,8,if(v=="solar") 0xC9A64A else b.p.roof)
+        b.disc(cx,h/3, min(7,w/5),if(v=="solar") 0xFFD86A else 0x9A78FF)
         b.disc(cx,h/3, max(2,min(4,w/8)),0xFFFFFF)
         b.line(cx,h/3+7,cx,h-8,0xE8D080)
         for(i in 0 until 8){
             val x=cx + (if(i%2==0) -1 else 1)*(w/4 + (i/2)*2)
             val y=h/3 + (i/4)*4
-            b.set(x,y,if(i%2==0) 0xFFF0A0:0xA8E8FF)
+            b.set(x,y,if(i%2==0) 0xFFF0A0 else 0xA8E8FF)
         }
         b.door(cx-3,h-8,6,8)
     }
