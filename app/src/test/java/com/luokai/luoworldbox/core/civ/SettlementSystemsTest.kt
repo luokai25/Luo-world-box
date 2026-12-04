@@ -41,6 +41,10 @@ class SettlementSystemsTest {
         assertFalse(SettlementSystems.canGrowKingdom(11, 11))
     }
 
+    @Test fun kingdomCapacityDoesNotOverflowForExtremeSettlementCounts() {
+        assertEquals(12000, SettlementSystems.kingdomPopulationLimit(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE))
+    }
+
     @Test fun householdCapacityIsBoundedByBuildingDesign() {
         assertEquals(1, SettlementSystems.householdCapacity(0))
         assertEquals(6, SettlementSystems.householdCapacity(6))
@@ -70,6 +74,20 @@ class SettlementSystemsTest {
             familyResidentCounts = mapOf(1 to 4, 2 to 3)
         )
         assertTrue(selected.isEmpty())
+    }
+
+    @Test fun migrationSearchRemainsBoundedWhenCallersSupplyExtremeLimits() {
+        val adults = (1..30).associateWith { 1 }
+        val residents = (1..30).associateWith { 1 }
+        val selected = SettlementSystems.selectMigrationFamilies(
+            familyAdultCounts = adults,
+            familyResidentCounts = residents,
+            minimumAdults = Int.MAX_VALUE,
+            maximumAdults = Int.MAX_VALUE,
+            maximumResidents = Int.MAX_VALUE
+        )
+        assertEquals(24, selected.size)
+        assertTrue(selected.all { it in adults.keys })
     }
     @Test fun migrationFindsAValidCombinationWhenGreedyChoiceGetsTrapped() {
         val selected = SettlementSystems.selectMigrationFamilies(
