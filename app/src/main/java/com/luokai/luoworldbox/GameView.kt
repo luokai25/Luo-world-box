@@ -851,6 +851,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun fitSpatialWorld() {
+        cancelCameraTransition()
         val currentWorld = world ?: return
         val extent = max(currentWorld.w, currentWorld.h).toFloat().coerceAtLeast(1f)
         val fitZoom = min(width.toFloat() / extent, (height - barH).toFloat() / extent) * 0.86f
@@ -1689,6 +1690,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun jumpToMini(x: Float, y: Float, r: RectF) {
         val w = world ?: return
+        if (spatialViewEnabled) cancelCameraTransition()
         camX = ((x - r.left) / r.width() * w.w).coerceIn(0f, w.w.toFloat())
         camY = ((y - r.top) / r.height() * w.h).coerceIn(0f, w.h.toFloat())
     }
