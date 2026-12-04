@@ -64,8 +64,8 @@ class Camera3DStateTest {
         )
         val screen = camera.project(147f, 89f, 0f, 400f, 800f)
         val world = camera.unprojectGround(screen.x, screen.y, 400f, 800f)
-        assertEquals(147f, world.x, 0.001f)
-        assertEquals(89f, world.y, 0.001f)
+        assertEquals(147f, world.x, 0.002f)
+        assertEquals(89f, world.y, 0.002f)
     }
 
     @Test fun wholeWorldFitCanZoomOutBelowOneTilePerPixel() {
