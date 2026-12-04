@@ -161,6 +161,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_PANEL = 13
     private val MODE_SPATIAL_TOGGLE = 14
     private val MODE_CAMERA_TOPDOWN = 15
+    private val MODE_CAMERA_FIT = 16
     @Volatile private var panelOpen = false
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
@@ -790,6 +791,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
     }
 
+    private fun cameraFitRect(out: RectF) {
+        val left = width * 0.5f + 51f * dp
+        out.set(left, 28f * dp, left + 42f * dp, 28f * dp + 46f * dp)
+    }
+
     private fun toggleSpatialView() {
         if (spatialViewEnabled) {
             camX = spatialCamera.centerX
@@ -819,6 +825,27 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         camX = spatialCamera.centerX
         camY = spatialCamera.centerY
         zoom = spatialCamera.zoom
+    }
+
+    private fun fitSpatialWorld() {
+        val currentWorld = world ?: return
+        val extent = max(currentWorld.w, currentWorld.h).toFloat().coerceAtLeast(1f)
+        val fitZoom = min(width.toFloat() / extent, (height - barH).toFloat() / extent) * 0.86f
+        val pitch = if (spatialViewEnabled) spatialCamera.pitchDegrees else 58f
+        spatialCamera = Camera3DState(
+            currentWorld.w * 0.5f, currentWorld.h * 0.5f,
+            yawDegrees = if (spatialViewEnabled) spatialCamera.yawDegrees else 0f,
+            pitchDegrees = pitch,
+            zoom = fitZoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+        )
+        spatialViewEnabled = true
+        camX = spatialCamera.centerX
+        camY = spatialCamera.centerY
+        zoom = spatialCamera.zoom
+        toasts.add("World centered")
+        if (toasts.size > 5) toasts.removeAt(0)
+        toastLife.add(3f)
+        while (toastLife.size > toasts.size) toastLife.removeAt(0)
     }
 
     private fun setCameraTopDown() {
@@ -955,7 +982,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             path.close()
             val index = quad.tileY * w.w + quad.tileX
             val base = TileRender.color(w, index, quad.tileX, quad.tileY, frame)
-            fill.color = if (quad.isVerticalFace) TileRender.scale(base, 0.52f) else base
+            val nightFactor = 1f - w.nightLevel().coerceIn(0f, 1f) * 0.38f
+            fill.color = if (quad.isVerticalFace) TileRender.scale(base, 0.52f * nightFactor)
+                else TileRender.scale(base, nightFactor)
             canvas.drawPath(path, fill)
             if (quad.isVerticalFace) {
                 stroke.color = 0x55301810
@@ -970,7 +999,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (island in scene.islands) {
             val model = w.islands.firstOrNull { it.id == island.id } ?: continue
             val shadow = transform.project(model.cx, model.cy, 0f)
-            fill.color = 0x55000000
+            val shadowAlpha = (58f + model.alt.coerceAtLeast(0f) * 1.5f).toInt().coerceIn(45, 112)
+            fill.color = (shadowAlpha shl 24)
             val shadowRadius = model.r * camera.zoom * 0.9f
             canvas.drawOval(
                 shadow.x - shadowRadius, shadow.y - shadowRadius * 0.34f,
@@ -984,7 +1014,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 path.lineTo(face.c.x, face.c.y)
                 path.lineTo(face.d.x, face.d.y)
                 path.close()
-                fill.color = 0xFF51466F.toInt()
+                fill.color = TileRender.scale(0xFF51466F.toInt(), 1f - w.nightLevel() * 0.32f)
                 canvas.drawPath(path, fill)
                 stroke.color = 0x88513D72.toInt()
                 stroke.strokeWidth = 0.8f * dp
@@ -996,7 +1026,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
             }
             path.close()
-            fill.color = 0xFF29243E.toInt()
+            fill.color = TileRender.scale(0xFF29243E.toInt(), 1f - w.nightLevel() * 0.32f)
             canvas.drawPath(path, fill)
 
             path.reset()
@@ -1004,7 +1034,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
             }
             path.close()
-            fill.color = 0xFF78A86C.toInt()
+            fill.color = TileRender.scale(0xFF78A86C.toInt(), 1f - w.nightLevel() * 0.32f)
             canvas.drawPath(path, fill)
             stroke.color = 0xFFD5E6B5.toInt()
             stroke.strokeWidth = 1.1f * dp
@@ -1029,6 +1059,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val mr = RectF(); miniRect(mr)
                 val spatialButton = RectF().also { spatialToggleRect(it) }.contains(ev.x, ev.y)
                 val topDownButton = RectF().also { cameraTopDownRect(it) }.contains(ev.x, ev.y)
+                val fitButton = RectF().also { cameraFitRect(it) }.contains(ev.x, ev.y)
                 val inMini = showMini && mr.contains(ev.x, ev.y)
                 if (inMini) jumpToMini(ev.x, ev.y, mr)
                 val inMenu = rect.contains(ev.x, ev.y)
@@ -1038,6 +1069,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 mode = when {
                     spatialButton -> MODE_SPATIAL_TOGGLE
                     topDownButton -> MODE_CAMERA_TOPDOWN
+                    fitButton -> MODE_CAMERA_FIT
                     dimensionalUiAction.isNotEmpty() -> MODE_DIMENSION_UI
                     inMini -> MODE_MINI
                     ev.y >= barTop -> { hudStartX = ev.x; hudScrollStart = scrollX; MODE_HUD }
@@ -1172,6 +1204,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
                     MODE_SPATIAL_TOGGLE -> if (tap) toggleSpatialView()
                     MODE_CAMERA_TOPDOWN -> if (tap) setCameraTopDown()
+                    MODE_CAMERA_FIT -> if (tap) fitSpatialWorld()
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
@@ -2689,6 +2722,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 10f * dp
         text.color = 0xFFE5EDF4.toInt()
         canvas.drawText("TOP", rect.centerX(), rect.centerY() + 4f * dp, text)
+
+        cameraFitRect(rect)
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
+        text.textSize = 10f * dp
+        text.color = 0xFFE5EDF4.toInt()
+        canvas.drawText("FIT", rect.centerX(), rect.centerY() + 4f * dp, text)
 
         drawDimensionalControls(canvas, w)
 
