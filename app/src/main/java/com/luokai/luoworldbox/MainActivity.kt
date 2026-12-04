@@ -89,9 +89,35 @@ class MainActivity : Activity(), GameView.Host {
         appUpdateManager.start()
 
         Thread {
-            val saved = SaveStore.load(filesDir, SaveStore.AUTO)
+            val hasAutosave = SaveStore.exists(filesDir, SaveStore.AUTO)
+            var loadOutOfMemory = false
+            val saved = try {
+                SaveStore.load(filesDir, SaveStore.AUTO)
+            } catch (e: OutOfMemoryError) {
+                loadOutOfMemory = true
+                null
+            }
             if (saved != null) {
                 view.loadWorld(saved)
+            } else if (hasAutosave) {
+                // Never silently replace an unreadable autosave with a fresh world.
+                val message = if (loadOutOfMemory)
+                    "There is not enough memory to open your autosave. The save file has been preserved."
+                else
+                    "Your autosave could not be read. The original save file has been preserved and was not overwritten."
+                runOnUiThread {
+                    view.reportLoadFailure(message)
+                    if (!isFinishing && !isDestroyed) {
+                        AlertDialog.Builder(this)
+                            .setTitle("World save could not be opened")
+                            .setMessage("$message\n\nYou can retry later or create a new world. Creating a new world will not delete the existing autosave.")
+                            .setPositiveButton("Create a new world") { _, _ ->
+                                view.newWorld(Templates.ALL[0].cfg.copyConfig())
+                            }
+                            .setNegativeButton("Keep saved world", null)
+                            .show()
+                    }
+                }
             } else {
                 view.newWorld(Templates.ALL[0].cfg.copyConfig())
                 runOnUiThread { showWelcome() }
@@ -1464,9 +1490,13 @@ class MainActivity : Activity(), GameView.Host {
                     toast("Nothing saved in that slot")
                 } else {
                     Thread {
-                        val savedWorld = SaveStore.load(filesDir, slot)
+                        val savedWorld = try {
+                            SaveStore.load(filesDir, slot)
+                        } catch (e: OutOfMemoryError) {
+                            null
+                        }
                         runOnUiThread {
-                            if (savedWorld == null) toast("Nothing to load in that slot")
+                            if (savedWorld == null) toast("That saved world could not be opened. Its file was preserved.")
                             else { view.loadWorld(savedWorld); toast("World loaded") }
                         }
                     }.start()
