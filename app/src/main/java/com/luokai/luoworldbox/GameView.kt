@@ -1003,6 +1003,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         )
         for (island in scene.islands) {
             val model = w.islands.firstOrNull { it.id == island.id } ?: continue
+            val palette = when (Math.floorMod(model.id, 5)) {
+                1 -> intArrayOf(0xFF8AB9C8.toInt(), 0xFF466A83.toInt(), 0xFF202F48.toInt())
+                2 -> intArrayOf(0xFF8B72B8.toInt(), 0xFF4B3E70.toInt(), 0xFF241D3C.toInt())
+                3 -> intArrayOf(0xFFB17A58.toInt(), 0xFF754632.toInt(), 0xFF33201C.toInt())
+                4 -> intArrayOf(0xFFC1B77D.toInt(), 0xFF6E6285.toInt(), 0xFF29233F.toInt())
+                else -> intArrayOf(0xFF78A86C.toInt(), 0xFF51466F.toInt(), 0xFF29243E.toInt())
+            }
+            val oldStrokeStyle = stroke.style
+            stroke.style = Paint.Style.STROKE
             val shadow = transform.project(model.cx, model.cy, 0f)
             val shadowAlpha = (58f + model.alt.coerceAtLeast(0f) * 1.5f).toInt().coerceIn(45, 112)
             fill.color = (shadowAlpha shl 24)
@@ -1019,7 +1028,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 path.lineTo(face.c.x, face.c.y)
                 path.lineTo(face.d.x, face.d.y)
                 path.close()
-                fill.color = TileRender.scale(0xFF51466F.toInt(), lighting.islandSideIntensity)
+                fill.color = TileRender.scale(palette[1], lighting.islandSideIntensity)
                 canvas.drawPath(path, fill)
                 stroke.color = 0x88513D72.toInt()
                 stroke.strokeWidth = 0.8f * dp
@@ -1031,7 +1040,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
             }
             path.close()
-            fill.color = TileRender.scale(0xFF29243E.toInt(), lighting.islandUndersideIntensity)
+            fill.color = TileRender.scale(palette[2], lighting.islandUndersideIntensity)
             canvas.drawPath(path, fill)
 
             path.reset()
@@ -1039,11 +1048,59 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
             }
             path.close()
-            fill.color = TileRender.scale(0xFF78A86C.toInt(), lighting.islandTopIntensity)
+            fill.color = TileRender.scale(palette[0], lighting.islandTopIntensity)
             canvas.drawPath(path, fill)
             stroke.color = 0xFFD5E6B5.toInt()
             stroke.strokeWidth = 1.1f * dp
             canvas.drawPath(path, stroke)
+
+            // Seed-stable island landmarks make each floating landmass readable at a glance.
+            val islandAltitude = model.bob(w.time)
+            val detailCount = 2 + Math.floorMod(model.id, 4)
+            for (detail in 0 until detailCount) {
+                val angle = model.id * 0.71f + detail * 2.399963f
+                val distance = model.r * (0.12f + (detail % 3) * 0.15f)
+                val point = transform.project(
+                    model.cx + cos(angle) * distance,
+                    model.cy + sin(angle) * distance * 0.72f,
+                    islandAltitude
+                )
+                val detailSize = max(2.4f * dp, camera.zoom * 0.22f)
+                when (Math.floorMod(model.id, 5)) {
+                    1, 2 -> {
+                        path.reset()
+                        path.moveTo(point.x, point.y - detailSize * 1.25f)
+                        path.lineTo(point.x + detailSize * 0.55f, point.y)
+                        path.lineTo(point.x, point.y + detailSize * 0.65f)
+                        path.lineTo(point.x - detailSize * 0.55f, point.y)
+                        path.close()
+                        fill.color = if (model.id % 5 == 1) 0xFFC9F2FF.toInt() else 0xFFD7B7FF.toInt()
+                        canvas.drawPath(path, fill)
+                    }
+                    3 -> {
+                        fill.color = 0xFFFF9A53.toInt()
+                        canvas.drawCircle(point.x, point.y, detailSize * 0.75f, fill)
+                        stroke.color = 0xFFFFD08A.toInt()
+                        stroke.strokeWidth = 1f * dp
+                        canvas.drawLine(point.x - detailSize, point.y, point.x + detailSize, point.y - detailSize * 0.3f, stroke)
+                    }
+                    4 -> {
+                        addPaint.color = 0x66FFF0B0
+                        canvas.drawCircle(point.x, point.y, detailSize * 1.8f, addPaint)
+                        fill.color = 0xFFFFF1C9.toInt()
+                        canvas.drawCircle(point.x, point.y, detailSize * 0.42f, fill)
+                    }
+                    else -> {
+                        val treeSize = max(7f * dp, camera.zoom * 1.45f).coerceAtMost(28f * dp)
+                        dst.set(
+                            point.x - treeSize * 0.5f, point.y - treeSize,
+                            point.x + treeSize * 0.5f, point.y
+                        )
+                        canvas.drawBitmap(sprites.tree(detail % 3), null, dst, bmpPaint)
+                    }
+                }
+            }
+            stroke.style = oldStrokeStyle
         }
     }
 
