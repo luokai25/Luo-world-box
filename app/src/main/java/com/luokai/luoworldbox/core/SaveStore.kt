@@ -18,11 +18,24 @@ class SaveHeader(val year: Int, val pop: Int, val size: Int, val savedAt: Long) 
 object SaveStore {
     const val AUTO = "autosave"
 
-    private fun file(dir: File, slot: String) = File(dir, "$slot.sav")
-    private fun skyIslandMigrationMarker(dir: File, slot: String) = File(dir, "$slot.sky-islands-v1")
+    private val validSlotName = Regex("[A-Za-z0-9_-]{1,40}")
+
+    private fun validateSlot(slot: String) {
+        require(validSlotName.matches(slot)) { "Invalid save slot name" }
+    }
+
+    private fun file(dir: File, slot: String): File {
+        validateSlot(slot)
+        return File(dir, "$slot.sav")
+    }
+
+    private fun skyIslandMigrationMarker(dir: File, slot: String): File {
+        validateSlot(slot)
+        return File(dir, "$slot.sky-islands-v1")
+    }
 
     fun save(dir: File, slot: String, world: World) {
-        require(slot.matches(Regex("[A-Za-z0-9_-]{1,40}"))) { "Invalid save slot name" }
+        validateSlot(slot)
         if (!dir.exists() && !dir.mkdirs()) throw IOException("Could not create save directory")
         val tmp = File(dir, "$slot.tmp")
         val dst = file(dir, slot)
