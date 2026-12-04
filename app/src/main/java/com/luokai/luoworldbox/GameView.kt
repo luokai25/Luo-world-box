@@ -939,7 +939,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val r = brushSizes[brushIdx]
                 val dist = hypot(wx - lastWx, wy - lastWy)
                 val stepLen = max(1f, r * 0.8f)
-                val n = (dist / stepLen).toInt()
+                // Bound work for long drags at whole-world zoom; the endpoint is
+                // still applied below, so the stroke remains connected visually.
+                val n = (dist / stepLen).toInt().coerceIn(0, 256)
                 for (k in 1..n) {
                     val t = k / (n + 1f)
                     apply(w, p, lastWx + (wx - lastWx) * t, lastWy + (wy - lastWy) * t)
