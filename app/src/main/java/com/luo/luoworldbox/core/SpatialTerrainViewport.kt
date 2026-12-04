@@ -26,7 +26,14 @@ object SpatialTerrainViewport {
             transform.unprojectGround(viewportWidth, viewportHeight),
             transform.unprojectGround(0f, viewportHeight)
         )
-        val margin = max(2, elevationMarginTiles)
+        // Elevated mountain tops can enter the viewport even when their ground
+        // coordinates lie well beyond the ground-plane corner bounds. Convert the
+        // highest terrain elevation into its equivalent ground-plane reach at this
+        // pitch; a fixed six-tile margin clipped visible terrain at shallow angles.
+        val pitch = Math.toRadians(camera.pitchDegrees.coerceIn(Camera3DState.MIN_PITCH, Camera3DState.MAX_PITCH).toDouble())
+        val elevationReach = ceil(3.0 * kotlin.math.abs(kotlin.math.cos(pitch)) /
+            kotlin.math.sin(pitch).coerceAtLeast(0.08)).toInt()
+        val margin = max(max(2, elevationMarginTiles), elevationReach + 2)
         val minX = max(0, floor(corners.minOf { it.x }).toInt() - margin)
         val minY = max(0, floor(corners.minOf { it.y }).toInt() - margin)
         val maxX = min(worldWidth - 1, ceil(corners.maxOf { it.x }).toInt() + margin)
