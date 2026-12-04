@@ -48,6 +48,8 @@ import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luo.luoworldbox.core.SpatialAtmosphere
 import com.luo.luoworldbox.core.SpatialLighting
 import com.luo.luoworldbox.core.SpatialIslandPicker
+import com.luo.luoworldbox.core.SpatialTerrainPicker
+import com.luo.luoworldbox.core.Camera3DGroundPoint
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
@@ -747,7 +749,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun handleHeld(w: World, nowMs: Long) {
         val p = selected
         if (mode != MODE_PAINT || p == null) return
-        val worldPoint = worldAtScreen(paintX, paintY)
+        val worldPoint = worldAtTerrainScreen(paintX, paintY, w)
         val wx = worldPoint.x
         val wy = worldPoint.y
         if (firstPaint) {
@@ -800,6 +802,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             WorldViewTransform.legacy(camX, camY, zoom, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f))
                 .unprojectGround(screenX, screenY)
         }
+
+    /** Pick the actual visible terrain surface for paint and inspection actions. */
+    private fun worldAtTerrainScreen(screenX: Float, screenY: Float, target: World): Camera3DGroundPoint {
+        if (!spatialViewEnabled) return worldAtScreen(screenX, screenY)
+        val hit = SpatialTerrainPicker.pick(
+            spatialCamera, target.w, target.h, target.seed,
+            width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
+            screenX, screenY
+        ) { x, y -> target.tiles[y * target.w + x].toInt() }
+        return if (hit != null) Camera3DGroundPoint(hit.worldX, hit.worldY)
+        else worldAtScreen(screenX, screenY)
+    }
 
     // Five compact controls share a centered row. This keeps the camera UI
     // clear of the brush control on the left and the menu control on the right.
@@ -1442,7 +1456,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun inspectAt(sx: Float, sy: Float) {
-        val worldPoint = worldAtScreen(sx, sy)
+        val inspectWorld = world
+        val worldPoint = if (inspectWorld != null) worldAtTerrainScreen(sx, sy, inspectWorld)
+            else worldAtScreen(sx, sy)
         val wx = worldPoint.x
         val wy = worldPoint.y
         val reach = max(0.55f, inspectionReachDp * dp / zoom)
