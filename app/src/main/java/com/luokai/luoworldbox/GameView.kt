@@ -1053,8 +1053,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             fill.color = TileRender.scale(palette[0], lighting.islandTopIntensity)
             canvas.drawPath(path, fill)
             stroke.color = if (selectedSkyIslandId == island.id) 0xFFFFD27A.toInt() else 0xFFD5E6B5.toInt()
-            stroke.strokeWidth = 1.1f * dp
+            stroke.strokeWidth = if (selectedSkyIslandId == island.id) 2.6f * dp else 1.1f * dp
             canvas.drawPath(path, stroke)
+
+            if (selectedSkyIslandId == island.id) {
+                val pulse = (0.5 + 0.5 * sin(w.time * 2.4 + model.id)).toFloat()
+                val marker = transform.project(model.cx, model.cy, model.bob(w.time) + 1.2f)
+                val markerSize = (5f + pulse * 2f) * dp
+                path.reset()
+                path.moveTo(marker.x, marker.y - markerSize * 1.8f)
+                path.lineTo(marker.x + markerSize, marker.y)
+                path.lineTo(marker.x, marker.y + markerSize * 1.8f)
+                path.lineTo(marker.x - markerSize, marker.y)
+                path.close()
+                fill.color = 0xFFFFD36A.toInt()
+                canvas.drawPath(path, fill)
+            }
 
             // Seed-stable island landmarks make each floating landmass readable at a glance.
             val islandAltitude = model.bob(w.time)
