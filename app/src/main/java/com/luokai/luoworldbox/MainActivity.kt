@@ -427,7 +427,10 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🌊  Spirit Tide", "REPLENISH THE LEY NETWORK", "Restore the world's qi veins and strengthen every living cultivator") { applySpiritTide() },
             AtlasEntry("⚖️  World laws", "GLOBAL SIMULATION RULES", "Control aging, hunger, reproduction, fire, wars, immortality and explosive deaths") { showLaws() },
             AtlasEntry("🌌  Divine worldcraft", "17 DIVINE POWERS", "Reshape terrain, summon cosmic events, bless life, awaken magic and alter the world") { showPowerCatalogue() },
-            AtlasEntry("🏯  Tower of 99 Trials", "LEGENDARY INHERITANCE GROUND", "Inspect towers, challengers, floor progress, deaths and ascensions") { showTowerStatus() }
+            AtlasEntry("🏯  Tower of 99 Trials", "LEGENDARY INHERITANCE GROUND", "Inspect towers, challengers, floor progress, deaths and ascensions") { showTowerStatus() },
+            AtlasEntry("✥  Relocate a creature", "TWO-TAP OBJECT MANIPULATION", "Select a living creature, then choose a safe destination. Identity and progression are preserved.") { view.beginCreatureRelocation() },
+            AtlasEntry("↶  Undo creature relocation", "OBJECT RECOVERY", "Return the last relocated creature to its previous coordinates") { view.undoCreatureRelocation() },
+            AtlasEntry("✕  Cancel relocation", "OBJECT MANIPULATION", "Exit relocation mode without moving anything") { view.cancelCreatureRelocation() }
         ))
     }
 

@@ -157,6 +157,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private var lastInspectionScreenY = Float.NaN
     private var lastInspectionAtMs = 0L
     private var inspectionCycleIndex = 0
+    @Volatile private var creatureRelocationArmed = false
+    @Volatile private var creatureRelocationId = -1
+    private data class CreatureMove(val id: Int, val fromX: Float, val fromY: Float, val toX: Float, val toY: Float)
+    private val creatureMoveUndo = java.util.ArrayDeque<CreatureMove>()
+    private val creatureMoveRedo = java.util.ArrayDeque<CreatureMove>()
     @Volatile private var dimensionalView = true
     @Volatile private var dimensionalCreate = false
     @Volatile private var dimensionalMove = false
@@ -373,6 +378,35 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     fun setInspectionPrecision(radiusDp: Float) {
         inspectionReachDp = radiusDp.coerceIn(6f, 40f)
+    }
+
+    /** Arm a two-tap creature relocation tool: select a creature, then choose a destination. */
+    fun beginCreatureRelocation() {
+        creatureRelocationId = -1
+        creatureRelocationArmed = true
+        host.showInfo("CREATURE RELOCATION", "Tap a living creature to select it. Then tap safe land to move it. The creature keeps its identity, skills, inventory, relationships and history.")
+    }
+
+    fun cancelCreatureRelocation() {
+        creatureRelocationArmed = false
+        creatureRelocationId = -1
+    }
+
+    fun undoCreatureRelocation() {
+        cmds.add(Runnable {
+            val move = if (creatureMoveUndo.isEmpty()) null else creatureMoveUndo.removeLast()
+            val creature = move?.let { m -> world?.creatures?.firstOrNull { it.id == m.id && it.alive } }
+            if (move == null || creature == null) {
+                toasts.add("No reversible creature relocation"); toastLife.add(3f)
+            } else {
+                creature.x = move.fromX; creature.y = move.fromY
+                creature.tx = move.fromX; creature.ty = move.fromY
+                creature.hasTarget = false; creature.inside = false; creature.actTimer = 0f
+                creatureMoveRedo.addLast(move)
+                while (creatureMoveRedo.size > 15) creatureMoveRedo.removeFirst()
+                toasts.add("Creature relocation undone"); toastLife.add(3f)
+            }
+        })
     }
 
     fun clearSelectedPower() { selected = null }
@@ -899,6 +933,53 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         cmds.add(Runnable {
             val w = world ?: return@Runnable
             if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
+
+            if (creatureRelocationArmed) {
+                if (creatureRelocationId < 0) {
+                    val target = w.creatures.asSequence()
+                        .filter { it.alive }
+                        .map { it to ((it.x - wx) * (it.x - wx) + (it.y - wy) * (it.y - wy)) }
+                        .filter { it.second <= max(2.5f, reach * 1.8f).let { radius -> radius * radius } }
+                        .minByOrNull { it.second }?.first
+                    if (target == null) {
+                        ui.post { toasts.add("No living creature found here"); toastLife.add(3f) }
+                    } else {
+                        creatureRelocationId = target.id
+                        ui.post { toasts.add("Selected ${target.name.ifBlank { target.sp.name }} · tap a destination"); toastLife.add(4f) }
+                    }
+                } else {
+                    val target = w.creatures.firstOrNull { it.id == creatureRelocationId && it.alive }
+                    if (target == null) {
+                        creatureRelocationId = -1
+                        creatureRelocationArmed = false
+                        ui.post { toasts.add("Selected creature is no longer available"); toastLife.add(3f) }
+                    } else {
+                        val tx = wx.toInt().coerceIn(0, w.w - 1)
+                        val ty = wy.toInt().coerceIn(0, w.h - 1)
+                        val tile = w.tiles[ty * w.w + tx].toInt()
+                        val blocked = tile == Tile.DEEP || tile == Tile.SHALLOW || tile == Tile.LAVA
+                        if (blocked && !target.flies) {
+                            ui.post { toasts.add("Choose solid, safe land for this creature"); toastLife.add(3f) }
+                        } else {
+                            val move = CreatureMove(target.id, target.x, target.y, tx + 0.5f, ty + 0.5f)
+                            target.x = move.toX
+                            target.y = move.toY
+                            target.tx = move.toX
+                            target.ty = move.toY
+                            target.hasTarget = false
+                            target.inside = false
+                            target.actTimer = 0f
+                            creatureMoveUndo.addLast(move)
+                            while (creatureMoveUndo.size > 15) creatureMoveUndo.removeFirst()
+                            creatureMoveRedo.clear()
+                            creatureRelocationId = -1
+                            creatureRelocationArmed = false
+                            ui.post { toasts.add("Creature relocated · undo available"); toastLife.add(3f) }
+                        }
+                    }
+                }
+                return@Runnable
+            }
 
             if (dimensionalView) {
                 val ds = DimensionalSystems.state(w)
