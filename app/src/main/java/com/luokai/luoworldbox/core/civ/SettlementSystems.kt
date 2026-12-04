@@ -31,6 +31,11 @@ object SettlementSystems {
         return (hardCap * 0.82f).toInt().coerceIn(1, hardCap)
     }
 
+    fun minimumColonyAdults(housingCapacity: Int, settlementLimit: Int): Int {
+        val hardCap = villagePopulationLimit(housingCapacity, settlementLimit)
+        return if (hardCap <= 0) 0 else minOf(6, hardCap)
+    }
+
     fun shouldFoundColony(population: Int, housingCapacity: Int, settlementLimit: Int): Boolean {
         val hardCap = villagePopulationLimit(housingCapacity, settlementLimit)
         if (hardCap <= 0) return false
