@@ -48,4 +48,20 @@ class SpatialTerrainTest {
   // although its ground projection is outside the old six-tile sampling margin.
   assertTrue(frame.maxTileY >= 150)
  }
+
+ @Test fun distantCosmicWorldUsesBoundedTerrainLevelOfDetail() {
+  val camera = Camera3DState(
+   1112f, 1112f, yawDegrees = 45f, pitchDegrees = 58f, zoom = 0.1f
+  )
+  val frame = SpatialTerrainViewport.build(
+   worldWidth = 2224,
+   worldHeight = 2224,
+   camera = camera,
+   worldSeed = 77L,
+   viewportWidth = 393f,
+   viewportHeight = 780f
+  ) { _, _ -> Tile.GRASS }
+  assertTrue(frame.sampleStep > 1)
+  assertTrue(frame.quads.size <= SpatialTerrainViewport.MAX_TERRAIN_SAMPLES * 5)
+ }
 }
