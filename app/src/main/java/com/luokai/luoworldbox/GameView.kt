@@ -925,7 +925,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun handleHeld(w: World, nowMs: Long) {
         val p = selected
         if (mode != MODE_PAINT || p == null) return
-        val worldPoint = worldAtScreen(paintX, paintY)
+        val worldPoint = worldAtTerrainScreen(paintX, paintY, w)
         val wx = worldPoint.x
         val wy = worldPoint.y
         if (firstPaint) {
@@ -978,6 +978,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             WorldViewTransform.legacy(camX, camY, zoom, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f))
                 .unprojectGround(screenX, screenY)
         }
+
+    /** Terrain editing must intersect the visible elevated surface, not the zero-height ground plane. */
+    private fun worldAtTerrainScreen(screenX: Float, screenY: Float, target: World): Camera3DGroundPoint {
+        if (!spatialViewEnabled) return worldAtScreen(screenX, screenY)
+        val hit = SpatialTerrainPicker.pick(
+            spatialCamera, target.w, target.h, target.seed,
+            width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
+            screenX, screenY
+        ) { x, y -> target.tileAt(x, y) }
+        return hit?.let { Camera3DGroundPoint(it.worldX, it.worldY) }
+            ?: worldAtScreen(screenX, screenY)
+    }
 
     private fun spatialToggleRect(out: RectF) {
         val buttonWidth = 42f * dp
@@ -1649,6 +1661,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             }
             if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
+            val terrainPoint = worldAtTerrainScreen(sx, sy, w)
 
             if (dimensionalView) {
                 val ds = DimensionalSystems.state(w)
@@ -1762,8 +1775,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 return@Runnable
             }
 
-            val tx = wx.toInt().coerceIn(0, w.w - 1)
-            val ty = wy.toInt().coerceIn(0, w.h - 1)
+            val tx = terrainPoint.x.toInt().coerceIn(0, w.w - 1)
+            val ty = terrainPoint.y.toInt().coerceIn(0, w.h - 1)
             val index = ty * w.w + tx
             val tileName = when (w.tiles[index].toInt()) {
                 Tile.DEEP -> "Deep water"
@@ -2628,7 +2641,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val p = selected ?: return
         if (mode != MODE_PAINT) return
 
-        val worldPoint = worldAtScreen(paintX, paintY)
+        val worldPoint = world?.let { worldAtTerrainScreen(paintX, paintY, it) } ?: worldAtScreen(paintX, paintY)
         val wx = worldPoint.x
         val wy = worldPoint.y
         val tileX = kotlin.math.floor(wx).toInt()
