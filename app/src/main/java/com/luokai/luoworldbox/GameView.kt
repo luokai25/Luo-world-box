@@ -3990,7 +3990,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
         text.textSize = 9f * dp
         text.color = 0xFF9AC7A1.toInt()
-        canvas.drawText(if (panelMenu) "LUO WORLD  /  WORLD ATLAS" else "LUO WORLD  /  FIELD INSPECTION", p.left + 18f * dp, p.top + 20f * dp, text)
+        canvas.drawText(if (panelMenu) "LUO WORLD  /  WORLD ATLAS" else if (panelCreature != null) "MAIN INFO  /  GENERAL INFORMATION" else "LUO WORLD  /  FIELD INSPECTION", p.left + 18f * dp, p.top + 20f * dp, text)
         val portrait = panelPortrait
         val titleX = if (portrait != null) p.left + 72f * dp else p.left + 18f * dp
         if (portrait != null) {
@@ -4001,7 +4001,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.drawBitmap(portrait, null, portraitDst, bmpPaint)
         }
         text.textSize = 18f * dp
-        text.color = 0xFFFFE5A8.toInt()
+        text.color = if (panelCreature != null) 0xFF78D58C.toInt() else 0xFFFFE5A8.toInt()
         val titleMaxWidth = (p.width() - (titleX - p.left) - 82f * dp).coerceAtLeast(1f * dp)
         val safeTitle = fitPanelSingleLine(panelTitle, titleMaxWidth)
         canvas.drawText(safeTitle, titleX, p.top + 45f * dp, text)
