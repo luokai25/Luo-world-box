@@ -2242,8 +2242,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
         }
 
-        // Settlements develop visible streets between their civic center and buildings.
-        if (s >= 1.5f) drawSettlementRoads(canvas, w, s, ox, oy, vx0, vy0, vx1, vy1)
+        // Streets fade in through the regional zoom band, linking the map view
+        // to the detailed settlement view without a sudden geometry pop.
+        if (s >= 1.0f) {
+            val roadAlpha = ((s - 1.0f) / 0.8f * 255f).toInt().coerceIn(0, 255)
+            drawSettlementRoads(canvas, w, s, ox, oy, vx0, vy0, vx1, vy1, roadAlpha)
+        }
 
         // Buildings of every era fade into their detailed sprites instead of popping in.
         if (s >= 1.15f) {
@@ -2332,7 +2336,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
      */
     private fun drawSettlementRoads(
         canvas: Canvas, w: World, s: Float, ox: Float, oy: Float,
-        vx0: Int, vy0: Int, vx1: Int, vy1: Int
+        vx0: Int, vy0: Int, vx1: Int, vy1: Int, alpha: Int
     ) {
         val oldColor = stroke.color
         val oldWidth = stroke.strokeWidth
@@ -2349,7 +2353,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 v.era >= 4 -> 0xFF8A8374.toInt()
                 else -> 0xFF947653.toInt()
             }
-            stroke.color = 0x66301F16
+            val shadowAlpha = (102 * alpha / 255).coerceIn(0, 102)
+            stroke.color = (shadowAlpha shl 24) or 0x00301F16
             stroke.strokeWidth = roadWidth + 2.2f * dp
             for (building in v.buildings) {
                 val bt = building.bt
@@ -2362,7 +2367,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 canvas.drawLine(cx, cy, tx, cy, stroke)
                 canvas.drawLine(tx, cy, tx, ty, stroke)
             }
-            stroke.color = (0xC0000000.toInt() or (material and 0x00FFFFFF))
+            val materialAlpha = (192 * alpha / 255).coerceIn(0, 192)
+            stroke.color = (materialAlpha shl 24) or (material and 0x00FFFFFF)
             stroke.strokeWidth = roadWidth
             for (building in v.buildings) {
                 val bt = building.bt
