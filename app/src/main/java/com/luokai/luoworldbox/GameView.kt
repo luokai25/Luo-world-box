@@ -3357,10 +3357,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val x = powerX0 + col * (btn + gap) - scrollX
             if (x > width || x + btn < powerX0 - gap) continue
             val y = if (row == 0) y0 else y1
-            val on = sel === list[i]
-            roundBox(canvas, x, y, x + btn, y + btn, if (on) 0xFF4A4A22L.toInt() else 0xFF22282AL.toInt(),
-                if (on) 0xFFFFC93CL.toInt() else 0xFF5A6A5AL.toInt())
+            val on = sel?.id == list[i].id
+            roundBox(canvas, x, y, x + btn, y + btn,
+                if (on) 0xFF183D40.toInt() else 0xFF22282AL.toInt(),
+                if (on) 0xFF79E7FF.toInt() else 0xFF5A6A5AL.toInt())
             drawPowerIcon(canvas, list[i], x + btn / 2, y + btn / 2)
+            if (on) {
+                // Cyan corner marker ties the active palette item to its in-world brush preview.
+                fill.color = 0xFF79E7FF.toInt()
+                canvas.drawCircle(x + btn - 5f * dp, y + 5f * dp, 3.2f * dp, fill)
+                stroke.color = 0xCCBDF8FF.toInt()
+                stroke.strokeWidth = 1f * dp
+                canvas.drawRoundRect(x + 2f * dp, y + 2f * dp, x + btn - 2f * dp,
+                    y + btn - 2f * dp, 7f * dp, 7f * dp, stroke)
+            }
         }
         canvas.restore()
         // tab title toast
