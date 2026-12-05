@@ -118,7 +118,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var selectedSkyIslandId = -1
 
     // HUD state
-    private val speeds = intArrayOf(1, 2, 4, 8)
+    // Simulation multipliers are relative to the old ×4 setting, now the normal ×1 baseline.
+    private val speeds = intArrayOf(4, 8, 16, 32)
     @Volatile private var speedIdx = 0
     @Volatile private var tab = Tab.SHAPING
     @Volatile private var selected: Power? = null
@@ -1578,7 +1579,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val py0 = if (row == 0) y0 else y1
             if (x in px0..(px0 + btn) && y in py0..(py0 + btn)) {
                 val power = list[i]
-                if (power.id in dangerousPowerIds) {
+                // Tapping the active power again cancels it instead of forcing the player
+                // to select a different power just to return to inspection / camera mode.
+                if (selected?.id == power.id) {
+                    selected = null
+                } else if (power.id in dangerousPowerIds) {
                     host.confirmPower(power.name) { confirmed ->
                         if (confirmed) selected = power
                     }
@@ -3124,7 +3129,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val sel = selected
         val line2 = "Pop $popCache   Mobs $mobCache   " + (if (sel != null) "${sel.name}" else "Move mode") +
             "   X ${camX.toInt()} Y ${camY.toInt()}" +
-            (if (paused || appPaused || panelOpen) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx]}"
+            (if (paused || appPaused || panelOpen) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx] / 4}"
         text.textSize = 12f * dp
         val tw = max(text.measureText(line1), text.measureText(line2)) + 20 * dp
         roundBox(canvas, width / 2f - tw / 2, barTop - 46 * dp, width / 2f + tw / 2, barTop - 6 * dp, 0xAA101418.toInt(), 0x55FFFFFF)
@@ -3186,7 +3191,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         roundBox(canvas, bx, y1, bx + btn, y1 + btn, 0xFF22282AL.toInt(), 0xFF5A6A5AL.toInt())
         emoji(canvas, "⏳", bx + btn / 2, y1 + btn / 2 - 5 * dp, 20 * dp)
         text.textSize = 11f * dp; text.color = 0xFFFFD27AL.toInt()
-        canvas.drawText("×${speeds[speedIdx]}", bx + btn / 2, y1 + btn - 6 * dp, text)
+        canvas.drawText("×${speeds[speedIdx] / 4}", bx + btn / 2, y1 + btn - 6 * dp, text)
 
         // powers (clipped)
         canvas.save()
