@@ -3753,7 +3753,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Family" to (family?.name ?: "Not recorded"),
                     "Family births" to (family?.births?.toString() ?: "—"),
                     "Family deaths" to (family?.deaths?.toString() ?: "—"),
-                    "Mass" to "Not modelled"
+                    "Mass" to "${c.massKg.toInt()} kg"
                 ))
                 val mother = if (w != null) w.creatures.firstOrNull { it.id == person?.motherId } else null
                 val father = if (w != null) w.creatures.firstOrNull { it.id == person?.fatherId } else null
