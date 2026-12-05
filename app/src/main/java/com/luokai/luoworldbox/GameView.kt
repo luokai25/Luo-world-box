@@ -992,13 +992,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 appendLine("Population: ${kingdom.pop}")
                 appendLine("Settlements: ${settlements.size}")
                 appendLine("Living residents: ${residents.size}")
-                appendLine("Ruler: ${ruler?.name?.ifBlank { ruler.sp.name } ?: kingdom.kingName}")
+                appendLine("Ruler: ${ruler?.let { it.name.ifBlank { it.sp.name } } ?: kingdom.kingName}")
                 appendLine("Capital: ${settlements.firstOrNull { it.id == kingdom.capitalId }?.name ?: "Not assigned"}")
                 appendLine("Active wars: ${wars.size}")
                 appendLine("Alliance: ${alliance?.name ?: "None"}")
             })
         }
-        entries += CanvasMenuEntry("Ruler", ruler?.name?.ifBlank { ruler.sp.name } ?: kingdom.kingName,
+        entries += CanvasMenuEntry("Ruler", ruler?.let { it.name.ifBlank { it.sp.name } } ?: kingdom.kingName,
             if (ruler == null) "No living ruler found" else "Open the ruler's full creature dossier") {
             if (ruler != null) {
                 val portrait = sprites.creature(ruler.sp, 0, ruler.faceRight, ruler.id)
