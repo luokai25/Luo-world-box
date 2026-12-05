@@ -1589,7 +1589,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: ${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" })
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
-                                ev.y in (contentTop + 130f * dp)..(contentTop + 152f * dp) &&
+                                ev.y in (contentTop + 99f * dp)..(contentTop + 119f * dp) &&
                                 ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
                                 val child = w.creatures.firstOrNull { candidate ->
                                     val record = MetaSystems.person(w, candidate.id)
