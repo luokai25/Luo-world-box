@@ -3620,38 +3620,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fill.color = 0xFF202B26.toInt()
         canvas.drawRoundRect(content, 7f * dp, 7f * dp, fill)
 
-        fun section(title: String, rows: List<Pair<String, String>>) {
-            val top = content.top + 8f * dp + contentRowsY
-            val header = RectF(content.left + 5f * dp, top, content.right - 5f * dp, top + 23f * dp)
-            fill.color = 0xFF34463A.toInt()
-            canvas.drawRoundRect(header, 4f * dp, 4f * dp, fill)
-            fill.color = 0xFFFFD27A.toInt()
-            canvas.drawRect(header.left, header.top + 4f * dp, header.left + 3f * dp, header.bottom - 4f * dp, fill)
-            text.textAlign = Paint.Align.LEFT
-            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            text.textSize = 10f * dp
-            text.color = 0xFFFFD98A.toInt()
-            canvas.drawText(title.uppercase(), header.left + 10f * dp, header.top + 15.5f * dp, text)
-            contentRowsY += 29f * dp
-            for ((label, value) in rows) {
-                val y = content.top + 8f * dp + contentRowsY
-                if (y > content.bottom - 5f * dp) { contentRowsY += 19f * dp; continue }
-                text.typeface = android.graphics.Typeface.DEFAULT
-                text.textSize = 10.5f * dp
-                text.textAlign = Paint.Align.LEFT
-                text.color = 0xFFB6C5B8.toInt()
-                canvas.drawText(fitPanelSingleLine(label, content.width() * 0.48f), content.left + 12f * dp, y + 12f * dp, text)
-                text.textAlign = Paint.Align.RIGHT
-                text.typeface = android.graphics.Typeface.DEFAULT_BOLD
-                text.color = 0xFF7ED18A.toInt()
-                canvas.drawText(fitPanelSingleLine(value, content.width() * 0.46f), content.right - 12f * dp, y + 12f * dp, text)
-                contentRowsY += 20f * dp
-            }
-            contentRowsY += 5f * dp
-        }
-        var contentRowsY = 0f
-        val maxScroll = max(0f, (contentRowsY + 0f) - content.height())
-        // Content is drawn in a second pass after the page rows have been measured.
+        // Build the selected page from live simulation records, then render it in a clipped scroll region.
         val rows = ArrayList<Triple<String, String, String>>()
         fun addSection(title: String, values: List<Pair<String, String>>) {
             rows.add(Triple(title, "", ""))
@@ -3868,6 +3837,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val body = RectF(p.left + 17f * dp, headerBottom + 12f * dp, p.right - 17f * dp, p.bottom - 18f * dp)
         fill.color = 0xFF17211E.toInt()
         canvas.drawRoundRect(body, 9f * dp, 9f * dp, fill)
+        val creaturePanel = panelCreature
+        if (creaturePanel != null) {
+            drawCreatureInspectionPanel(canvas, p, body, creaturePanel)
+            fill.style = Paint.Style.FILL
+            stroke.style = Paint.Style.STROKE
+            return
+        }
         if (panelMenu) {
             val cardHeight = 88f * dp
             val step = 96f * dp
