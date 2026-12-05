@@ -321,7 +321,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🏰  Clans & chiefs", "FAMILY HOUSES", "Families gather into local clans with chiefs, influence and renown") { showClans() },
             AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
             AtlasEntry("🧠  Research disciplines", "${ResearchField.values().size} FIELDS · ${Content.TECHS.size} TECHNOLOGIES", "Scholar mastery, specialized institutions, research affinity and knowledge branches") { showResearchDisciplines() },
-            AtlasEntry("📚  Knowledge archive & god powers", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and every divine power") { showKnowledgeHub() },
+            AtlasEntry("📚  Knowledge archive", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and other world content") { showKnowledgeHub() },
             AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
             AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
             AtlasEntry("📜  World history", "CHRONICLE", "Read the events that shaped this world") { showHistory() },
@@ -435,7 +435,6 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🧬  Evolution surge", "WORLD-WIDE CREATURE BLESSING", "Awaken latent talent, assign elemental affinity to newly awakened creatures, restore qi and mana, and heal the living") { applyEvolutionSurge() },
             AtlasEntry("🌊  Spirit Tide", "REPLENISH THE LEY NETWORK", "Restore the world's qi veins and strengthen every living cultivator") { applySpiritTide() },
             AtlasEntry("⚖️  World laws", "GLOBAL SIMULATION RULES", "Control aging, hunger, reproduction, fire, wars, immortality and explosive deaths") { showLaws() },
-            AtlasEntry("🌌  Divine worldcraft", "17 DIVINE POWERS", "Reshape terrain, summon cosmic events, bless life, awaken magic and alter the world") { showPowerCatalogue() },
             AtlasEntry("🏯  Tower of 99 Trials", "LEGENDARY INHERITANCE GROUND", "Inspect towers, challengers, floor progress, deaths and ascensions") { showTowerStatus() },
             AtlasEntry("✥  Relocate a creature", "TWO-TAP OBJECT MANIPULATION", "Select a living creature, then choose a safe destination. Identity and progression are preserved.") { view.beginCreatureRelocation() },
             AtlasEntry("↶  Undo creature relocation", "OBJECT RECOVERY", "Return the last relocated creature to its previous coordinates, unless it has moved since") { view.undoCreatureRelocation() },
@@ -1105,7 +1104,6 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🎓  Advanced skill disciplines", "${SkillTracks.NAMES.size} SPECIALIST TRACKS", "Inspect Dao Insight, Arcane Control and Tribulation Will mastery across the living population") { showSkillCatalogue() },
             AtlasEntry("🐉  Species & creatures", "${Sp.all.size} SPECIES", "Creature classes, movement, lifespan, combat and environmental abilities") { showSpeciesCatalogue() },
             AtlasEntry("🌍  Terrain atlas", "${Tile.COLORS.size} TERRAIN TYPES", "World tile distribution, water, flammability and adapted subspecies") { showTerrainAtlas() },
-            AtlasEntry("👁  Divine powers", "${Powers.ALL.size} GOD POWERS", "World shaping, life, creatures, nature, destruction and civilization powers") { showPowerCatalogue() }
         ))
     }
 
