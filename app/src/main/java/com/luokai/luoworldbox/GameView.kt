@@ -1666,7 +1666,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val sect = w.sects.firstOrNull { it.id == creature.sectId }
                                 if (sect != null) {
-                                    showPanel(sect.name, "CULTIVATION SECT\nFounded: Year ${sect.foundedYear}\nMembers: ${sect.memberIds.size}\nMaster: ${w.creatures.firstOrNull { it.id == sect.masterId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}")
+                                    showPanel(sect.name, "CULTIVATION SECT\nFounded: Year ${sect.founded}\nMembers: ${sect.members}\nMaster: ${sect.masterName}\nElement: ${if (sect.element >= 0) Content.ELEMENTS[sect.element.coerceIn(0, 8)] else "Unaligned"}")
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 1 &&
                                 contentY in 270f * dp..310f * dp &&
