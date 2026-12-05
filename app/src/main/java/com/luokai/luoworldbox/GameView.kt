@@ -3761,8 +3761,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             text.textSize = 8f * dp
             text.color = 0xFFB9D4BD.toInt()
             val badges = listOf(
-                if (c.burning > 0f) "🔥 BURNING" else if (c.infected >= 0f) "☣ INFECTED" else "✦ STABLE",
-                if (c.sleeping) "☾ SLEEPING" else if (c.fleeing) "↗ FLEEING" else "• ACTIVE",
+                if (c.burning > 0f) "🔥 BURNING" else if (c.infected >= 0f) "☣ INFECTED" else if (c.frozen > 0f) "❄ FROZEN" else if (c.mad > 0f) "☠ MAD" else "✦ STABLE",
+                if (c.sleeping) "☾ SLEEPING" else if (c.fleeing) "↗ FLEEING" else if (c.inside) "⌂ SHELTERED" else "• ACTIVE",
                 if (c.meditating) "✧ MEDITATING" else if (c.realm > 0) "✦ CULTIVATOR" else "♙ MORTAL"
             )
             val badgeW = (vitals.width() - 12f * dp) / 3f
