@@ -28,6 +28,8 @@ import com.luokai.luoworldbox.core.civ.Items
 import com.luokai.luoworldbox.core.civ.STYLE_OF_SPECIES
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
+import com.luokai.luoworldbox.core.MetaSystems
+import com.luokai.luoworldbox.core.IdentitySystems
 import com.luokai.luoworldbox.core.DimensionalSystems
 import com.luokai.luoworldbox.core.GodSystems
 import com.luokai.luoworldbox.core.DivineTier
@@ -3590,6 +3592,213 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         // Never leave a dangling UTF-16 high surrogate at the end of a truncated label.
         if (count > 0 && count < value.length && Character.isHighSurrogate(value[count - 1])) count--
         return value.substring(0, count).trimEnd() + ellipsis
+    }
+
+
+    private fun drawCreatureInspectionPanel(canvas: Canvas, p: RectF, body: RectF, c: Creature) {
+        val tabs = arrayOf("OVERVIEW", "LIFE", "SOCIETY", "POWER", "BONDS")
+        val tabTop = body.top + 2f * dp
+        val tabH = 30f * dp
+        val gap = 3f * dp
+        val tabW = (body.width() - 10f * dp - gap * (tabs.size - 1)) / tabs.size
+        for (i in tabs.indices) {
+            val left = body.left + 5f * dp + i * (tabW + gap)
+            val r = RectF(left, tabTop, left + tabW, tabTop + tabH)
+            fill.color = if (i == panelCreatureTab) 0xFF315D43.toInt() else 0xFF202D27.toInt()
+            canvas.drawRoundRect(r, 5f * dp, 5f * dp, fill)
+            stroke.color = if (i == panelCreatureTab) 0xFFFFD27A.toInt() else 0xFF52695A.toInt()
+            stroke.strokeWidth = if (i == panelCreatureTab) 1.4f * dp else 0.8f * dp
+            canvas.drawRoundRect(r, 5f * dp, 5f * dp, stroke)
+            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 7.5f * dp
+            text.color = if (i == panelCreatureTab) 0xFFFFE7B0.toInt() else 0xFFB8C9B8.toInt()
+            canvas.drawText(tabs[i], r.centerX(), r.centerY() + 2.5f * dp, text)
+        }
+        val content = RectF(body.left + 5f * dp, tabTop + tabH + 7f * dp,
+            body.right - 5f * dp, body.bottom - 5f * dp)
+        fill.color = 0xFF202B26.toInt()
+        canvas.drawRoundRect(content, 7f * dp, 7f * dp, fill)
+
+        fun section(title: String, rows: List<Pair<String, String>>) {
+            val top = content.top + 8f * dp + contentRowsY
+            val header = RectF(content.left + 5f * dp, top, content.right - 5f * dp, top + 23f * dp)
+            fill.color = 0xFF34463A.toInt()
+            canvas.drawRoundRect(header, 4f * dp, 4f * dp, fill)
+            fill.color = 0xFFFFD27A.toInt()
+            canvas.drawRect(header.left, header.top + 4f * dp, header.left + 3f * dp, header.bottom - 4f * dp, fill)
+            text.textAlign = Paint.Align.LEFT
+            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            text.textSize = 10f * dp
+            text.color = 0xFFFFD98A.toInt()
+            canvas.drawText(title.uppercase(), header.left + 10f * dp, header.top + 15.5f * dp, text)
+            contentRowsY += 29f * dp
+            for ((label, value) in rows) {
+                val y = content.top + 8f * dp + contentRowsY
+                if (y > content.bottom - 5f * dp) { contentRowsY += 19f * dp; continue }
+                text.typeface = android.graphics.Typeface.DEFAULT
+                text.textSize = 10.5f * dp
+                text.textAlign = Paint.Align.LEFT
+                text.color = 0xFFB6C5B8.toInt()
+                canvas.drawText(fitPanelSingleLine(label, content.width() * 0.48f), content.left + 12f * dp, y + 12f * dp, text)
+                text.textAlign = Paint.Align.RIGHT
+                text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                text.color = 0xFF7ED18A.toInt()
+                canvas.drawText(fitPanelSingleLine(value, content.width() * 0.46f), content.right - 12f * dp, y + 12f * dp, text)
+                contentRowsY += 20f * dp
+            }
+            contentRowsY += 5f * dp
+        }
+        var contentRowsY = 0f
+        val maxScroll = max(0f, (contentRowsY + 0f) - content.height())
+        // Content is drawn in a second pass after the page rows have been measured.
+        val rows = ArrayList<Triple<String, String, String>>()
+        fun addSection(title: String, values: List<Pair<String, String>>) {
+            rows.add(Triple(title, "", ""))
+            values.forEach { rows.add(Triple("", it.first, it.second)) }
+        }
+        val w = world
+        val village = w?.villageById(c.villageId)
+        val kingdom = w?.kingdomById(c.kingdomId)
+        val person = w?.let { MetaSystems.person(it, c.id) }
+        val family = if (w != null && person != null) MetaSystems.family(w, person.familyId) else null
+        val identity = w?.let { IdentitySystems.person(it, c.id) }
+        when (panelCreatureTab) {
+            0 -> {
+                addSection("VITALS", listOf(
+                    "Health" to "${c.hp.toInt()} / ${c.maxHp.toInt()}",
+                    "Age" to "${c.age.toInt()} years",
+                    "Species" to c.sp.name,
+                    "Sex" to if (c.male) "Male" else "Female",
+                    "Hunger" to "${(c.hunger.coerceIn(0f, 1f) * 100).toInt()}%",
+                    "Current task" to if (c.sleeping) "Sleeping" else if (c.inside) "At home" else if (c.chase != null) "Fighting" else if (c.meditating) "Meditating" else "Living"
+                ))
+                addSection("COMBAT & ATTRIBUTES", listOf(
+                    "Kills" to c.kills.toString(),
+                    "Shield" to c.shield.toInt().toString(),
+                    "Attack" to (if (c.weapon != 0) Items.describe(c.weapon) else "Natural"),
+                    "Tool" to (if (c.tool != 0) Items.describe(c.tool) else "None"),
+                    "Armour" to (if (c.armor != 0) Items.describe(c.armor) else "None"),
+                    "Position" to "${c.x.toInt()}, ${c.y.toInt()}"
+                ))
+                addSection("WORLD & HOME", listOf(
+                    "Village" to (village?.name ?: "Wilderness"),
+                    "Kingdom" to (kingdom?.name ?: "Unaligned"),
+                    "Job" to (if (c.isAdult) Job.NAMES[c.job.coerceIn(0, Job.NAMES.lastIndex)] else "Growing")
+                ))
+            }
+            1 -> {
+                addSection("LIFE HISTORY", listOf(
+                    "Birthday" to (person?.bornYear?.let { "Year $it" } ?: "Not recorded"),
+                    "Generation" to (person?.generation?.toString() ?: "Not recorded"),
+                    "Family" to (family?.name ?: "Not recorded"),
+                    "Family births" to (family?.births?.toString() ?: "—"),
+                    "Family deaths" to (family?.deaths?.toString() ?: "—"),
+                    "Mass" to "Not modelled"
+                ))
+                val mother = if (w != null) w.creatures.firstOrNull { it.id == person?.motherId } else null
+                val father = if (w != null) w.creatures.firstOrNull { it.id == person?.fatherId } else null
+                addSection("PARENTS", listOf(
+                    "Mother" to (mother?.name?.ifBlank { mother.sp.name } ?: "Not recorded"),
+                    "Father" to (father?.name?.ifBlank { father.sp.name } ?: "Not recorded")
+                ))
+            }
+            2 -> {
+                addSection("CIVILIZATION", listOf(
+                    "Home village" to (village?.name ?: "No settlement"),
+                    "Kingdom" to (kingdom?.name ?: "No kingdom"),
+                    "Alliance" to "Not recorded",
+                    "Culture" to (identity?.let { IdentitySystems.group(w!!, it.cultureId)?.name } ?: "Unassigned"),
+                    "Language" to (identity?.let { IdentitySystems.group(w!!, it.languageId)?.name } ?: "Unassigned"),
+                    "Religion" to (identity?.let { IdentitySystems.group(w!!, it.religionId)?.name } ?: "Unassigned"),
+                    "Sect" to (w?.sects?.firstOrNull { it.id == c.sectId }?.name ?: "None")
+                ))
+                addSection("SETTLEMENT", listOf(
+                    "Population" to (village?.pop?.toString() ?: "—"),
+                    "Food" to (village?.food?.toInt()?.toString() ?: "—"),
+                    "Buildings" to (village?.buildings?.size?.toString() ?: "—")
+                ))
+            }
+            3 -> {
+                addSection("MAGIC & CULTIVATION", listOf(
+                    "Talent" to "${(c.talent * 100).toInt()}%",
+                    "Element" to (if (c.element >= 0) Content.ELEMENTS[c.element.coerceIn(0, 8)] else "None"),
+                    "Mana" to "${c.mana.toInt()} / ${c.maxMana.toInt()}",
+                    "Cultivation" to (if (c.realm > 0) Content.REALMS[c.realm.coerceIn(0, 10)].name else "Mortal"),
+                    "Stage" to c.stage.toString(),
+                    "Qi" to c.qi.toInt().toString(),
+                    "Tower victories" to c.towerWins.toString(),
+                    "Best tower floor" to c.towerBestFloor.toString(),
+                    "Tower power" to "${"%.1f".format(c.towerPower)}",
+                    "Divine favor" to c.divineFavor.toInt().toString(),
+                    "Blessings" to java.lang.Long.bitCount(c.divineBlessings).toString()
+                ))
+                val skills = c.skill.withIndex().filter { it.index in 1..12 && it.value > 0f }.sortedByDescending { it.value }.take(6)
+                addSection("DEVELOPED SKILLS", skills.map { Job.NAMES[it.index] to it.value.toInt().toString() })
+            }
+            else -> {
+                addSection("RELATIONSHIPS", listOf(
+                    "Family" to (family?.name ?: "Not recorded"),
+                    "Mother" to (person?.motherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.name } ?: "Not recorded"),
+                    "Father" to (person?.fatherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.name } ?: "Not recorded"),
+                    "Partner" to "No partner system recorded yet",
+                    "Children" to (if (w != null) w.creatures.count { it.alive && (MetaSystems.person(w, it.id)?.let { p -> p.motherId == c.id || p.fatherId == c.id } == true) }.toString() else "—"),
+                    "Family members" to (if (w != null && family != null) MetaSystems.people(w, family.id).size.toString() else "—")
+                ))
+                addSection("LOCATION", listOf(
+                    "Home" to (village?.name ?: "Wilderness"),
+                    "Coordinates" to "${c.x.toInt()}, ${c.y.toInt()}"
+                ))
+            }
+        }
+        var totalRowsHeight = 0f
+        for (row in rows) totalRowsHeight += if (row.first.isNotEmpty()) 31f * dp else 20f * dp
+        val scrollMax = max(0f, totalRowsHeight - content.height() + 10f * dp)
+        panelScroll = panelScroll.coerceIn(0f, scrollMax)
+        canvas.save()
+        canvas.clipRect(content.left, content.top, content.right, content.bottom)
+        var y = content.top + 8f * dp - panelScroll
+        for (row in rows) {
+            if (row.first.isNotEmpty()) {
+                val r = RectF(content.left + 5f * dp, y, content.right - 5f * dp, y + 24f * dp)
+                fill.color = 0xFF34463A.toInt()
+                canvas.drawRoundRect(r, 4f * dp, 4f * dp, fill)
+                text.textAlign = Paint.Align.LEFT
+                text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                text.textSize = 10f * dp
+                text.color = 0xFFFFD98A.toInt()
+                canvas.drawText(row.first, r.left + 9f * dp, r.centerY() + 3.5f * dp, text)
+                y += 31f * dp
+            } else {
+                text.textAlign = Paint.Align.LEFT
+                text.typeface = android.graphics.Typeface.DEFAULT
+                text.textSize = 10.5f * dp
+                text.color = 0xFFB6C5B8.toInt()
+                canvas.drawText(fitPanelSingleLine(row.second, content.width() * 0.46f), content.left + 12f * dp, y + 13f * dp, text)
+                text.textAlign = Paint.Align.RIGHT
+                text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                text.color = 0xFF7ED18A.toInt()
+                canvas.drawText(fitPanelSingleLine(row.third, content.width() * 0.46f), content.right - 12f * dp, y + 13f * dp, text)
+                y += 20f * dp
+            }
+        }
+        canvas.restore()
+        if (scrollMax > 0f) {
+            val track = RectF(content.right - 4f * dp, content.top + 5f * dp, content.right - 2f * dp, content.bottom - 5f * dp)
+            fill.color = 0xFF46564A.toInt()
+            canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
+            val thumbH = max(22f * dp, track.height() * content.height() / totalRowsHeight)
+            val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / scrollMax)
+            fill.color = 0xFFFFD27A.toInt()
+            canvas.drawRoundRect(track.left, thumbTop, track.right, thumbTop + thumbH, 2f * dp, 2f * dp, fill)
+        }
+        text.textAlign = Paint.Align.CENTER
+        text.typeface = android.graphics.Typeface.DEFAULT
+        text.textSize = 8f * dp
+        text.color = 0xFF9BAF9F.toInt()
+        canvas.drawText("CREATURE RECORD  •  DRAG TO SCROLL", p.centerX(), p.bottom - 5f * dp, text)
+        fill.style = Paint.Style.FILL
+        stroke.style = Paint.Style.STROKE
     }
 
     private fun drawCanvasPanel(canvas: Canvas) {
