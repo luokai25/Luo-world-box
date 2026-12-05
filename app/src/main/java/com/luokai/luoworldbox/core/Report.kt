@@ -189,6 +189,15 @@ object Report {
                 appendLine("Mother: ${mother?.let { it.name.ifBlank { it.sp.name } } ?: if ((person?.motherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
                 appendLine("Father: ${father?.let { it.name.ifBlank { it.sp.name } } ?: if ((person?.fatherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
             }
+            val identity = IdentitySystems.person(w, c.id)
+            if (identity != null) {
+                val culture = IdentitySystems.group(w, identity.cultureId)
+                val language = IdentitySystems.group(w, identity.languageId)
+                val faith = IdentitySystems.group(w, identity.religionId)
+                appendLine("Culture: ${culture?.name ?: "Unassigned"}")
+                appendLine("Language: ${language?.name ?: "Unassigned"}")
+                appendLine("Religion: ${faith?.name ?: "Unassigned"}")
+            }
             appendLine()
             appendLine("COMBAT & SURVIVAL")
             appendLine("Kills: ${c.kills} · Shield: ${c.shield.toInt()} · Fleeing: ${if (c.fleeing) "Yes" else "No"}")
