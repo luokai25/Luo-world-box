@@ -619,12 +619,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val current = i == brushIdx
             entries.add(
                 CanvasMenuEntry(
-                    "$radius tile radius",
-                    if (current) "CURRENT RADIUS" else "BRUSH RADIUS",
-                    "Circular brush · approximately $diameter tiles across. The world preview shows the affected boundary.",
+                    "$diameter × $diameter tile footprint",
+                    if (current) "ACTIVE · CIRCULAR" else "CIRCULAR BRUSH",
+                    "Radius $radius tiles · affects a circular area inside this $diameter × $diameter tile boundary. The live world preview updates when selected.",
                     {
                         brushIdx = i
-                        queueToast("Brush radius: $radius tiles")
+                        queueToast("Brush footprint: $diameter × $diameter tiles")
                     }
                 )
             )
@@ -642,7 +642,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val subtitle = if (activePower == null) {
             "Choose a default brush footprint. Select a world tool to preview it on the map."
         } else if (activePower.brush) {
-            "${activePower.name} · current circular radius ${brushSizes[brushIdx]} tiles"
+            val radius = brushSizes[brushIdx]
+            val diameter = radius * 2 + 1
+            "${activePower.name} · circular ${diameter} × ${diameter} tile footprint · radius $radius"
         } else {
             "${activePower.name} is a single-target tool. Brush size applies to brush-enabled tools."
         }
@@ -2818,19 +2820,24 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         stroke.strokeWidth = 2f * dp
         stroke.style = Paint.Style.STROKE
         val arm = max(7f * dp, min(18f * dp, zoom * 0.38f))
+        val diameter = radius * 2 + 1
         val footprint = if (p.brush) {
             val radiusPx = (radius + 0.5f) * zoom
             fill.color = 0x303ACDFF
             canvas.drawCircle(previewX, previewY, radiusPx, fill)
-            canvas.drawCircle(previewX, previewY, radiusPx, stroke)
-            "radius $radius"
+            // Keep a visible locator at whole-world zoom without pretending the
+            // affected area is larger than its true tile footprint.
+            stroke.color = 0xFF79E7FF.toInt()
+            stroke.strokeWidth = 2f * dp
+            canvas.drawCircle(previewX, previewY, max(radiusPx, 3.5f * dp), stroke)
+            "CIRCLE · $diameter × $diameter TILES"
         } else {
             val half = max(0.5f, zoom * 0.5f)
             rect.set(previewX - half, previewY - half, previewX + half, previewY + half)
             fill.color = 0x303ACDFF
             canvas.drawRect(rect, fill)
             canvas.drawRect(rect, stroke)
-            "point target"
+            "1 × 1 TILE TARGET"
         }
 
         // Center mark stays visible over bright and dark biomes.
@@ -2839,13 +2846,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawLine(previewX - arm, previewY, previewX + arm, previewY, stroke)
         canvas.drawLine(previewX, previewY - arm, previewX, previewY + arm, stroke)
 
+        // A compact, readable footprint tag replaces the old free-floating
+        // text, which could run off-screen at the edges of the map.
         text.style = Paint.Style.FILL
         text.color = Color.WHITE
-        text.textSize = 11f * dp
-        text.setShadowLayer(3f * dp, 0f, 1f * dp, Color.BLACK)
-        val label = "${p.name} · X $tileX Y $tileY · $footprint"
-        canvas.drawText(label, (previewX + 14f * dp).coerceAtMost(width - 210f * dp), (previewY - 14f * dp).coerceAtLeast(20f * dp), text)
-        text.clearShadowLayer()
+        text.textSize = 9.5f * dp
+        val label = "${p.name.uppercase()} · X $tileX Y $tileY · $footprint"
+        val labelWidth = (text.measureText(label) + 14f * dp).coerceAtMost(width - 12f * dp)
+        val labelLeft = (previewX + 14f * dp).coerceIn(6f * dp, width - labelWidth - 6f * dp)
+        val labelTop = (previewY - 34f * dp).coerceIn(8f * dp, height - 30f * dp)
+        roundBox(canvas, labelLeft, labelTop, labelLeft + labelWidth, labelTop + 23f * dp,
+            0xDD101820.toInt(), 0xFF79E7FF.toInt())
+        text.color = Color.WHITE
+        canvas.drawText(label, labelLeft + labelWidth / 2f, labelTop + 15.5f * dp, text)
     }
 
     // ------------------------------------------------------------------ HUD
