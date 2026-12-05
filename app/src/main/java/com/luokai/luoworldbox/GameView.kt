@@ -1697,7 +1697,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 contentY in 39f * dp..59f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
-                                val partner = w.creatures.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
+                                val partner = w.creatures.firstOrNull { it.id == panelCreaturePartnerId }
                                 if (partner != null) {
                                     val portrait = sprites.creature(partner.sp, 0, partner.faceRight, partner.id)
                                     val ageLabel = if (partner.isAdult) "Adult" else "Young"
@@ -3920,7 +3920,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Language" to (identity?.let { IdentitySystems.group(w!!, it.languageId)?.name } ?: "Unassigned"),
                     "Religion" to (identity?.let { IdentitySystems.group(w!!, it.religionId)?.name } ?: "Unassigned"),
                     "Subspecies" to (w?.let { SubspeciesSystems.groupForCreature(it, c.id)?.name } ?: c.sp.name),
-                    "Adaptation" to (w?.let { SubspeciesSystems.groupForCreature(it, c.id)?.let { group -> (group.adaptationStrength * 100f).toInt().toString() + "% · " + SubspeciesSystems.terrainName(group.terrainId) } } ?: "Unrecorded"),
+                    "Adaptation" to (w?.let { SubspeciesSystems.groupForCreature(it, c.id)?.let { group ->
+                        (group.adaptationStrength * 100f).toInt().toString() + "% · " +
+                            if (group.terrainId >= 0) SubspeciesSystems.terrainName(group.terrainId) else "General habitat"
+                    } } ?: "Unrecorded"),
                     "Sect" to (w?.sects?.firstOrNull { it.id == c.sectId }?.name ?: "None")
                 ))
                 addSection("HOME VILLAGE", listOf(
@@ -3932,7 +3935,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Stone" to (village?.stone?.toString() ?: "—"),
                     "Metal" to (village?.metal?.toString() ?: "—"),
                     "Gold" to (village?.gold?.toString() ?: "—"),
-                    "Known technologies" to (village?.techCount()?.toString() ?: "—")
+                    "Known technologies" to (village?.techCount()?.toString() ?: "—"),
+                    "Era" to (village?.let { Content.ERAS[it.era.coerceIn(0, Content.ERAS.lastIndex)].name } ?: "—"),
+                    "Housing capacity" to (village?.capacity?.toString() ?: "—"),
+                    "Workers" to (village?.jobCount?.sum()?.toString() ?: "—"),
+                    "Researching" to (village?.curTech?.takeIf { it in Content.TECHS.indices }?.let { Content.TECHS[it].name } ?: "Idle"),
+                    "Research progress" to (village?.let { v ->
+                        if (v.curTech in Content.TECHS.indices) (v.research / Content.TECHS[v.curTech].cost * 100f).toInt().coerceIn(0, 100).toString() + "%"
+                        else "—"
+                    } ?: "—")
                 ))
             }
             3 -> {
