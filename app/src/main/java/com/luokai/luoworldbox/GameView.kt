@@ -1565,6 +1565,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         val close = RectF(pr.right - 52f * dp, pr.top + 12f * dp, pr.right - 12f * dp, pr.top + 52f * dp)
                         if (close.contains(ev.x, ev.y) || !pr.contains(ev.x, ev.y)) {
                             closePanelIfOpen()
+                        } else if (panelCreature != null) {
+                            val bodyTop = pr.top + 80f * dp
+                            val tabTop = bodyTop + 2f * dp
+                            val tabBottom = tabTop + 30f * dp
+                            val bodyWidth = pr.width() - 34f * dp
+                            val tabWidth = (bodyWidth - 10f * dp - 12f * dp) / 5f
+                            val tabIndex = ((ev.x - (pr.left + 22f * dp)) / (tabWidth + 3f * dp)).toInt()
+                            if (ev.y in tabTop..tabBottom && tabIndex in 0..4) {
+                                panelCreatureTab = tabIndex
+                                panelScroll = 0f
+                                invalidate()
+                            }
                         } else if (panelMenu) {
                             val bodyTop = pr.top + 80f * dp
                             val bodyBottom = pr.bottom - 18f * dp
