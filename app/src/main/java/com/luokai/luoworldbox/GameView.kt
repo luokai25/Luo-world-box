@@ -3905,13 +3905,54 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 ))
             }
         }
+        val overviewTiles = if (panelCreatureTab == 0) listOf(
+            "HEALTH" to "${c.hp.toInt()}/${c.maxHp.toInt()}",
+            "ATTACK" to "${(c.sp.dmg + if (c.weapon != 0) Items.damage(c.weapon) else 0f).toInt()}",
+            "DEFENCE" to "${(if (c.armor != 0) Items.defense(c.armor) else 0f).toInt()}",
+            "KILLS" to c.kills.toString(),
+            "SPEED" to String.format("%.1f", c.sp.speed),
+            "VISION" to String.format("%.1f", c.sp.vision),
+            "SKILLS" to c.skill.count { it > 0f }.toString(),
+            "TOWER" to c.towerWins.toString(),
+            "BOONS" to java.lang.Long.bitCount(c.divineBlessings).toString()
+        ) else emptyList()
         var totalRowsHeight = 0f
         for (row in rows) totalRowsHeight += if (row.first.isNotEmpty()) 31f * dp else 20f * dp
-        val overviewOffset = 8f * dp
+        val overviewOffset = if (panelCreatureTab == 0) 108f * dp else 8f * dp
         val scrollMax = max(0f, totalRowsHeight + overviewOffset - content.height() + 10f * dp)
         panelScroll = panelScroll.coerceIn(0f, scrollMax)
         canvas.save()
         canvas.clipRect(content.left, content.top, content.right, content.bottom)
+        if (overviewTiles.isNotEmpty()) {
+            text.textAlign = Paint.Align.LEFT
+            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            text.textSize = 8f * dp
+            text.color = 0xFFFFD98A.toInt()
+            canvas.drawText("OVERVIEW", content.left + 8f * dp, content.top + 13f * dp, text)
+            val cols = 3
+            val tileGap = 3f * dp
+            val tileW = (content.width() - 16f * dp - tileGap * (cols - 1)) / cols
+            val tileH = 24f * dp
+            for (i in overviewTiles.indices) {
+                val row = i / cols
+                val col = i % cols
+                val left = content.left + 8f * dp + col * (tileW + tileGap)
+                val top = content.top + 18f * dp + row * (tileH + 3f * dp)
+                val tile = RectF(left, top, left + tileW, top + tileH)
+                fill.color = 0xFF17221C.toInt()
+                canvas.drawRoundRect(tile, 4f * dp, 4f * dp, fill)
+                stroke.color = 0xFF526B55.toInt()
+                stroke.strokeWidth = 0.7f * dp
+                canvas.drawRoundRect(tile, 4f * dp, 4f * dp, stroke)
+                text.textAlign = Paint.Align.LEFT
+                text.textSize = 6.5f * dp
+                text.color = 0xFF9DB49F.toInt()
+                canvas.drawText(overviewTiles[i].first, left + 4f * dp, top + 9f * dp, text)
+                text.textSize = 9f * dp
+                text.color = 0xFF79D58A.toInt()
+                canvas.drawText(fitPanelSingleLine(overviewTiles[i].second, tileW - 8f * dp), left + 4f * dp, top + 20f * dp, text)
+            }
+        }
         var y = content.top + overviewOffset - panelScroll
         for (row in rows) {
             if (row.first.isNotEmpty()) {
