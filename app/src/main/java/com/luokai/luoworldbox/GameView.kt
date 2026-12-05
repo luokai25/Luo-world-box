@@ -619,12 +619,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val current = i == brushIdx
             entries.add(
                 CanvasMenuEntry(
-                    "$diameter × $diameter tile footprint",
-                    if (current) "CURRENT SIZE" else "BRUSH SIZE",
-                    "Radius $radius tiles from the target. The preview on the world shows the exact affected area.",
+                    "$radius tile radius",
+                    if (current) "CURRENT RADIUS" else "BRUSH RADIUS",
+                    "Circular brush · approximately $diameter tiles across. The world preview shows the affected boundary.",
                     {
                         brushIdx = i
-                        queueToast("Brush footprint: $diameter × $diameter tiles")
+                        queueToast("Brush radius: $radius tiles")
                     }
                 )
             )
@@ -642,7 +642,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val subtitle = if (activePower == null) {
             "Choose a default brush footprint. Select a world tool to preview it on the map."
         } else if (activePower.brush) {
-            "${activePower.name} · current footprint ${brushSizes[brushIdx] * 2 + 1} × ${brushSizes[brushIdx] * 2 + 1} tiles"
+            "${activePower.name} · current circular radius ${brushSizes[brushIdx]} tiles"
         } else {
             "${activePower.name} is a single-target tool. Brush size applies to brush-enabled tools."
         }
@@ -2812,31 +2812,30 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val previewX = if (!spatialViewEnabled) width * 0.5f + (tileX + 0.5f - camX) * zoom else paintX
         val previewY = if (!spatialViewEnabled) height * 0.5f + (tileY + 0.5f - camY) * zoom else paintY
 
-        // A translucent tile-aligned footprint makes the affected area readable
-        // before the player commits the action. Brush radius matches apply().
-        val diameter = if (p.brush) radius * 2 + 1 else 1
-        val half = max(0.5f, diameter * zoom * 0.5f)
-        rect.set(previewX - half, previewY - half, previewX + half, previewY + half)
-        fill.color = 0x303ACDFF
-        canvas.drawRoundRect(rect, 2f * dp, 2f * dp, fill)
+        // Brush-enabled terrain tools use a circular radius in World.paint().
+        // Point tools get a one-tile target square instead.
         stroke.color = 0xFF79E7FF.toInt()
         stroke.strokeWidth = 2f * dp
         stroke.style = Paint.Style.STROKE
-        canvas.drawRoundRect(rect, 2f * dp, 2f * dp, stroke)
-
-        // Corner ticks and center mark stay visible over bright and dark biomes.
-        val tick = min(10f * dp, max(3f * dp, zoom * 0.3f))
-        stroke.strokeWidth = 2.5f * dp
-        canvas.drawLine(rect.left, rect.top, rect.left + tick, rect.top, stroke)
-        canvas.drawLine(rect.left, rect.top, rect.left, rect.top + tick, stroke)
-        canvas.drawLine(rect.right, rect.top, rect.right - tick, rect.top, stroke)
-        canvas.drawLine(rect.right, rect.top, rect.right, rect.top + tick, stroke)
-        canvas.drawLine(rect.left, rect.bottom, rect.left + tick, rect.bottom, stroke)
-        canvas.drawLine(rect.left, rect.bottom, rect.left, rect.bottom - tick, stroke)
-        canvas.drawLine(rect.right, rect.bottom, rect.right - tick, rect.bottom, stroke)
-        canvas.drawLine(rect.right, rect.bottom, rect.right, rect.bottom - tick, stroke)
         val arm = max(7f * dp, min(18f * dp, zoom * 0.38f))
+        val footprint = if (p.brush) {
+            val radiusPx = (radius + 0.5f) * zoom
+            fill.color = 0x303ACDFF
+            canvas.drawCircle(previewX, previewY, radiusPx, fill)
+            canvas.drawCircle(previewX, previewY, radiusPx, stroke)
+            "radius $radius"
+        } else {
+            val half = max(0.5f, zoom * 0.5f)
+            rect.set(previewX - half, previewY - half, previewX + half, previewY + half)
+            fill.color = 0x303ACDFF
+            canvas.drawRect(rect, fill)
+            canvas.drawRect(rect, stroke)
+            "point target"
+        }
+
+        // Center mark stays visible over bright and dark biomes.
         stroke.color = 0xFFFFE08A.toInt()
+        stroke.strokeWidth = 2.5f * dp
         canvas.drawLine(previewX - arm, previewY, previewX + arm, previewY, stroke)
         canvas.drawLine(previewX, previewY - arm, previewX, previewY + arm, stroke)
 
@@ -2844,7 +2843,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.color = Color.WHITE
         text.textSize = 11f * dp
         text.setShadowLayer(3f * dp, 0f, 1f * dp, Color.BLACK)
-        val footprint = if (p.brush) "$diameter×$diameter tiles" else "single target"
         val label = "${p.name} · X $tileX Y $tileY · $footprint"
         canvas.drawText(label, (previewX + 14f * dp).coerceAtMost(width - 210f * dp), (previewY - 14f * dp).coerceAtLeast(20f * dp), text)
         text.clearShadowLayer()
@@ -3252,13 +3250,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         brushRect(rect)
         roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC20261E.toInt(), 0xFF6A7A5AL.toInt())
         fill.color = 0xFF79E7FF.toInt()
-        val brushPreview = min(18f * dp, (brushSizes[brushIdx] * 2 + 1) * 2.2f * dp)
-        canvas.drawRect(rect.centerX() - brushPreview, rect.centerY() - brushPreview,
-            rect.centerX() + brushPreview, rect.centerY() + brushPreview, fill)
+        val brushPreview = min(18f * dp, (brushSizes[brushIdx] + 0.5f) * 2.2f * dp)
+        canvas.drawCircle(rect.centerX(), rect.centerY(), brushPreview, fill)
         text.textSize = 9f * dp
         text.color = Color.WHITE
-        canvas.drawText("${brushSizes[brushIdx] * 2 + 1}×${brushSizes[brushIdx] * 2 + 1}",
-            rect.centerX(), rect.bottom - 5f * dp, text)
+        canvas.drawText("R${brushSizes[brushIdx]}", rect.centerX(), rect.bottom - 5f * dp, text)
 
         // Keep the top HUD focused on world tools; no 3D/4D mode switches.
         // Dimensional editor controls are intentionally not part of the world HUD.
