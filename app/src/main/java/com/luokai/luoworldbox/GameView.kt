@@ -1032,15 +1032,92 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         entries += CanvasMenuEntry("Diplomacy & wars", "${wars.size} active enemies",
             "Alliance: ${alliance?.name ?: "None"}") {
-            val cards = wars.map { enemy ->
-                CanvasMenuEntry(enemy.name, "AT WAR", "Population ${enemy.pop}") {
-                    showPanel(enemy.name, "FOREIGN KINGDOM\nPopulation: ${enemy.pop}\nFounded: Year ${enemy.founded}\nRelations: Active war with ${kingdom.name}")
+            val cards = ArrayList<CanvasMenuEntry>()
+            val allianceRecords = PoliticsSystems.alliances(w).filter { kingdom.id in it.memberIds }
+            allianceRecords.forEach { pact ->
+                cards += CanvasMenuEntry(pact.name, if (pact.dissolvedYear < 0) "ACTIVE ALLIANCE" else "DISSOLVED · YEAR ${pact.dissolvedYear}",
+                    "${pact.memberIds.size} members · renown ${pact.renown}") {
+                    val members = pact.memberIds.mapNotNull { w.kingdomById(it) }
+                    showPanel(pact.name, buildString {
+                        appendLine("ALLIANCE DOSSIER")
+                        appendLine("Founded: Year ${pact.foundedYear}")
+                        appendLine("Status: ${if (pact.dissolvedYear < 0) "Active" else "Dissolved"}")
+                        appendLine("Dissolved: ${if (pact.dissolvedYear >= 0) "Year ${pact.dissolvedYear}" else "—"}")
+                        appendLine("Renown: ${pact.renown}")
+                        appendLine("Wars won: ${pact.warsWon}")
+                        appendLine("Members (${members.size})")
+                        members.forEach { appendLine("• ${it.name} · population ${it.pop}") }
+                    })
                 }
-            }.toMutableList()
-            if (alliance != null) cards.add(0, CanvasMenuEntry(alliance.name, "ALLIANCE", "${alliance.memberIds.size} member kingdoms") {
-                showPanel(alliance.name, "ALLIANCE\nFounded: Year ${alliance.foundedYear}\nRenown: ${alliance.renown}\nWars won: ${alliance.warsWon}\nMembers: ${alliance.memberIds.mapNotNull { w.kingdomById(it)?.name }.joinToString()}")
-            })
-            showCanvasMenu("${kingdom.name} · Diplomacy", "${wars.size} wars · ${if (alliance == null) "No alliance" else alliance.name}", cards)
+            }
+            val warHistory = PoliticsSystems.wars(w).filter { it.kingdomAId == kingdom.id || it.kingdomBId == kingdom.id }
+            warHistory.forEach { war ->
+                val isA = war.kingdomAId == kingdom.id
+                val opponentId = if (isA) war.kingdomBId else war.kingdomAId
+                val opponent = w.kingdomById(opponentId)
+                cards += CanvasMenuEntry("${opponent?.name ?: if (isA) war.kingdomBName else war.kingdomAName}",
+                    if (war.endedYear < 0) "ONGOING WAR" else "${war.result.uppercase()} · YEAR ${war.endedYear}",
+                    "Started year ${war.startedYear} · losses ${if (isA) war.populationLossA else war.populationLossB}") {
+                    showPanel("War · ${opponent?.name ?: "Unknown"}", buildString {
+                        appendLine("WAR RECORD")
+                        appendLine("Opponent: ${opponent?.name ?: "Unknown kingdom"}")
+                        appendLine("Started: Year ${war.startedYear}")
+                        appendLine("Ended: ${if (war.endedYear >= 0) "Year ${war.endedYear}" else "Ongoing"}")
+                        appendLine("Status: ${war.result}")
+                        appendLine("Starting population: ${if (isA) war.startingPopulationA else war.startingPopulationB}")
+                        appendLine("Opponent starting population: ${if (isA) war.startingPopulationB else war.startingPopulationA}")
+                        appendLine("Population losses: ${if (isA) war.populationLossA else war.populationLossB}")
+                        appendLine("Opponent losses: ${if (isA) war.populationLossB else war.populationLossA}")
+                        appendLine("Winner: ${w.kingdomById(war.winnerId)?.name ?: if (war.winnerId < 0) "Undecided" else "Unknown"}")
+                    })
+                }
+            }
+            w.kingdoms.filter { it.id != kingdom.id && !w.atWar(kingdom.id, it.id) }.forEach { other ->
+                val relation = PoliticsSystems.relation(w, kingdom.id, other.id)
+                val opinion = relation?.opinion ?: 0f
+                val trust = relation?.trust ?: 55f
+                val grievance = relation?.grievance ?: 0f
+                val status = when {
+                    PoliticsSystems.areAllied(w, kingdom.id, other.id) -> "ALLIED"
+                    opinion >= 55f -> "FRIENDLY"
+                    opinion <= -35f -> "HOSTILE"
+                    else -> "NEUTRAL"
+                }
+                cards += CanvasMenuEntry(other.name, "$status · opinion ${opinion.toInt()}",
+                    "Trust ${trust.toInt()} · grievance ${grievance.toInt()}") {
+                    showPanel(other.name, buildString {
+                        appendLine("FOREIGN KINGDOM DOSSIER")
+                        appendLine("Population: ${other.pop}")
+                        appendLine("Founded: Year ${other.founded}")
+                        appendLine("Ruler: ${w.creatures.firstOrNull { it.id == other.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: other.kingName}")
+                        appendLine("Diplomatic status: $status")
+                        appendLine("Opinion: ${opinion.toInt()}")
+                        appendLine("Trust: ${trust.toInt()}")
+                        appendLine("Grievance: ${grievance.toInt()}")
+                        appendLine("Peaceful years: ${relation?.peaceYears ?: 0}")
+                        appendLine("Alliance: ${if (PoliticsSystems.areAllied(w, kingdom.id, other.id)) "Yes" else "No"}")
+                    })
+                }
+            }
+            val armies = PoliticsSystems.armies(w).filter { it.kingdomId == kingdom.id }
+            armies.forEach { army ->
+                cards += CanvasMenuEntry(army.name, if (army.active) "ACTIVE ARMY" else "DISBANDED · YEAR ${army.disbandedYear}",
+                    "${army.soldierIds.size} soldiers · ${army.warsParticipated} wars") {
+                    val captain = w.creatures.firstOrNull { it.id == army.captainId }
+                    val target = w.kingdomById(army.targetKingdomId)
+                    showPanel(army.name, buildString {
+                        appendLine("ARMY DOSSIER")
+                        appendLine("Status: ${if (army.active) "Active" else "Disbanded"}")
+                        appendLine("Formed: Year ${army.formedYear}")
+                        appendLine("Disbanded: ${if (army.disbandedYear >= 0) "Year ${army.disbandedYear}" else "—"}")
+                        appendLine("Soldiers recorded: ${army.soldierIds.size}")
+                        appendLine("Captain: ${captain?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}")
+                        appendLine("Target: ${target?.name ?: "None"}")
+                        appendLine("Wars participated: ${army.warsParticipated}")
+                    })
+                }
+            }
+            showCanvasMenu("${kingdom.name} · Diplomacy", "${warHistory.count { it.endedYear < 0 }} active wars · ${allianceRecords.count { it.dissolvedYear < 0 }} alliances · ${armies.size} armies", cards)
         }
         showCanvasMenu(kingdom.name, "${settlements.size} settlements  ·  ${kingdom.pop} population", entries)
     }
