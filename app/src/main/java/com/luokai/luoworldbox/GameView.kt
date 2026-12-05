@@ -176,6 +176,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var panelSubtitle = ""
     @Volatile private var panelPortrait: Bitmap? = null
     @Volatile private var panelHealth = -1f
+    @Volatile private var panelCreature: Creature? = null
+    @Volatile private var panelCreatureTab = 0
     @Volatile private var panelMenu = false
     @Volatile private var panelMenuEntries: List<CanvasMenuEntry> = emptyList()
     @Volatile private var panelScroll = 0f
@@ -800,6 +802,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelSubtitle = ""
         panelPortrait = null
         panelHealth = -1f
+        panelCreature = null
+        panelCreatureTab = 0
         panelMenu = false
         panelMenuEntries = emptyList()
         panelScroll = 0f
@@ -813,13 +817,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         body: String,
         portrait: Bitmap,
         healthRatio: Float,
-        subtitle: String = ""
+        subtitle: String = "",
+        creature: Creature? = null
     ) {
         panelTitle = title
         panelBody = body
         panelSubtitle = subtitle
         panelPortrait = portrait
         panelHealth = healthRatio.coerceIn(0f, 1f)
+        panelCreature = creature
+        panelCreatureTab = 0
         panelMenu = false
         panelMenuEntries = emptyList()
         panelScroll = 0f
@@ -834,6 +841,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelSubtitle = subtitle
         panelPortrait = portrait
         panelHealth = -1f
+        panelCreature = null
+        panelCreatureTab = 0
         panelMenu = false
         panelMenuEntries = emptyList()
         panelScroll = 0f
@@ -848,6 +857,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelSubtitle = subtitle
         panelPortrait = null
         panelHealth = -1f
+        panelCreature = null
+        panelCreatureTab = 0
         panelMenu = true
         panelMenuEntries = entries
         panelScroll = 0f
@@ -863,6 +874,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelMenuEntries = emptyList()
         panelPortrait = null
         panelHealth = -1f
+        panelCreature = null
+        panelCreatureTab = 0
         panelScroll = 0f
         mode = MODE_NONE
         return true
@@ -1804,7 +1817,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             report,
                             portrait,
                             health,
-                            identity
+                            identity,
+                            creature
                         )
                     }
                 })
