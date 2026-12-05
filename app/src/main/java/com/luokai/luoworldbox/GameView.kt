@@ -1686,7 +1686,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val record = MetaSystems.person(w, creature.id)
                                 val parentId = if (contentY < 139f * dp) record?.motherId ?: -1 else record?.fatherId ?: -1
-                                val parent = w.creatures.firstOrNull { it.id == parentId && it.alive }
+                                val parent = w.creatures.firstOrNull { it.id == parentId }
                                 if (parent != null) {
                                     val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
                                     val ageLabel = if (parent.isAdult) "Adult" else "Young"
