@@ -1787,6 +1787,47 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 panelCreatureTab = railIndex
                                 panelScroll = 0f
                                 invalidate()
+                            } else if (creature != null &&
+                                ev.y in (bodyTop + 5f * dp)..(bodyTop + 39f * dp) &&
+                                ev.x > pr.left + 70f * dp && ev.x < pr.right - 22f * dp) {
+                                val status = buildString {
+                                    appendLine("LIVE STATUS REPORT")
+                                    appendLine("Health: ${creature.hp.toInt()} / ${creature.maxHp.toInt()}")
+                                    appendLine("Hunger: ${(creature.hunger.coerceIn(0f, 1f) * 100).toInt()}%")
+                                    appendLine("Condition: " + when {
+                                        creature.burning > 0f -> "Burning"
+                                        creature.infected >= 0f -> "Infected"
+                                        creature.frozen > 0f -> "Frozen"
+                                        creature.mad > 0f -> "Mad"
+                                        else -> "Stable"
+                                    })
+                                    appendLine("Activity: " + when {
+                                        creature.sleeping -> "Sleeping"
+                                        creature.fleeing -> "Fleeing"
+                                        creature.chase != null -> "In combat"
+                                        creature.meditating -> "Meditating"
+                                        creature.inside -> "Sheltered"
+                                        else -> "Active"
+                                    })
+                                    appendLine("Cultivation: ${if (creature.realm > 0) Content.REALMS[creature.realm.coerceIn(0, 10)].name else "Mortal"}")
+                                    appendLine("Divine status: ${if (creature.divineBlessings != 0L || creature.divinePatronId >= 0) "Blessed" else "Unblessed"}")
+                                    appendLine("Shield: ${creature.shield.toInt()}")
+                                }
+                                showPanel(creature.name.ifBlank { creature.sp.name } + " · Status", status)
+                            } else if (creature != null &&
+                                ev.y in (bodyTop + 43f * dp)..(bodyTop + 78f * dp) &&
+                                ev.x > pr.left + 70f * dp && ev.x < pr.right - 22f * dp) {
+                                val inventory = buildString {
+                                    appendLine("INVENTORY & EQUIPMENT")
+                                    appendLine("Weapon: ${if (creature.weapon != 0) Items.describe(creature.weapon) else "Empty"}")
+                                    appendLine("Weapon damage: ${if (creature.weapon != 0) Items.damage(creature.weapon).toInt() else creature.sp.dmg.toInt()}")
+                                    appendLine("Armour: ${if (creature.armor != 0) Items.describe(creature.armor) else "Empty"}")
+                                    appendLine("Armour defence: ${if (creature.armor != 0) Items.defense(creature.armor).toInt() else 0}")
+                                    appendLine("Tool: ${if (creature.tool != 0) Items.describe(creature.tool) else "None"}")
+                                    appendLine("Carried goods: ${if (creature.carry != 0) Items.describe(creature.carry) else "None"}")
+                                    appendLine("Quantity carried: ${creature.carryN}")
+                                }
+                                showPanel(creature.name.ifBlank { creature.sp.name } + " · Inventory", inventory)
                             } else if (creature != null && w != null && panelCreatureTab == 2 &&
                                 contentY in 39f * dp..59f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
