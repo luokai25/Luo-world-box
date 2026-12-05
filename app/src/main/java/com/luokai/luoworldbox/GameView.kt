@@ -3734,7 +3734,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 fill.color = 0xFF26372E.toInt()
                 canvas.drawRoundRect(r, 4f * dp, 4f * dp, fill)
                 stroke.color = 0xFF617A60.toInt(); stroke.strokeWidth = 0.8f * dp
-                canvas.drawRoundRect(r, 4f * dp, 4f dp, stroke)
+                canvas.drawRoundRect(r, 4f * dp, 4f * dp, stroke)
                 text.textAlign = Paint.Align.LEFT
                 text.textSize = 8f * dp; text.color = 0xFFFFD27A.toInt()
                 canvas.drawText("${gear[i].first} ${gear[i].second}", r.left + 4f * dp, r.top + 11f * dp, text)
