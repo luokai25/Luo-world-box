@@ -189,7 +189,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private data class CreatureMove(val id: Int, val fromX: Float, val fromY: Float, val toX: Float, val toY: Float)
     private val creatureMoveUndo = java.util.ArrayDeque<CreatureMove>()
     private val creatureMoveRedo = java.util.ArrayDeque<CreatureMove>()
-    @Volatile private var dimensionalView = true
+    @Volatile private var dimensionalView = false
     @Volatile private var dimensionalCreate = false
     @Volatile private var dimensionalMove = false
     @Volatile private var dimensionalBlock = false
@@ -1358,9 +1358,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 downT = ev.eventTime; moved = false
                 menuRect(rect)
                 val mr = RectF(); miniRect(mr)
-                val spatialButton = RectF().also { spatialToggleRect(it) }.contains(ev.x, ev.y)
-                val topDownButton = RectF().also { cameraTopDownRect(it) }.contains(ev.x, ev.y)
-                val fitButton = RectF().also { cameraFitRect(it) }.contains(ev.x, ev.y)
                 val inMini = showMini && mr.contains(ev.x, ev.y)
                 if (inMini) jumpToMini(ev.x, ev.y, mr)
                 val inMenu = rect.contains(ev.x, ev.y)
@@ -1368,9 +1365,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 dimensionalUiAction = dimensionalActionAt(ev.x, ev.y)
                 val p = selected
                 mode = when {
-                    spatialButton -> MODE_SPATIAL_TOGGLE
-                    topDownButton -> MODE_CAMERA_TOPDOWN
-                    fitButton -> MODE_CAMERA_FIT
                     dimensionalUiAction.isNotEmpty() -> MODE_DIMENSION_UI
                     inMini -> MODE_MINI
                     ev.y >= barTop -> { hudStartX = ev.x; hudScrollStart = scrollX; MODE_HUD }
@@ -1503,9 +1497,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         }
                     }
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
-                    MODE_SPATIAL_TOGGLE -> if (tap) toggleSpatialView()
-                    MODE_CAMERA_TOPDOWN -> if (tap) setCameraTopDown()
-                    MODE_CAMERA_FIT -> if (tap) fitSpatialWorld()
                     MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
@@ -2157,7 +2148,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawAtmosphericClouds(canvas, w, s, ox, oy)
         fx.drawShapes(canvas, w, ox, oy)
         drawDayNight(canvas, w, s, ox, oy)
-        if (dimensionalView) drawDimensionalWorld(canvas, w, ox, oy, s)
+        // The world remains in its native flat, top-down presentation.
         fx.drawParticles(canvas, ox, oy)
         canvas.restore()
         fx.drawScreen(canvas)
@@ -3084,27 +3075,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fill.color = 0xFFFFFFFFL.toInt()
         canvas.drawCircle(rect.centerX(), rect.centerY(), (brushSizes[brushIdx] + 1) * 2.4f * dp, fill)
 
-        spatialToggleRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom,
-            if (spatialViewEnabled) 0xFF365C73.toInt() else 0xCC202832.toInt(),
-            if (spatialViewEnabled) 0xFF8DD7F4.toInt() else 0xFF627A8A.toInt())
-        text.textSize = 15f * dp
-        text.color = if (spatialViewEnabled) 0xFFFFFFFF.toInt() else 0xFFB8C8D8.toInt()
-        canvas.drawText("3D", rect.centerX(), rect.centerY() + 5f * dp, text)
-
-        cameraTopDownRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
-        text.textSize = 10f * dp
-        text.color = 0xFFE5EDF4.toInt()
-        canvas.drawText("TOP", rect.centerX(), rect.centerY() + 4f * dp, text)
-
-        cameraFitRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC202832.toInt(), 0xFF627A8A.toInt())
-        text.textSize = 10f * dp
-        text.color = 0xFFE5EDF4.toInt()
-        canvas.drawText("FIT", rect.centerX(), rect.centerY() + 4f * dp, text)
-
-        drawDimensionalControls(canvas, w)
+        // Keep the top HUD focused on world tools; no 3D/4D mode switches.
+        // Dimensional editor controls are intentionally not part of the world HUD.
 
         // bar
         roundBox(canvas, 0f, barTop, width.toFloat(), height.toFloat() + 10 * dp, 0xFF343A30L.toInt(), 0xFF1B1F19L.toInt())
