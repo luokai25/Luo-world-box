@@ -1228,15 +1228,6 @@ class MainActivity : Activity(), GameView.Host {
         showAtlasText("SPECIES & CREATURES", "${Sp.all.size} species across four creature classes", body)
     }
 
-    private fun showPowerCatalogue() {
-        val body = Tab.values().joinToString("\n\n") { tab ->
-            "${tab.icon} ${tab.title}\n" + Powers.forTab(tab).joinToString("\n") { power ->
-                "${power.icon} ${power.name}  •  repeat ${if (power.repeatMs == 0) "single action" else "${power.repeatMs} ms"}  •  brush ${if (power.brush) "yes" else "no"}"
-            }
-        }
-        showAtlasText("DIVINE POWER ARCHIVE", "${Powers.ALL.size} god powers across eight categories", body)
-    }
-
     private fun showCivilizations() {
         view.queryGame({ Report.civ(it) }) { showAtlasText("CIVILIZATIONS", "Technological development across settlements", it) }
     }
