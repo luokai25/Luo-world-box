@@ -844,14 +844,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 child.alive && record != null && (record.motherId == creature.id || record.fatherId == creature.id)
             }
             panelCreatureChildrenCount = children.size
-            val partnerId = children.asSequence().mapNotNull { child ->
-                val record = MetaSystems.person(currentWorld, child.id) ?: return@mapNotNull null
-                when (creature.id) {
-                    record.motherId -> record.fatherId.takeIf { it >= 0 }
-                    record.fatherId -> record.motherId.takeIf { it >= 0 }
-                    else -> null
-                }
-            }.firstOrNull()
+            val partnerId = MetaSystems.partner(currentWorld, creature.id)?.creatureId
+                ?: children.asSequence().mapNotNull { child ->
+                    val record = MetaSystems.person(currentWorld, child.id) ?: return@mapNotNull null
+                    when (creature.id) {
+                        record.motherId -> record.fatherId.takeIf { it >= 0 }
+                        record.fatherId -> record.motherId.takeIf { it >= 0 }
+                        else -> null
+                    }
+                }.firstOrNull()
             panelCreaturePartnerId = partnerId ?: -1
         }
         panelMenu = false
@@ -3769,6 +3770,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val person = w?.let { MetaSystems.person(it, c.id) }
         val family = if (w != null && person != null) MetaSystems.family(w, person.familyId) else null
         val identity = w?.let { IdentitySystems.person(it, c.id) }
+        val currentTask = when {
+            c.sleeping -> "Sleeping"
+            c.chase != null -> "Fighting"
+            c.meditating -> "Meditating"
+            c.act == Act.WORK -> when (c.job) {
+                Job.WOOD -> "Chopping wood"; Job.FARM -> "Farming"; Job.MINE -> "Mining"
+                Job.BUILD -> "Building"; Job.HUNT -> "Hunting"; Job.SMITH -> "Smithing"
+                Job.SCHOLAR -> "Studying"; Job.SOLDIER -> "On duty"; Job.MERCHANT -> "Trading"
+                Job.PRIEST -> "Praying"; Job.MAGE -> "Casting"; Job.CULTIVATOR -> "Cultivating"
+                else -> "Working"
+            }
+            c.act == Act.GOTO_WORK -> "Going to work"
+            c.act == Act.RETURN -> "Returning home"
+            c.inside -> "At home"
+            else -> "Wandering"
+        }
         when (panelCreatureTab) {
             0 -> {
                 addSection("VITALS", listOf(
@@ -3811,7 +3828,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             1 -> {
                 addSection("LIFE HISTORY", listOf(
                     "Birthday" to (person?.bornYear?.let { "Year $it" } ?: "Not recorded"),
+                    "Task" to currentTask,
+                    "Age" to "${c.age.toInt()} years",
                     "Generation" to (person?.generation?.toString() ?: "Not recorded"),
+                    "Sex" to if (c.male) "Male" else "Female",
+                    "Species" to c.sp.name,
                     "Family" to (family?.name ?: "Not recorded"),
                     "Family births" to (family?.births?.toString() ?: "—"),
                     "Family deaths" to (family?.deaths?.toString() ?: "—"),
@@ -3867,7 +3888,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             else -> {
                 val partner = w?.creatures?.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
-                addSection("RELATIONSHIPS", listOf(
+                addSection("LOVER & FAMILY", listOf(
+                    "Lover" to (partner?.let { it.name.ifBlank { it.sp.name } } ?: "No recorded lover"),
+                    "Lover species" to (partner?.sp?.name ?: "—"),
+                    "Lover age" to (partner?.let { "${it.age.toInt()} years" } ?: "—"),
                     "Family" to (family?.name ?: "Not recorded"),
                     "Mother" to (person?.motherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
                     "Father" to (person?.fatherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
