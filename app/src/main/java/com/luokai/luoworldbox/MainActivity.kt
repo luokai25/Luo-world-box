@@ -298,7 +298,6 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
             AtlasEntry("🎛  Creator controls", "PRECISION · CAMERA · RECOVERY", "Focus the camera, tune inspection precision, and undo or redo safe terrain edits") { showCreatorControls() },
             AtlasEntry("🌎  World Creator Studio", "DIRECT WORLD AUTHORITY", "Set the age, guide civilization priorities, awaken evolution and control global laws") { showWorldCreatorStudio() },
-            AtlasEntry("🧊  Fourth-dimensional universe", "X · Y · Z · W  |  LIVE 4D VIEW", "Explore the W-axis, construct tesseracts, gates and dimensional habitats, and move existing structures") { showDimensionalStudio() },
             AtlasEntry("🏯  Tower of 99 Trials", "99 FLOORS · 11 ARCS · 3 PHASES EACH", "Plant a legendary tower where creatures risk their lives for permanent evolution") { showTowerStatus() },
             AtlasEntry("🌿  Biomes & ecology", "31 BIOME & TERRAIN REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
                 showAtlasText("Biomes & ecology", "31 regions including five special spawner and spirit biomes", BiomeSystems.summary())
@@ -307,12 +306,6 @@ class MainActivity : Activity(), GameView.Host {
                 view.queryGame({ w -> WorldClimateSystems.atlasSummary(w) }) {
                     showAtlasText("Seasons & weather", "A living climate system across both hemispheres", it)
                 }
-            },
-            AtlasEntry("🌌  Godly worldcraft", "${DivineSystems.ALL.size} DIVINE SKILLS", "Creation, nature, celestial, abyssal, elemental, protection, arcana, soul and cosmic dominion") {
-                val catalogue = DivineSystems.ALL.joinToString("\n\n") {
-                    "${it.name.uppercase()} — ${it.school} · Tier ${it.rank}\n${it.description}"
-                }
-                showAtlasText("Godly worldcraft", "25 divine skills across pantheon, ascension and worldcraft schools", catalogue)
             },
             AtlasEntry("⚜  Gods, demigods & pantheon", "LIVING DIVINE ROSTER", "Meet mythic gods, track worship and influence, and inspect mortal ascensions") {
                 view.queryGame({ w -> GodSystems.summary(w) }) {
