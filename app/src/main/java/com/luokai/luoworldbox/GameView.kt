@@ -1650,9 +1650,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 val parent = w.creatures.firstOrNull { it.id == parentId && it.alive }
                                 if (parent != null) {
                                     val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
+                                    val ageLabel = if (parent.isAdult) "Adult" else "Young"
                                     showCreaturePanel(parent.name.ifBlank { parent.sp.name }, Report.creature(w, parent),
                                         portrait, (parent.hp / parent.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                        "${parent.sp.name}  •  ${if (parent.isAdult) "Adult" else "Young"}", parent)
+                                        "${parent.sp.name}  •  $ageLabel", parent)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 contentY in 159f * dp..179f * dp &&
@@ -1660,9 +1661,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 val partner = w.creatures.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
                                 if (partner != null) {
                                     val portrait = sprites.creature(partner.sp, 0, partner.faceRight, partner.id)
+                                    val ageLabel = if (partner.isAdult) "Adult" else "Young"
                                     showCreaturePanel(partner.name.ifBlank { partner.sp.name }, Report.creature(w, partner),
                                         portrait, (partner.hp / partner.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                        "${partner.sp.name}  •  ${if (partner.isAdult) "Adult" else "Young"}", partner)
+                                        "${partner.sp.name}  •  $ageLabel", partner)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 contentY in 99f * dp..119f * dp &&
