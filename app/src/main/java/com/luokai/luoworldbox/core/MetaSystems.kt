@@ -43,7 +43,6 @@ class MetaPerson(
     var generation: Int = 0
 ) : Serializable {
     var deathYear: Int = -1
-    var partnerId: Int = -1
 }
 
 private class WorldMetaState : Serializable {
@@ -56,8 +55,25 @@ private class MetaEnvelope(val fingerprint: String, val state: WorldMetaState) :
 
 object MetaSystems {
     private const val MAGIC = 0x4C57424D // "LWBM"
-    private const val VERSION = 2
+    private const val VERSION = 3
     private val states = WeakHashMap<World, WorldMetaState>()
+    // Kept outside MetaPerson so legacy Java-serialized sidecars retain their class UID.
+    private val partnerLinks = WeakHashMap<World, HashMap<Int, Int>>()
+
+    @Synchronized
+    private fun partnerMap(world: World): HashMap<Int, Int> =
+        partnerLinks.getOrPut(world) { HashMap() }
+
+    private fun restorePartnersFromParentRecords(world: World, s: WorldMetaState) {
+        val links = HashMap<Int, Int>()
+        for (child in s.people.values) {
+            if (child.motherId >= 0 && child.fatherId >= 0) {
+                links.putIfAbsent(child.motherId, child.fatherId)
+                links.putIfAbsent(child.fatherId, child.motherId)
+            }
+        }
+        partnerLinks[world] = links
+    }
 
     @Synchronized
     private fun state(world: World): WorldMetaState =
@@ -118,8 +134,8 @@ object MetaSystems {
             moveToFamily(s, a, family)
             moveToFamily(s, b, family)
         }
-        a.partnerId = second.id
-        b.partnerId = first.id
+        partnerMap(world)[first.id] = second.id
+        partnerMap(world)[second.id] = first.id
     }
 
     /** Children inherit their mother's house while retaining both parent links. */
@@ -133,8 +149,8 @@ object MetaSystems {
         moveToFamily(s, childRecord, family)
         childRecord.motherId = mother.id
         childRecord.fatherId = father.id
-        motherRecord.partnerId = father.id
-        fatherRecord.partnerId = mother.id
+        partnerMap(world)[mother.id] = father.id
+        partnerMap(world)[father.id] = mother.id
         childRecord.generation = maxOf(motherRecord.generation, fatherRecord.generation) + 1
         family.births++
     }
@@ -163,7 +179,7 @@ object MetaSystems {
     @Synchronized
     fun partner(world: World, creatureId: Int): MetaPerson? {
         val s = state(world)
-        val partnerId = s.people[creatureId]?.partnerId ?: -1
+        val partnerId = partnerMap(world)[creatureId] ?: -1
         return s.people[partnerId]
     }
 
@@ -219,7 +235,14 @@ object MetaSystems {
                     out.writeInt(person.fatherId)
                     out.writeInt(person.generation)
                     out.writeInt(person.deathYear)
-                    out.writeInt(person.partnerId)
+                }
+                val links = partnerMap(world).filter { (id, partnerId) ->
+                    s.people.containsKey(id) && s.people.containsKey(partnerId)
+                }
+                out.writeInt(links.size)
+                for ((id, partnerId) in links) {
+                    out.writeInt(id)
+                    out.writeInt(partnerId)
                 }
             }
             try {
@@ -260,8 +283,19 @@ object MetaSystems {
                     input.readInt(), input.readInt(), input.readInt(), input.readInt()
                 )
                 person.deathYear = input.readInt()
-                if (version >= 2) person.partnerId = input.readInt()
+                if (version == 2) {
+                    val legacyPartnerId = input.readInt()
+                    if (legacyPartnerId >= 0) partnerMap(world)[person.creatureId] = legacyPartnerId
+                }
                 s.people[person.creatureId] = person
+            }
+            if (version >= 3) {
+                val linkCount = input.readInt().coerceIn(0, 1000000)
+                val links = HashMap<Int, Int>(linkCount)
+                repeat(linkCount) { links[input.readInt()] = input.readInt() }
+                partnerLinks[world] = links
+            } else if (version == 1) {
+                restorePartnersFromParentRecords(world, s)
             }
             s
         }
@@ -281,6 +315,11 @@ object MetaSystems {
         val restored = if (file.exists()) readBinary(file, world) ?: readLegacy(file, world) else null
         val s = restored ?: WorldMetaState()
         states[world] = s
+        if (restored == null) {
+            partnerLinks[world] = HashMap()
+        } else if (partnerLinks[world] == null) {
+            restorePartnersFromParentRecords(world, s)
+        }
         // Legacy .sav worlds receive honest single-person records; no invented ancestry.
         if (restored == null) {
             for (creature in world.creatures) if (creature.alive) register(s, world, creature)
