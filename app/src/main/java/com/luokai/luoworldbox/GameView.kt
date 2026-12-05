@@ -2119,9 +2119,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         // expand into full outlines as the camera approaches.
         if (showBorders && s >= 0.18f) drawVillages(canvas, w, s, ox, oy)
 
-        // trees
-        if (s >= 5f) {
-            val ts = s * 1.55f
+        // Trees fade in across a zoom band instead of popping into view at one threshold.
+        if (s >= 3.4f) {
+            val treeAlpha = ((s - 3.4f) / 1.6f * 255f).toInt().coerceIn(0, 255)
+            val previousBitmapAlpha = bmpPaint.alpha
+            bmpPaint.alpha = treeAlpha
+            val ts = max(7f * dp, s * 1.55f)
             for (y in vy0..vy1) for (x in vx0..vx1) {
                 val i = y * w.w + x
                 val biomeTile = w.tiles[i].toInt()
@@ -2137,7 +2140,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (treeKind >= 0 && w.fire[i].toInt() == 0) {
                     val cx = ox + (x + 0.5f) * s
                     val bottom = oy + (y + 1f) * s
-                    if (biomeTile == Tile.ENCHANTED || biomeTile == Tile.CELESTIAL || biomeTile == Tile.PARADOX || biomeTile == Tile.SINGULARITY || biomeTile == Tile.SPIRIT_GROVE) {
+                    if (treeAlpha >= 150 && (biomeTile == Tile.ENCHANTED || biomeTile == Tile.CELESTIAL || biomeTile == Tile.PARADOX || biomeTile == Tile.SINGULARITY || biomeTile == Tile.SPIRIT_GROVE)) {
                         addPaint.color = when (biomeTile) {
                             Tile.CELESTIAL -> 0x66FFE7A0
                             Tile.PARADOX -> 0x668D78C7
@@ -2151,6 +2154,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     canvas.drawBitmap(sprites.tree(treeKind), null, dst, bmpPaint)
                 }
             }
+            bmpPaint.alpha = previousBitmapAlpha
         }
 
         // Regional climate particles: deterministic, camera-clipped and independent of simulation state.
@@ -2219,11 +2223,33 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
         }
 
+        // At regional zoom, show small kingdom-coloured building footprints. They
+        // dissolve into the actual building sprites as the player zooms closer.
+        if (s in 0.72f..1.7f) {
+            val markerAlpha = ((1.7f - s) / 0.65f * 175f).toInt().coerceIn(0, 175)
+            for (v in w.villages) {
+                val kingdomColor = w.kingdomById(v.kingdomId)?.color ?: 0xFFCC4444.toInt()
+                fill.color = (markerAlpha shl 24) or (kingdomColor and 0x00FFFFFF)
+                for (b in v.buildings) {
+                    val bt = b.bt
+                    if (b.x + bt.w < vx0 || b.x > vx1 || b.y + bt.h < vy0 || b.y > vy1) continue
+                    val cx = ox + (b.x + bt.w * 0.5f) * s
+                    val cy = oy + (b.y + bt.h * 0.5f) * s
+                    val marker = max(1f * dp, min(2.8f * dp, s * 1.6f))
+                    canvas.drawRoundRect(cx - marker, cy - marker * 0.7f,
+                        cx + marker, cy + marker * 0.7f, 0.8f * dp, 0.8f * dp, fill)
+                }
+            }
+        }
+
         // Settlements develop visible streets between their civic center and buildings.
         if (s >= 1.5f) drawSettlementRoads(canvas, w, s, ox, oy, vx0, vy0, vx1, vy1)
 
-        // buildings of every era, in the style of the people who built them
-        if (s >= 1.5f) {
+        // Buildings of every era fade into their detailed sprites instead of popping in.
+        if (s >= 1.15f) {
+            val buildingAlpha = ((s - 1.15f) / 0.55f * 255f).toInt().coerceIn(0, 255)
+            val previousBitmapAlpha = bmpPaint.alpha
+            bmpPaint.alpha = buildingAlpha
             for (v in w.villages) {
                 val style = STYLE_OF_SPECIES[Sp.all[v.speciesId].key] ?: 0
                 val k = w.kingdomById(v.kingdomId)
@@ -2281,6 +2307,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     if (s >= 3.5f) drawArchitectureAccents(canvas, w, b.x, b.y, arch, dst, roof)
                 }
             }
+            bmpPaint.alpha = previousBitmapAlpha
         }
 
         drawTowers(canvas, w, s, ox, oy)
@@ -2625,10 +2652,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val cy = oy + c.y * s
             if (cx < -80 || cx > width + 80 || cy < -80 || cy > height + 80) continue
             val sp = c.sp
-            if (s < 2.5f) {
-                fill.color = sp.color
-                canvas.drawRect(cx - 1.5f * dp, cy - 1.5f * dp, cx + 1.5f * dp, cy + 1.5f * dp, fill)
-                continue
+            // Distant creatures remain legible as species-coloured map pins. Their
+            // animated sprites fade in smoothly between regional and close zoom.
+            val spriteBlend = ((s - 1.8f) / 1.0f).coerceIn(0f, 1f)
+            if (spriteBlend < 1f) {
+                val markerAlpha = ((1f - spriteBlend) * 235f).toInt().coerceIn(0, 235)
+                fill.color = (markerAlpha shl 24) or (sp.color and 0x00FFFFFF)
+                val markerRadius = (1.6f + spriteBlend * 0.8f) * dp
+                canvas.drawCircle(cx, cy, markerRadius, fill)
+                if (spriteBlend <= 0f) continue
             }
             val moving = c.hasTarget || c.chase != null
             val speedUp = if (c.fleeing || c.chase != null) 14 else 9
@@ -2666,7 +2698,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 canvas.restore()
             }
             dst.set(px - sz / 2, cy - sz * 0.88f + bob + flyLift - sz * breathe, px + sz / 2, cy + sz * 0.12f + bob + flyLift)
+            val previousBitmapAlpha = bmpPaint.alpha
+            bmpPaint.alpha = (spriteBlend * 255f).toInt().coerceIn(0, 255)
             canvas.drawBitmap(sprites.creature(sp, frame, c.faceRight, if (sp.kind == Kind.MONSTER) 0 else c.id), null, dst, bmpPaint)
+            bmpPaint.alpha = previousBitmapAlpha
             if (sp.kind == Kind.SAPIENT && s >= 5f) { drawCarry(canvas, c, px, cy + flyLift, sz); drawTool(canvas, w, c, px, cy + flyLift, sz) }
             if (sp.kind == Kind.SAPIENT) {
                 val k = w.kingdomById(c.kingdomId)
