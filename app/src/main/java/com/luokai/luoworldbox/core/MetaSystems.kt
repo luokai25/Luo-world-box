@@ -43,6 +43,7 @@ class MetaPerson(
     var generation: Int = 0
 ) : Serializable {
     var deathYear: Int = -1
+    var partnerId: Int = -1
 }
 
 private class WorldMetaState : Serializable {
@@ -55,7 +56,7 @@ private class MetaEnvelope(val fingerprint: String, val state: WorldMetaState) :
 
 object MetaSystems {
     private const val MAGIC = 0x4C57424D // "LWBM"
-    private const val VERSION = 1
+    private const val VERSION = 2
     private val states = WeakHashMap<World, WorldMetaState>()
 
     @Synchronized
@@ -116,6 +117,8 @@ object MetaSystems {
         val family = createFamily(s, world, first, first.id, second.id)
         moveToFamily(s, a, family)
         moveToFamily(s, b, family)
+        a.partnerId = second.id
+        b.partnerId = first.id
     }
 
     /** Children inherit their mother's house while retaining both parent links. */
@@ -129,6 +132,8 @@ object MetaSystems {
         moveToFamily(s, childRecord, family)
         childRecord.motherId = mother.id
         childRecord.fatherId = father.id
+        motherRecord.partnerId = father.id
+        fatherRecord.partnerId = mother.id
         childRecord.generation = maxOf(motherRecord.generation, fatherRecord.generation) + 1
         family.births++
     }
@@ -152,6 +157,14 @@ object MetaSystems {
 
     @Synchronized
     fun person(world: World, id: Int): MetaPerson? = state(world).people[id]
+
+    /** Returns only an explicitly recorded partner; no relationship is guessed from proximity. */
+    @Synchronized
+    fun partner(world: World, creatureId: Int): MetaPerson? {
+        val s = state(world)
+        val partnerId = s.people[creatureId]?.partnerId ?: -1
+        return s.people[partnerId]
+    }
 
     @Synchronized
     fun people(world: World, familyId: Int): List<MetaPerson> {
@@ -205,6 +218,7 @@ object MetaSystems {
                     out.writeInt(person.fatherId)
                     out.writeInt(person.generation)
                     out.writeInt(person.deathYear)
+                    out.writeInt(person.partnerId)
                 }
             }
             try {
@@ -220,7 +234,9 @@ object MetaSystems {
 
     private fun readBinary(file: File, world: World): WorldMetaState? = try {
         DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
-            if (input.readInt() != MAGIC || input.readInt() != VERSION) return@use null
+            if (input.readInt() != MAGIC) return@use null
+            val version = input.readInt()
+            if (version !in 1..VERSION) return@use null
             if (input.readUTF() != fingerprint(world)) return@use null
             val s = WorldMetaState()
             s.nextFamilyId = input.readInt().coerceAtLeast(1)
@@ -243,6 +259,7 @@ object MetaSystems {
                     input.readInt(), input.readInt(), input.readInt(), input.readInt()
                 )
                 person.deathYear = input.readInt()
+                if (version >= 2) person.partnerId = input.readInt()
                 s.people[person.creatureId] = person
             }
             s
