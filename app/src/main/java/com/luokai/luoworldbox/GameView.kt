@@ -31,6 +31,7 @@ import com.luokai.luoworldbox.core.Report
 import com.luokai.luoworldbox.core.MetaSystems
 import com.luokai.luoworldbox.core.IdentitySystems
 import com.luokai.luoworldbox.core.PoliticsSystems
+import com.luokai.luoworldbox.core.SubspeciesSystems
 import com.luokai.luoworldbox.core.DimensionalSystems
 import com.luokai.luoworldbox.core.GodSystems
 import com.luokai.luoworldbox.core.DivineTier
@@ -3692,26 +3693,66 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
 
     private fun drawCreatureInspectionPanel(canvas: Canvas, p: RectF, body: RectF, c: Creature) {
-        val tabs = arrayOf("OVERVIEW", "LIFE", "SOCIETY", "POWER", "BONDS")
-        val tabTop = body.top + 2f * dp
-        val tabH = 30f * dp
-        val gap = 3f * dp
-        val tabW = (body.width() - 10f * dp - gap * (tabs.size - 1)) / tabs.size
-        for (i in tabs.indices) {
-            val left = body.left + 5f * dp + i * (tabW + gap)
-            val r = RectF(left, tabTop, left + tabW, tabTop + tabH)
-            fill.color = if (i == panelCreatureTab) 0xFF315D43.toInt() else 0xFF202D27.toInt()
+        val tabIcons = arrayOf("◈", "⌛", "⚑", "✧", "♡")
+        val rail = RectF(body.left + 4f * dp, body.top + 5f * dp, body.left + 42f * dp, body.bottom - 5f * dp)
+        fill.color = 0xFF19231E.toInt()
+        canvas.drawRoundRect(rail, 6f * dp, 6f * dp, fill)
+
+        val statusCard = RectF(body.left + 49f * dp, body.top + 5f * dp, body.right - 5f * dp, body.top + 39f * dp)
+        fill.color = 0xFF29382F.toInt()
+        canvas.drawRoundRect(statusCard, 5f * dp, 5f * dp, fill)
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        text.textSize = 8f * dp
+        text.color = 0xFFFFD27A.toInt()
+        canvas.drawText("STATUSES", statusCard.left + 6f * dp, statusCard.top + 10f * dp, text)
+        val statuses = listOf(
+            if (c.burning > 0f) "🔥 Burning" else if (c.infected >= 0f) "☣ Infected" else if (c.frozen > 0f) "❄ Frozen" else "✦ Stable",
+            if (c.sleeping) "☾ Sleeping" else if (c.fleeing) "↗ Fleeing" else if (c.inside) "⌂ Sheltered" else "• Active",
+            if (c.meditating) "✧ Meditating" else if (c.realm > 0) "✦ Cultivator" else "♙ Mortal"
+        )
+        val statusW = (statusCard.width() - 14f * dp) / 3f
+        for (i in statuses.indices) {
+            val x = statusCard.left + 7f * dp + i * statusW
+            text.textSize = 7.2f * dp
+            text.color = if (i == 0 && (c.burning > 0f || c.infected >= 0f || c.frozen > 0f)) 0xFFFFA28D.toInt() else 0xFFB9D8BC.toInt()
+            canvas.drawText(fitPanelSingleLine(statuses[i], statusW - 4f * dp), x, statusCard.top + 27f * dp, text)
+        }
+        val inventoryCard = RectF(body.left + 49f * dp, body.top + 43f * dp, body.right - 5f * dp, body.top + 78f * dp)
+        fill.color = 0xFF29382F.toInt()
+        canvas.drawRoundRect(inventoryCard, 5f * dp, 5f * dp, fill)
+        text.textSize = 8f * dp
+        text.color = 0xFFFFD27A.toInt()
+        canvas.drawText("INVENTORY", inventoryCard.left + 6f * dp, inventoryCard.top + 10f * dp, text)
+        val inventory = listOf(
+            "⚔ " + if (c.weapon != 0) Items.describe(c.weapon) else "Empty",
+            "🛡 " + if (c.armor != 0) Items.describe(c.armor) else "Empty",
+            "⛏ " + if (c.tool != 0) Items.describe(c.tool) else "Empty",
+            "🎒 " + if (c.carry != 0) Items.describe(c.carry) + " ×" + c.carryN else "Empty"
+        )
+        val inventoryW = (inventoryCard.width() - 14f * dp) / 4f
+        for (i in inventory.indices) {
+            val x = inventoryCard.left + 7f * dp + i * inventoryW
+            text.textSize = 7f * dp
+            text.color = 0xFFD5E0D5.toInt()
+            canvas.drawText(fitPanelSingleLine(inventory[i], inventoryW - 4f * dp), x, inventoryCard.top + 27f * dp, text)
+        }
+
+        for (i in tabIcons.indices) {
+            val top = rail.top + 6f * dp + i * 39f * dp
+            val r = RectF(rail.left + 4f * dp, top, rail.right - 4f * dp, top + 33f * dp)
+            fill.color = if (i == panelCreatureTab) 0xFF315D43.toInt() else 0xFF26342C.toInt()
             canvas.drawRoundRect(r, 5f * dp, 5f * dp, fill)
-            stroke.color = if (i == panelCreatureTab) 0xFFFFD27A.toInt() else 0xFF52695A.toInt()
+            stroke.color = if (i == panelCreatureTab) 0xFF79E7FF.toInt() else 0xFF536858.toInt()
             stroke.strokeWidth = if (i == panelCreatureTab) 1.4f * dp else 0.8f * dp
             canvas.drawRoundRect(r, 5f * dp, 5f * dp, stroke)
-            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
             text.textAlign = Paint.Align.CENTER
-            text.textSize = 7.5f * dp
+            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            text.textSize = 16f * dp
             text.color = if (i == panelCreatureTab) 0xFFFFE7B0.toInt() else 0xFFB8C9B8.toInt()
-            canvas.drawText(tabs[i], r.centerX(), r.centerY() + 2.5f * dp, text)
+            canvas.drawText(tabIcons[i], r.centerX(), r.centerY() + 5f * dp, text)
         }
-        val content = RectF(body.left + 5f * dp, tabTop + tabH + 7f * dp,
+        val content = RectF(body.left + 49f * dp, body.top + 84f * dp,
             body.right - 5f * dp, body.bottom - 5f * dp)
         fill.color = 0xFF202B26.toInt()
         canvas.drawRoundRect(content, 7f * dp, 7f * dp, fill)
@@ -3728,87 +3769,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val person = w?.let { MetaSystems.person(it, c.id) }
         val family = if (w != null && person != null) MetaSystems.family(w, person.familyId) else null
         val identity = w?.let { IdentitySystems.person(it, c.id) }
-        if (panelCreatureTab == 0) {
-            val vitals = RectF(content.left + 7f * dp, content.top + 7f * dp, content.right - 7f * dp, content.top + 72f * dp)
-            fill.color = 0xFF2B3B32.toInt()
-            canvas.drawRoundRect(vitals, 6f * dp, 6f * dp, fill)
-            text.textAlign = Paint.Align.LEFT
-            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            text.textSize = 9f * dp
-            text.color = 0xFFFFD98A.toInt()
-            canvas.drawText("HEALTH  ${c.hp.toInt()} / ${c.maxHp.toInt()}", vitals.left + 9f * dp, vitals.top + 14f * dp, text)
-            val hpBar = RectF(vitals.left + 9f * dp, vitals.top + 20f * dp, vitals.right - 9f * dp, vitals.top + 29f * dp)
-            fill.color = 0xFF552F2C.toInt(); canvas.drawRoundRect(hpBar, 4f * dp, 4f * dp, fill)
-            fill.color = 0xFF20C653.toInt()
-            canvas.drawRoundRect(hpBar.left, hpBar.top, hpBar.left + hpBar.width() * (c.hp / c.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), hpBar.bottom, 4f * dp, 4f * dp, fill)
-            val mini = listOf(
-                Triple("HUNGER", c.hunger.coerceIn(0f, 1f), 0xFFFFD94A.toInt()),
-                Triple("MANA", if (c.maxMana > 0f) (c.mana / c.maxMana).coerceIn(0f, 1f) else 0f, 0xFF36C8F0.toInt()),
-                Triple("SHIELD", if (c.maxHp > 0f) (c.shield / c.maxHp).coerceIn(0f, 1f) else 0f, 0xFF62C77A.toInt())
-            )
-            val gapX = 7f * dp
-            val miniW = (vitals.width() - 18f * dp - gapX * 2f) / 3f
-            for (i in mini.indices) {
-                val x = vitals.left + 9f * dp + i * (miniW + gapX)
-                text.textSize = 7f * dp; text.color = 0xFFCAD8CB.toInt()
-                canvas.drawText(mini[i].first, x, vitals.top + 43f * dp, text)
-                val track = RectF(x, vitals.top + 49f * dp, x + miniW, vitals.top + 56f * dp)
-                fill.color = 0xFF111A16.toInt(); canvas.drawRoundRect(track, 3f * dp, 3f * dp, fill)
-                fill.color = mini[i].third
-                canvas.drawRoundRect(track.left, track.top, track.left + track.width() * mini[i].second, track.bottom, 3f * dp, 3f * dp, fill)
-            }
-            text.textAlign = Paint.Align.CENTER
-            text.textSize = 8f * dp
-            text.color = 0xFFB9D4BD.toInt()
-            val badges = listOf(
-                if (c.burning > 0f) "🔥 BURNING" else if (c.infected >= 0f) "☣ INFECTED" else if (c.frozen > 0f) "❄ FROZEN" else if (c.mad > 0f) "☠ MAD" else "✦ STABLE",
-                if (c.sleeping) "☾ SLEEPING" else if (c.fleeing) "↗ FLEEING" else if (c.inside) "⌂ SHELTERED" else "• ACTIVE",
-                if (c.meditating) "✧ MEDITATING" else if (c.realm > 0) "✦ CULTIVATOR" else "♙ MORTAL"
-            )
-            val badgeW = (vitals.width() - 12f * dp) / 3f
-            for (i in badges.indices) {
-                val x = vitals.left + 6f * dp + i * badgeW
-                fill.color = 0xFF1B2922.toInt()
-                canvas.drawRoundRect(x, vitals.bottom + 3f * dp, x + badgeW - 3f * dp, vitals.bottom + 22f * dp, 4f * dp, 4f * dp, fill)
-                text.color = 0xFFB8D6B5.toInt()
-                canvas.drawText(badges[i], x + (badgeW - 3f * dp) / 2f, vitals.bottom + 16f * dp, text)
-            }
-            val gear = listOf(
-                Triple("⚔", "WEAPON", if (c.weapon != 0) Items.describe(c.weapon) else "None"),
-                Triple("⛏", "TOOL", if (c.tool != 0) Items.describe(c.tool) else "None"),
-                Triple("🛡", "ARMOUR", if (c.armor != 0) Items.describe(c.armor) else "None"),
-                Triple("🎒", "CARRY", if (c.carry != 0) "${Items.describe(c.carry)} ×${c.carryN}" else "Empty")
-            )
-            val gearW = (vitals.width() - 20f * dp) / 4f
-            for (i in gear.indices) {
-                val x = vitals.left + 7f * dp + i * (gearW + 3f * dp)
-                val r = RectF(x, vitals.bottom + 26f * dp, x + gearW, vitals.bottom + 55f * dp)
-                fill.color = 0xFF26372E.toInt()
-                canvas.drawRoundRect(r, 4f * dp, 4f * dp, fill)
-                stroke.color = 0xFF617A60.toInt(); stroke.strokeWidth = 0.8f * dp
-                canvas.drawRoundRect(r, 4f * dp, 4f * dp, stroke)
-                text.textAlign = Paint.Align.LEFT
-                text.textSize = 8f * dp; text.color = 0xFFFFD27A.toInt()
-                canvas.drawText("${gear[i].first} ${gear[i].second}", r.left + 4f * dp, r.top + 11f * dp, text)
-                text.textSize = 7.5f * dp; text.color = 0xFFD3E0D3.toInt()
-                canvas.drawText(fitPanelSingleLine(gear[i].third, r.width() - 8f * dp), r.left + 4f * dp, r.top + 23f * dp, text)
-            }
-            val summary = listOf(
-                "KILLS ${c.kills}",
-                "TOWER ${c.towerWins}",
-                "SKILLS ${c.skill.count { it > 0f }}",
-                "BOONS ${java.lang.Long.bitCount(c.divineBlessings)}"
-            )
-            val summaryW = (vitals.width() - 15f * dp) / summary.size
-            for (i in summary.indices) {
-                val x = vitals.left + 6f * dp + i * (summaryW + 1f * dp)
-                fill.color = 0xFF18241E.toInt()
-                canvas.drawRoundRect(x, vitals.bottom + 59f * dp, x + summaryW, vitals.bottom + 78f * dp, 4f * dp, 4f * dp, fill)
-                text.textAlign = Paint.Align.CENTER
-                text.textSize = 7.5f * dp; text.color = 0xFF9ED7A4.toInt()
-                canvas.drawText(summary[i], x + summaryW / 2f, vitals.bottom + 72f * dp, text)
-            }
-        }
         when (panelCreatureTab) {
             0 -> {
                 addSection("VITALS", listOf(
@@ -3872,12 +3832,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Culture" to (identity?.let { IdentitySystems.group(w!!, it.cultureId)?.name } ?: "Unassigned"),
                     "Language" to (identity?.let { IdentitySystems.group(w!!, it.languageId)?.name } ?: "Unassigned"),
                     "Religion" to (identity?.let { IdentitySystems.group(w!!, it.religionId)?.name } ?: "Unassigned"),
+                    "Subspecies" to (w?.let { SubspeciesSystems.groupForCreature(it, c.id)?.name } ?: c.sp.name),
+                    "Adaptation" to (w?.let { SubspeciesSystems.groupForCreature(it, c.id)?.let { group -> (group.adaptationStrength * 100f).toInt().toString() + "% · " + SubspeciesSystems.terrainName(group.terrainId) } } ?: "Unrecorded"),
                     "Sect" to (w?.sects?.firstOrNull { it.id == c.sectId }?.name ?: "None")
                 ))
                 addSection("SETTLEMENT", listOf(
                     "Population" to (village?.pop?.toString() ?: "—"),
                     "Food" to (village?.food?.toInt()?.toString() ?: "—"),
-                    "Buildings" to (village?.buildings?.size?.toString() ?: "—")
+                    "Buildings" to (village?.buildings?.size?.toString() ?: "—"),
+                    "Houses" to (village?.houses?.size?.toString() ?: "—"),
+                    "Wood" to (village?.wood?.toString() ?: "—"),
+                    "Stone" to (village?.stone?.toString() ?: "—"),
+                    "Metal" to (village?.metal?.toString() ?: "—"),
+                    "Gold" to (village?.gold?.toString() ?: "—"),
+                    "Known technologies" to (village?.techCount()?.toString() ?: "—")
                 ))
             }
             3 -> {
@@ -3915,7 +3883,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         var totalRowsHeight = 0f
         for (row in rows) totalRowsHeight += if (row.first.isNotEmpty()) 31f * dp else 20f * dp
-        val overviewOffset = if (panelCreatureTab == 0) 164f * dp else 8f * dp
+        val overviewOffset = 8f * dp
         val scrollMax = max(0f, totalRowsHeight + overviewOffset - content.height() + 10f * dp)
         panelScroll = panelScroll.coerceIn(0f, scrollMax)
         canvas.save()
