@@ -921,7 +921,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val type = Content.BUILDINGS.getOrNull(building.type)
                 CanvasMenuEntry(type?.name ?: "Unknown structure", "Level ${building.level} · ${type?.cat ?: "Structure"}",
                     "Position ${building.x}, ${building.y} · Footprint ${type?.w ?: 1} × ${type?.h ?: 1}") {
-                    showPanel(type?.name ?: "Building", buildString {
+                    val style = STYLE_OF_SPECIES[Sp.all.getOrNull(village.speciesId)?.key] ?: 0
+                    val roof = kingdom?.color ?: 0xFFCC4444.toInt()
+                    val portrait = sprites.building(building.type, style, roof)
+                    showBuildingPanel(type?.name ?: "Building", buildString {
                         appendLine("BUILDING PROFILE")
                         appendLine("Category: ${type?.cat ?: "Unknown"}")
                         appendLine("Level: ${building.level}")
@@ -933,7 +936,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         appendLine()
                         appendLine("SETTLEMENT")
                         appendLine("${village.name} · ${kingdom?.name ?: "Independent"}")
-                    })
+                    }, portrait, "${village.name}  •  ${type?.cat ?: "Structure"}")
                 }
             }
             showCanvasMenu("${village.name} · Buildings", "${cards.size} structures listed", cards)
