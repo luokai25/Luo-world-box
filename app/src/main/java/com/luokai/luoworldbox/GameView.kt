@@ -2896,11 +2896,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val label = "${p.name.uppercase()} · X $tileX Y $tileY · $footprint"
         val labelWidth = (text.measureText(label) + 14f * dp).coerceAtMost(width - 12f * dp)
         val labelLeft = (previewX + 14f * dp).coerceIn(6f * dp, width - labelWidth - 6f * dp)
-        val labelTop = (previewY - 34f * dp).coerceIn(8f * dp, height - 30f * dp)
+        // Keep the footprint label in the playable world viewport, above the
+        // bottom tool palette, even when the target is near the screen edge.
+        val labelMaxTop = (barTop - 31f * dp).coerceAtLeast(8f * dp)
+        val labelTop = (previewY - 34f * dp).coerceIn(8f * dp, labelMaxTop)
         roundBox(canvas, labelLeft, labelTop, labelLeft + labelWidth, labelTop + 23f * dp,
             0xDD101820.toInt(), 0xFF79E7FF.toInt())
         text.color = Color.WHITE
+        val previousTextAlign = text.textAlign
+        text.textAlign = Paint.Align.CENTER
         canvas.drawText(label, labelLeft + labelWidth / 2f, labelTop + 15.5f * dp, text)
+        text.textAlign = previousTextAlign
     }
 
     // ------------------------------------------------------------------ HUD
