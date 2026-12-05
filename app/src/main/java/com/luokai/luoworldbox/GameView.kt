@@ -2113,9 +2113,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val vy1 = if (spatialViewEnabled) min(w.h - 1, (camY + pitchReach).toInt() + 2) else min(w.h - 1, ((height - oy) / s).toInt() + 1)
 
         // kingdom borders
-        // Keep kingdom outlines visible at whole-world zoom; finer civilization
-        // geometry (roads/buildings) still appears as the player zooms closer.
-        if (showBorders && s >= 0.55f) drawVillages(canvas, w, s, ox, oy)
+        // The overview uses compact kingdom pins; settlement boundaries and names
+        // expand into full outlines as the camera approaches.
+        if (showBorders && s >= 0.18f) drawVillages(canvas, w, s, ox, oy)
 
         // trees
         if (s >= 5f) {
@@ -2413,6 +2413,26 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val k = w.kingdomById(v.kingdomId) ?: continue
             val cx = ox + v.cx * s
             val cy = oy + v.cy * s
+            if (s < 0.55f) {
+                if (cx < -12f * dp || cx > width + 12f * dp ||
+                    cy < -12f * dp || cy > height + 12f * dp) continue
+                fill.color = k.color
+                canvas.drawCircle(cx, cy, 2.4f * dp, fill)
+                stroke.color = 0xDDFFFFFF.toInt()
+                stroke.strokeWidth = 1.1f * dp
+                canvas.drawCircle(cx, cy, 4.2f * dp, stroke)
+                if (v.id == k.capitalId && s >= 0.28f) {
+                    text.textSize = 9f * dp
+                    text.style = Paint.Style.STROKE
+                    text.strokeWidth = 2.5f * dp
+                    text.color = 0xCC000000.toInt()
+                    canvas.drawText(k.name, cx, cy - 7f * dp, text)
+                    text.style = Paint.Style.FILL
+                    text.color = k.color
+                    canvas.drawText(k.name, cx, cy - 7f * dp, text)
+                }
+                continue
+            }
             val radii = settlementBoundaryRadii
             for (i in 0 until count) {
                 val angle = i * (6.2831853f / count)
