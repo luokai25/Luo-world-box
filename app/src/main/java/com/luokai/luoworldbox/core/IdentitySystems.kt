@@ -301,6 +301,10 @@ object IdentitySystems {
     @Synchronized
     fun group(world: World, id: Int): IdentityGroup? = state(world).groups[id]
 
+    /** Returns a creature's persisted culture, language and religion assignments. */
+    @Synchronized
+    fun person(world: World, creatureId: Int): IdentityPerson? = state(world).people[creatureId]
+
     @Synchronized
     fun people(world: World, groupId: Int): List<IdentityPerson> {
         val s = state(world)
