@@ -1641,11 +1641,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 val family = person?.let { MetaSystems.family(w, it.familyId) }
                                 if (family != null) {
                                     val living = w.creatures.filter { it.alive }.associateBy { it.id }
-                                    val details = MetaSystems.people(w, family.id).joinToString("\\n") { member ->
+                                    val details = MetaSystems.people(w, family.id).joinToString("\n") { member ->
                                         val current = living[member.creatureId]
                                         "${member.name} · Gen ${member.generation}" + if (current == null) " · deceased" else " · ${current.sp.name}"
                                     }
-                                    showPanel(family.name, "FAMILY RECORD\\nFounded: Year ${family.foundedYear}\\nMembers: ${family.members.size}\\nBirths: ${family.births} · Deaths: ${family.deaths}\\n\\n$details")
+                                    showPanel(family.name, "FAMILY RECORD\nFounded: Year ${family.foundedYear}\nMembers: ${family.members.size}\nBirths: ${family.births} · Deaths: ${family.deaths}\n\n$details")
                                 }
                             } else if (ev.y in tabTop..tabBottom && tabIndex in 0..4) {
                                 panelCreatureTab = tabIndex
