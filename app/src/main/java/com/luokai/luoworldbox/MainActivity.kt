@@ -1312,7 +1312,7 @@ class MainActivity : Activity(), GameView.Host {
             "2. Select a power from the bottom bar, then tap or drag on the world to use it. The green ↶ button undoes the last supported terrain stroke. Open Creator controls to clear a selected power and return to inspection / camera mode.\n" +
             "3. In move mode, tap a creature, settlement, building or divine being to inspect its details. Tap the same spot again to cycle overlapping targets. Empty ground shows terrain type, coordinates and fire status.\n" +
             "   Creator Studio also has a two-tap creature relocation tool: select a living creature, then tap safe land. Undo/redo is available while the creature remains at the expected position.\n" +
-            "4. Open the World Atlas to reach the overview, settlements, kingdoms, diplomacy, technology, ecology, gods, the tower and the 4D universe.\n\n" +
+            "4. Open the World Atlas to reach the overview, settlements, kingdoms, diplomacy, technology, ecology, gods and the Tower of 99 Trials.\n\n" +
             "UNDERSTAND THE SIMULATION\n" +
             "• The world continues evolving: creatures live and die, families grow, settlements expand, technologies are discovered, and kingdoms form relationships and wage wars.\n" +
             "• Civilizations need food, wood, stone, housing and workers. Their priorities and local conditions affect how they develop.\n" +
