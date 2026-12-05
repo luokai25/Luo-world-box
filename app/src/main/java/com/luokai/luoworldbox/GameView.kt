@@ -841,7 +841,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (creature != null && currentWorld != null) {
             val children = currentWorld.creatures.filter { child ->
                 val record = MetaSystems.person(currentWorld, child.id)
-                child.alive && record != null && (record.motherId == creature.id || record.fatherId == creature.id)
+                record != null && (record.motherId == creature.id || record.fatherId == creature.id)
             }
             panelCreatureChildrenCount = children.size
             val partnerId = MetaSystems.partner(currentWorld, creature.id)?.creatureId
@@ -1673,7 +1673,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val record = MetaSystems.person(w, creature.id)
                                 val parentId = if (contentY < 290f * dp) record?.motherId ?: -1 else record?.fatherId ?: -1
-                                val parent = w.creatures.firstOrNull { it.id == parentId && it.alive }
+                                val parent = w.creatures.firstOrNull { it.id == parentId }
                                 if (parent != null) {
                                     val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
                                     val ageLabel = if (parent.isAdult) "Adult" else "Young"
@@ -1695,7 +1695,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                         "${parent.sp.name}  •  $ageLabel", parent)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
-                                contentY in 159f * dp..179f * dp &&
+                                contentY in 39f * dp..59f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val partner = w.creatures.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
                                 if (partner != null) {
@@ -3763,17 +3763,27 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 8f * dp
         text.color = 0xFFFFD27A.toInt()
         canvas.drawText("STATUSES", statusCard.left + 6f * dp, statusCard.top + 10f * dp, text)
+        val healthRatio = (c.hp / c.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f)
         val statuses = listOf(
-            if (c.burning > 0f) "🔥 Burning" else if (c.infected >= 0f) "☣ Infected" else if (c.frozen > 0f) "❄ Frozen" else "✦ Stable",
+            if (healthRatio < 0.5f) "♥ Wounded" else "♥ Healthy",
+            when {
+                c.burning > 0f -> "🔥 Burning"
+                c.infected >= 0f -> "☣ Infected"
+                c.frozen > 0f -> "❄ Frozen"
+                c.mad > 0f -> "☠ Mad"
+                else -> "✦ Stable"
+            },
             if (c.sleeping) "☾ Sleeping" else if (c.fleeing) "↗ Fleeing" else if (c.inside) "⌂ Sheltered" else "• Active",
-            if (c.meditating) "✧ Meditating" else if (c.realm > 0) "✦ Cultivator" else "♙ Mortal"
+            if (c.meditating) "✧ Meditating" else if (c.realm > 0) "✦ Cultivator" else "♙ Mortal",
+            if (c.divineBlessings != 0L || c.divinePatronId >= 0) "✧ Blessed" else "◇ Unblessed"
         )
-        val statusW = (statusCard.width() - 14f * dp) / 3f
+        val statusW = (statusCard.width() - 14f * dp) / statuses.size
         for (i in statuses.indices) {
             val x = statusCard.left + 7f * dp + i * statusW
-            text.textSize = 7.2f * dp
-            text.color = if (i == 0 && (c.burning > 0f || c.infected >= 0f || c.frozen > 0f)) 0xFFFFA28D.toInt() else 0xFFB9D8BC.toInt()
-            canvas.drawText(fitPanelSingleLine(statuses[i], statusW - 4f * dp), x, statusCard.top + 27f * dp, text)
+            text.textSize = 6.2f * dp
+            val alert = i == 0 && healthRatio < 0.5f || i == 1 && (c.burning > 0f || c.infected >= 0f || c.frozen > 0f || c.mad > 0f)
+            text.color = if (alert) 0xFFFFA28D.toInt() else 0xFFB9D8BC.toInt()
+            canvas.drawText(fitPanelSingleLine(statuses[i], statusW - 3f * dp), x, statusCard.top + 27f * dp, text)
         }
         val inventoryCard = RectF(body.left + 49f * dp, body.top + 43f * dp, body.right - 5f * dp, body.top + 78f * dp)
         fill.color = 0xFF29382F.toInt()
@@ -3937,13 +3947,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Best tower floor" to c.towerBestFloor.toString(),
                     "Tower power" to "${"%.1f".format(c.towerPower)}",
                     "Divine favor" to c.divineFavor.toInt().toString(),
-                    "Blessings" to java.lang.Long.bitCount(c.divineBlessings).toString()
+                    "Blessings" to java.lang.Long.bitCount(c.divineBlessings).toString(),
+                    "Spells known" to java.lang.Long.bitCount(c.spells).toString(),
+                    "Sect techniques" to java.lang.Long.bitCount(c.cultivationTechniques).toString(),
+                    "Divine techniques" to java.lang.Long.bitCount(c.divineTechniques).toString(),
+                    "Divine patron" to (w?.divineEntities?.firstOrNull { it.id == c.divinePatronId }?.name ?: "None"),
+                    "Divine discipline" to c.divineDisciplineRank.toString(),
+                    "Divine successor" to if (c.divineSuccessor) "Yes" else "No",
+                    "Ascended" to if (c.divineAscended) "Yes" else "No"
                 ))
                 val skills = c.skill.withIndex().filter { it.index in 1..12 && it.value > 0f }.sortedByDescending { it.value }.take(6)
                 addSection("DEVELOPED SKILLS", skills.map { Job.NAMES[it.index] to it.value.toInt().toString() })
             }
             else -> {
-                val partner = w?.creatures?.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
+                val partner = w?.creatures?.firstOrNull { it.id == panelCreaturePartnerId }
                 addSection("LOVER", listOf(
                     "Lover" to (partner?.let { it.name.ifBlank { it.sp.name } } ?: "No recorded lover"),
                     "Lover species" to (partner?.sp?.name ?: "—"),
@@ -3951,7 +3968,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Family" to (family?.name ?: "Not recorded"),
                     "Mother" to (person?.motherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
                     "Father" to (person?.fatherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
-                    "Partner" to (partner?.let { it.name.ifBlank { it.sp.name } } ?: "No recorded partner"),
                     "Children" to panelCreatureChildrenCount.toString(),
                     "Family members" to (if (w != null && family != null) MetaSystems.people(w, family.id).size.toString() else "—")
                 ))
@@ -3970,7 +3986,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             "VISION" to String.format("%.1f", c.sp.vision),
             "SKILLS" to c.skill.count { it > 0f }.toString(),
             "TOWER" to c.towerWins.toString(),
-            "BOONS" to java.lang.Long.bitCount(c.divineBlessings).toString()
+            "BOONS" to java.lang.Long.bitCount(c.divineBlessings).toString(),
+            "AGE" to "${c.age.toInt()}y",
+            "MANA" to "${c.mana.toInt()}/${c.maxMana.toInt()}",
+            "SHIELD" to c.shield.toInt().toString()
         ) else emptyList()
         var totalRowsHeight = 0f
         for (row in rows) totalRowsHeight += if (row.first.isNotEmpty()) 31f * dp else 20f * dp
@@ -3985,7 +4004,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             text.textSize = 8f * dp
             text.color = 0xFFFFD98A.toInt()
             canvas.drawText("OVERVIEW", content.left + 8f * dp, content.top + 13f * dp, text)
-            val cols = 3
+            val cols = 4
             val tileGap = 3f * dp
             val tileW = (content.width() - 16f * dp - tileGap * (cols - 1)) / cols
             val tileH = 24f * dp
@@ -4039,7 +4058,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val track = RectF(content.right - 4f * dp, content.top + 5f * dp, content.right - 2f * dp, content.bottom - 5f * dp)
             fill.color = 0xFF46564A.toInt()
             canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
-            val thumbH = max(22f * dp, track.height() * content.height() / totalRowsHeight)
+            val thumbH = max(22f * dp, track.height() * content.height() / (totalRowsHeight + overviewOffset))
             val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / scrollMax)
             fill.color = 0xFFFFD27A.toInt()
             canvas.drawRoundRect(track.left, thumbTop, track.right, thumbTop + thumbH, 2f * dp, 2f * dp, fill)
