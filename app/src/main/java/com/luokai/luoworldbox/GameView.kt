@@ -844,7 +844,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (!paused && !appPaused && !panelOpen) {
                     acc += dt * speeds[speedIdx]
                     var n = 0
-                    while (acc >= STEP && n < 10) {
+                    // At the new ×8 setting (32× the former base), the 100 ms frame-delta
+                    // clamp can require up to 13 fixed steps. Allow 16 so the cap
+                    // does not silently discard simulation time at the fastest setting.
+                    while (acc >= STEP && n < 16) {
                         try {
                             w.step(STEP)
                             DimensionalSystems.stepLifeForms(w, STEP)
@@ -870,7 +873,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         acc -= STEP
                         n++
                     }
-                    if (n == 10) acc = 0f
+                    if (n == 16) acc = 0f
                     for (snd in w.drainSounds()) sfx?.play(snd)
                     for (t in w.drainToasts()) {
                         toasts.add(t); toastLife.add(6f)
