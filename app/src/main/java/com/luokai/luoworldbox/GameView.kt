@@ -3126,6 +3126,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun dimensionalActionAt(x: Float, y: Float): String {
+        // Legacy dimensional editing is retained in the simulation layer, but its
+        // old on-screen control strip is retired from the player-facing interface.
+        return ""
         if (x < 62f * dp || x > 126f * dp) return ""
         if (!dimensionalView && y > 64f * dp) return ""
         return when {
