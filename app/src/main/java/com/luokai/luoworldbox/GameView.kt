@@ -3566,6 +3566,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         return result
     }
 
+    /** Truncate header text by measured pixel width, not an arbitrary character count. */
+    private fun fitPanelSingleLine(value: String, maxWidth: Float): String {
+        if (value.isEmpty() || maxWidth <= 0f) return ""
+        if (text.measureText(value) <= maxWidth) return value
+        val ellipsis = "…"
+        val prefixLimit = (maxWidth - text.measureText(ellipsis)).coerceAtLeast(0f)
+        var count = text.breakText(value, true, prefixLimit, null).coerceIn(0, value.length)
+        // Never leave a dangling UTF-16 high surrogate at the end of a truncated label.
+        if (count > 0 && count < value.length && Character.isHighSurrogate(value[count - 1])) count--
+        return value.substring(0, count).trimEnd() + ellipsis
+    }
+
     private fun drawCanvasPanel(canvas: Canvas) {
         val p = panelRect()
         fill.style = Paint.Style.FILL
@@ -3604,7 +3616,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         text.textSize = 18f * dp
         text.color = 0xFFFFE5A8.toInt()
-        val safeTitle = if (text.measureText(panelTitle) > p.width() - (titleX - p.left) - 82f * dp) panelTitle.take(24) + "…" else panelTitle
+        val titleMaxWidth = (p.width() - (titleX - p.left) - 82f * dp).coerceAtLeast(1f * dp)
+        val safeTitle = fitPanelSingleLine(panelTitle, titleMaxWidth)
         canvas.drawText(safeTitle, titleX, p.top + 45f * dp, text)
         if (panelHealth >= 0f) {
             val bar = RectF(titleX, p.top + 51f * dp, min(p.right - 62f * dp, titleX + 126f * dp), p.top + 59f * dp)
@@ -3616,7 +3629,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (panelSubtitle.isNotBlank()) {
             text.textSize = 8f * dp
             text.color = 0xFFC2D3C4.toInt()
-            val sub = if (text.measureText(panelSubtitle) > p.width() - 40f * dp) panelSubtitle.take(64) + "…" else panelSubtitle
+            val sub = fitPanelSingleLine(panelSubtitle, p.width() - 40f * dp)
             canvas.drawText(sub, p.left + 18f * dp, p.top + 61f * dp, text)
         }
 
