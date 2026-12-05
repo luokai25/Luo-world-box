@@ -30,6 +30,7 @@ import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
 import com.luokai.luoworldbox.core.MetaSystems
 import com.luokai.luoworldbox.core.IdentitySystems
+import com.luokai.luoworldbox.core.PoliticsSystems
 import com.luokai.luoworldbox.core.DimensionalSystems
 import com.luokai.luoworldbox.core.GodSystems
 import com.luokai.luoworldbox.core.DivineTier
@@ -3766,7 +3767,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 addSection("CIVILIZATION", listOf(
                     "Home village" to (village?.name ?: "No settlement"),
                     "Kingdom" to (kingdom?.name ?: "No kingdom"),
-                    "Alliance" to "Not recorded",
+                    "Alliance" to (if (w != null && kingdom != null) PoliticsSystems.alliances(w).firstOrNull { it.dissolvedYear < 0 && kingdom.id in it.memberIds }?.name ?: "No alliance" else "—"),
                     "Culture" to (identity?.let { IdentitySystems.group(w!!, it.cultureId)?.name } ?: "Unassigned"),
                     "Language" to (identity?.let { IdentitySystems.group(w!!, it.languageId)?.name } ?: "Unassigned"),
                     "Religion" to (identity?.let { IdentitySystems.group(w!!, it.religionId)?.name } ?: "Unassigned"),
