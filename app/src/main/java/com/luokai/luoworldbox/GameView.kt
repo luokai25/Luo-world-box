@@ -1616,7 +1616,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 val kingdom = w.kingdomById(creature.kingdomId)
                                 if (kingdom != null) {
                                     val members = w.villages.filter { it.kingdomId == kingdom.id }
-                                    showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: ${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" })
+                                    val leader = w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"
+                                    val details = members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" }
+                                    showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: $leader\n\n$details")
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 2 &&
                                 contentY in 79f * dp..99f * dp &&
@@ -1635,9 +1637,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 val parent = w.creatures.firstOrNull { it.id == parentId && it.alive }
                                 if (parent != null) {
                                     val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
+                                    val ageLabel = if (parent.isAdult) "Adult" else "Young"
                                     showCreaturePanel(parent.name.ifBlank { parent.sp.name }, Report.creature(w, parent),
                                         portrait, (parent.hp / parent.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                        "${parent.sp.name}  •  ${if (parent.isAdult) "Adult" else "Young"}", parent)
+                                        "${parent.sp.name}  •  $ageLabel", parent)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 contentY in 119f * dp..159f * dp &&
