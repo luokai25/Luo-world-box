@@ -3644,6 +3644,52 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val person = w?.let { MetaSystems.person(it, c.id) }
         val family = if (w != null && person != null) MetaSystems.family(w, person.familyId) else null
         val identity = w?.let { IdentitySystems.person(it, c.id) }
+        if (panelCreatureTab == 0) {
+            val vitals = RectF(content.left + 7f * dp, content.top + 7f * dp, content.right - 7f * dp, content.top + 72f * dp)
+            fill.color = 0xFF2B3B32.toInt()
+            canvas.drawRoundRect(vitals, 6f * dp, 6f * dp, fill)
+            text.textAlign = Paint.Align.LEFT
+            text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            text.textSize = 9f * dp
+            text.color = 0xFFFFD98A.toInt()
+            canvas.drawText("HEALTH  ${c.hp.toInt()} / ${c.maxHp.toInt()}", vitals.left + 9f * dp, vitals.top + 14f * dp, text)
+            val hpBar = RectF(vitals.left + 9f * dp, vitals.top + 20f * dp, vitals.right - 9f * dp, vitals.top + 29f * dp)
+            fill.color = 0xFF552F2C.toInt(); canvas.drawRoundRect(hpBar, 4f * dp, 4f * dp, fill)
+            fill.color = 0xFF20C653.toInt()
+            canvas.drawRoundRect(hpBar.left, hpBar.top, hpBar.left + hpBar.width() * (c.hp / c.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), hpBar.bottom, 4f * dp, 4f * dp, fill)
+            val mini = listOf(
+                Triple("HUNGER", c.hunger.coerceIn(0f, 1f), 0xFFFFD94A.toInt()),
+                Triple("MANA", if (c.maxMana > 0f) (c.mana / c.maxMana).coerceIn(0f, 1f) else 0f, 0xFF36C8F0.toInt()),
+                Triple("SHIELD", if (c.maxHp > 0f) (c.shield / c.maxHp).coerceIn(0f, 1f) else 0f, 0xFF62C77A.toInt())
+            )
+            val gapX = 7f * dp
+            val miniW = (vitals.width() - 18f * dp - gapX * 2f) / 3f
+            for (i in mini.indices) {
+                val x = vitals.left + 9f * dp + i * (miniW + gapX)
+                text.textSize = 7f * dp; text.color = 0xFFCAD8CB.toInt()
+                canvas.drawText(mini[i].first, x, vitals.top + 43f * dp, text)
+                val track = RectF(x, vitals.top + 49f * dp, x + miniW, vitals.top + 56f * dp)
+                fill.color = 0xFF111A16.toInt(); canvas.drawRoundRect(track, 3f * dp, 3f * dp, fill)
+                fill.color = mini[i].third
+                canvas.drawRoundRect(track.left, track.top, track.left + track.width() * mini[i].second, track.bottom, 3f * dp, 3f * dp, fill)
+            }
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 8f * dp
+            text.color = 0xFFB9D4BD.toInt()
+            val badges = listOf(
+                if (c.burning > 0f) "🔥 BURNING" else if (c.infected >= 0f) "☣ INFECTED" else "✦ STABLE",
+                if (c.sleeping) "☾ SLEEPING" else if (c.fleeing) "↗ FLEEING" else "• ACTIVE",
+                if (c.meditating) "✧ MEDITATING" else if (c.realm > 0) "✦ CULTIVATOR" else "♙ MORTAL"
+            )
+            val badgeW = (vitals.width() - 12f * dp) / 3f
+            for (i in badges.indices) {
+                val x = vitals.left + 6f * dp + i * badgeW
+                fill.color = 0xFF1B2922.toInt()
+                canvas.drawRoundRect(x, vitals.bottom + 3f * dp, x + badgeW - 3f * dp, vitals.bottom + 22f * dp, 4f * dp, 4f * dp, fill)
+                text.color = 0xFFB8D6B5.toInt()
+                canvas.drawText(badges[i], x + (badgeW - 3f * dp) / 2f, vitals.bottom + 16f * dp, text)
+            }
+        }
         when (panelCreatureTab) {
             0 -> {
                 addSection("VITALS", listOf(
@@ -3734,11 +3780,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         var totalRowsHeight = 0f
         for (row in rows) totalRowsHeight += if (row.first.isNotEmpty()) 31f * dp else 20f * dp
-        val scrollMax = max(0f, totalRowsHeight - content.height() + 10f * dp)
+        val overviewOffset = if (panelCreatureTab == 0) 102f * dp else 8f * dp
+        val scrollMax = max(0f, totalRowsHeight + overviewOffset - content.height() + 10f * dp)
         panelScroll = panelScroll.coerceIn(0f, scrollMax)
         canvas.save()
         canvas.clipRect(content.left, content.top, content.right, content.bottom)
-        var y = content.top + 8f * dp - panelScroll
+        var y = content.top + overviewOffset - panelScroll
         for (row in rows) {
             if (row.first.isNotEmpty()) {
                 val r = RectF(content.left + 5f * dp, y, content.right - 5f * dp, y + 24f * dp)
