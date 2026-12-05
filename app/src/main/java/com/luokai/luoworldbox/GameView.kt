@@ -4000,6 +4000,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val portraitDst = RectF(portraitBox.left + 3f * dp, portraitBox.top + 3f * dp, portraitBox.right - 3f * dp, portraitBox.bottom - 3f * dp)
             canvas.drawBitmap(portrait, null, portraitDst, bmpPaint)
         }
+        if (panelCreature != null) {
+            val nameplate = RectF(titleX - 5f * dp, p.top + 27f * dp, p.right - 59f * dp, p.top + 49f * dp)
+            fill.color = 0xFF101713.toInt()
+            canvas.drawRoundRect(nameplate, 4f * dp, 4f * dp, fill)
+            stroke.color = 0xFF61765D.toInt()
+            stroke.strokeWidth = 1f * dp
+            canvas.drawRoundRect(nameplate, 4f * dp, 4f * dp, stroke)
+            fill.color = 0xFF8BCB88.toInt()
+            canvas.drawRect(nameplate.left + 4f * dp, nameplate.top + 3f * dp, nameplate.left + 6f * dp, nameplate.bottom - 3f * dp, fill)
+        }
         text.textSize = 18f * dp
         text.color = if (panelCreature != null) 0xFF78D58C.toInt() else 0xFFFFE5A8.toInt()
         val titleMaxWidth = (p.width() - (titleX - p.left) - 82f * dp).coerceAtLeast(1f * dp)
