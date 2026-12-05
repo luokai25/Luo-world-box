@@ -863,6 +863,185 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         invalidate()
     }
 
+    /** Opens a navigable settlement dossier using the same paused in-world panel as creature inspection. */
+    private fun openVillageInspection(villageId: Int) {
+        val w = world ?: return
+        val village = w.villageById(villageId) ?: return
+        val kingdom = w.kingdomById(village.kingdomId)
+        val tier = com.luokai.luoworldbox.core.civ.SettlementSystems.tier(village.era, village.buildings.size)
+        val cap = com.luokai.luoworldbox.core.civ.SettlementSystems.villagePopulationLimit(village.capacity, tier.populationLimit)
+        val knownTech = Content.TECHS.filter { village.knows(it.id) }
+        val residents = w.creatures.filter { it.alive && it.villageId == village.id }
+        val entries = ArrayList<CanvasMenuEntry>()
+        entries += CanvasMenuEntry("Settlement overview", "${village.pop} / $cap residents · ${tier.name}",
+            "Food ${village.food.toInt()} · Wood ${village.wood} · Stone ${village.stone} · Ore ${village.ore} · Metal ${village.metal} · Gold ${village.gold}") {
+            showPanel(village.name, buildString {
+                appendLine("SETTLEMENT PROFILE")
+                appendLine("Type: ${tier.name}")
+                appendLine("Species: ${Sp.all.getOrNull(village.speciesId)?.name ?: "Unknown"}")
+                appendLine("Population: ${village.pop} / $cap")
+                appendLine("Housing: ${village.houses.size} homes")
+                appendLine("Buildings: ${village.buildings.size}")
+                appendLine("Fields: ${village.fields.size}")
+                appendLine("Era: ${Content.ERAS.getOrNull(village.era)?.name ?: "Unknown"}")
+                appendLine("Research: ${knownTech.size} / ${Content.TECHS.size} technologies")
+                appendLine("Research progress: ${(village.research * 100f).toInt()}%")
+                appendLine("Current research: ${Content.TECHS.getOrNull(village.curTech)?.name ?: "None"}")
+                appendLine()
+                appendLine("RESOURCES")
+                appendLine("Food ${village.food.toInt()} · Wood ${village.wood} · Ore ${village.ore}")
+                appendLine("Stone ${village.stone} · Metal ${village.metal} · Gold ${village.gold}")
+                appendLine("Faith ${village.faith.toInt()}")
+                appendLine()
+                appendLine("CIVIC CHARACTER")
+                appendLine("Military ${(village.warlike * 100).toInt()}% · Scholarship ${(village.scholarly * 100).toInt()}%")
+                appendLine("Spirituality ${(village.spiritual * 100).toInt()}% · Trade ${(village.mercantile * 100).toInt()}%")
+                appendLine("Kingdom: ${kingdom?.name ?: "Independent"}")
+                appendLine("Patron deity: ${GodSystems.PANTHEON.getOrNull(village.patronDeityId)?.name ?: "None"}")
+                appendLine("Cultivation sect: ${w.sects.firstOrNull { it.id == village.sectId }?.name ?: "None"}")
+                appendLine("Location: ${village.cx.toInt()}, ${village.cy.toInt()}")
+            })
+        }
+        entries += CanvasMenuEntry("Residents", "${residents.size} living creatures", "Open individual creature dossiers") {
+            val people = residents.sortedWith(compareByDescending<Creature> { it.isAdult }.thenBy { it.name }).take(80)
+            val cards = people.map { person ->
+                CanvasMenuEntry(person.name.ifBlank { person.sp.name },
+                    "${person.sp.name} · age ${person.age.toInt()} · HP ${person.hp.toInt()}",
+                    "${if (person.isAdult) "Adult" else "Young"} · ${if (person.male) "Male" else "Female"} · ${Job.NAMES[person.job.coerceIn(0, Job.NAMES.size - 1)]}") {
+                    val portrait = sprites.creature(person.sp, 0, person.faceRight, person.id)
+                    showCreaturePanel(person.name.ifBlank { person.sp.name }, Report.creature(w, person),
+                        portrait, (person.hp / person.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
+                        "${person.sp.name}  •  ${if (person.isAdult) "Adult" else "Young"}", person)
+                }
+            }
+            showCanvasMenu("${village.name} · Residents", "${people.size} of ${residents.size} residents shown", cards)
+        }
+        entries += CanvasMenuEntry("Buildings", "${village.buildings.size} structures", "Inspect each structure, level, footprint and technology") {
+            val cards = village.buildings.take(100).mapIndexed { index, building ->
+                val type = Content.BUILDINGS.getOrNull(building.type)
+                CanvasMenuEntry(type?.name ?: "Unknown structure", "Level ${building.level} · ${type?.cat ?: "Structure"}",
+                    "Position ${building.x}, ${building.y} · Footprint ${type?.w ?: 1} × ${type?.h ?: 1}") {
+                    showPanel(type?.name ?: "Building", buildString {
+                        appendLine("BUILDING PROFILE")
+                        appendLine("Category: ${type?.cat ?: "Unknown"}")
+                        appendLine("Level: ${building.level}")
+                        appendLine("Footprint: ${type?.w ?: 1} × ${type?.h ?: 1} tiles")
+                        appendLine("Technology: ${type?.tech ?: "Unknown"}")
+                        appendLine("Construction cost: ${type?.cost ?: 0}")
+                        appendLine("Housing capacity: ${type?.cap ?: 0}")
+                        appendLine("Location: ${building.x}, ${building.y}")
+                        appendLine()
+                        appendLine("SETTLEMENT")
+                        appendLine("${village.name} · ${kingdom?.name ?: "Independent"}")
+                    })
+                }
+            }
+            showCanvasMenu("${village.name} · Buildings", "${cards.size} structures listed", cards)
+        }
+        entries += CanvasMenuEntry("Knowledge & technology", "${knownTech.size} / ${Content.TECHS.size} unlocked",
+            "Era ${Content.ERAS.getOrNull(village.era)?.name ?: "Unknown"} · research ${(village.research * 100).toInt()}%") {
+            val cards = Content.TECHS.map { tech ->
+                val unlocked = village.knows(tech.id)
+                CanvasMenuEntry(tech.name, if (unlocked) "UNLOCKED · Level ${tech.level}" else "LOCKED · Level ${tech.level}",
+                    "Era: ${Content.ERAS.getOrNull(tech.era)?.name ?: "Unknown"} · Prerequisites: ${tech.prereq.size}") {
+                    showPanel(tech.name, "TECHNOLOGY\nStatus: ${if (unlocked) "Unlocked" else "Not yet researched"}\nLevel: ${tech.level}\nEra: ${Content.ERAS.getOrNull(tech.era)?.name ?: "Unknown"}\nResearch cost: ${tech.cost.toInt()}\nPrerequisites: ${tech.prereq.joinToString().ifBlank { "None" }}")
+                }
+            }
+            showCanvasMenu("${village.name} · Knowledge", "${knownTech.size} technologies unlocked", cards)
+        }
+        entries += CanvasMenuEntry("Kingdom & diplomacy", kingdom?.name ?: "Independent",
+            if (kingdom == null) "This settlement is not part of a kingdom" else "Inspect kingdom, ruler and relations") {
+            if (kingdom != null) openKingdomInspection(kingdom.id) else showPanel(village.name, "INDEPENDENT SETTLEMENT\nThis village has no kingdom allegiance.")
+        }
+        entries += CanvasMenuEntry("Cultivation & faith",
+            w.sects.firstOrNull { it.id == village.sectId }?.name ?: "No cultivation sect",
+            "Faith ${village.faith.toInt()} · Patron ${GodSystems.PANTHEON.getOrNull(village.patronDeityId)?.name ?: "None"}") {
+            val sect = w.sects.firstOrNull { it.id == village.sectId }
+            showPanel("Cultivation & faith", buildString {
+                appendLine("SPIRITUAL LIFE")
+                appendLine("Faith: ${village.faith.toInt()}")
+                appendLine("Patron deity: ${GodSystems.PANTHEON.getOrNull(village.patronDeityId)?.name ?: "None"}")
+                appendLine("Sect: ${sect?.name ?: "None"}")
+                if (sect != null) {
+                    appendLine("Master: ${sect.masterName}")
+                    appendLine("Members: ${sect.members}")
+                    appendLine("Element: ${if (sect.element >= 0) Content.ELEMENTS.getOrNull(sect.element) ?: "Unknown" else "Unaligned"}")
+                    appendLine("Founded: Year ${sect.founded}")
+                }
+            })
+        }
+        showCanvasMenu(village.name, "${tier.name}  ·  ${village.pop} residents  ·  ${kingdom?.name ?: "Independent"}", entries)
+    }
+
+    /** Kingdom dossier with drill-down into settlements, ruler and active diplomacy. */
+    private fun openKingdomInspection(kingdomId: Int) {
+        val w = world ?: return
+        val kingdom = w.kingdomById(kingdomId) ?: return
+        val settlements = w.villages.filter { it.kingdomId == kingdom.id }
+        val residents = w.creatures.filter { it.alive && it.kingdomId == kingdom.id }
+        val ruler = w.creatures.firstOrNull { it.id == kingdom.kingId }
+        val wars = w.kingdoms.filter { it.id != kingdom.id && w.atWar(kingdom.id, it.id) }
+        val alliance = PoliticsSystems.alliances(w).firstOrNull { it.dissolvedYear < 0 && kingdom.id in it.memberIds }
+        val entries = ArrayList<CanvasMenuEntry>()
+        entries += CanvasMenuEntry("Kingdom overview", "${kingdom.pop} people · ${settlements.size} settlements",
+            "${Sp.all.getOrNull(kingdom.speciesId)?.name ?: "Mixed"} · founded year ${kingdom.founded}") {
+            showPanel(kingdom.name, buildString {
+                appendLine("KINGDOM PROFILE")
+                appendLine("Species: ${Sp.all.getOrNull(kingdom.speciesId)?.name ?: "Unknown"}")
+                appendLine("Founded: Year ${kingdom.founded}")
+                appendLine("Population: ${kingdom.pop}")
+                appendLine("Settlements: ${settlements.size}")
+                appendLine("Living residents: ${residents.size}")
+                appendLine("Ruler: ${ruler?.name?.ifBlank { ruler.sp.name } ?: kingdom.kingName}")
+                appendLine("Capital: ${settlements.firstOrNull { it.id == kingdom.capitalId }?.name ?: "Not assigned"}")
+                appendLine("Active wars: ${wars.size}")
+                appendLine("Alliance: ${alliance?.name ?: "None"}")
+            })
+        }
+        entries += CanvasMenuEntry("Ruler", ruler?.name?.ifBlank { ruler.sp.name } ?: kingdom.kingName,
+            if (ruler == null) "No living ruler found" else "Open the ruler's full creature dossier") {
+            if (ruler != null) {
+                val portrait = sprites.creature(ruler.sp, 0, ruler.faceRight, ruler.id)
+                showCreaturePanel(ruler.name.ifBlank { ruler.sp.name }, Report.creature(w, ruler), portrait,
+                    (ruler.hp / ruler.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), "${ruler.sp.name}  •  Ruler", ruler)
+            } else showPanel(kingdom.name, "RULER\n${kingdom.kingName}\nNo living ruler is currently recorded.")
+        }
+        entries += CanvasMenuEntry("Settlements", "${settlements.size} villages and cities", "Open each settlement's full dossier") {
+            val cards = settlements.map { settlement ->
+                val tier = com.luokai.luoworldbox.core.civ.SettlementSystems.tier(settlement.era, settlement.buildings.size)
+                CanvasMenuEntry(settlement.name, "${settlement.pop} people · ${tier.name}",
+                    "${settlement.buildings.size} buildings · ${settlement.houses.size} homes") {
+                    openVillageInspection(settlement.id)
+                }
+            }
+            showCanvasMenu("${kingdom.name} · Settlements", "${cards.size} settlements", cards)
+        }
+        entries += CanvasMenuEntry("Population", "${residents.size} living creatures", "Browse residents and open their creature dossiers") {
+            val cards = residents.take(100).map { person ->
+                CanvasMenuEntry(person.name.ifBlank { person.sp.name }, "${person.sp.name} · age ${person.age.toInt()}",
+                    "HP ${person.hp.toInt()} · ${if (person.male) "Male" else "Female"}") {
+                    val portrait = sprites.creature(person.sp, 0, person.faceRight, person.id)
+                    showCreaturePanel(person.name.ifBlank { person.sp.name }, Report.creature(w, person), portrait,
+                        (person.hp / person.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), person.sp.name, person)
+                }
+            }
+            showCanvasMenu("${kingdom.name} · Population", "${cards.size} residents shown", cards)
+        }
+        entries += CanvasMenuEntry("Diplomacy & wars", "${wars.size} active enemies",
+            "Alliance: ${alliance?.name ?: "None"}") {
+            val cards = wars.map { enemy ->
+                CanvasMenuEntry(enemy.name, "AT WAR", "Population ${enemy.pop}") {
+                    showPanel(enemy.name, "FOREIGN KINGDOM\nPopulation: ${enemy.pop}\nFounded: Year ${enemy.founded}\nRelations: Active war with ${kingdom.name}")
+                }
+            }.toMutableList()
+            if (alliance != null) cards.add(0, CanvasMenuEntry(alliance.name, "ALLIANCE", "${alliance.memberIds.size} member kingdoms") {
+                showPanel(alliance.name, "ALLIANCE\nFounded: Year ${alliance.foundedYear}\nRenown: ${alliance.renown}\nWars won: ${alliance.warsWon}\nMembers: ${alliance.memberIds.mapNotNull { w.kingdomById(it)?.name }.joinToString()}")
+            })
+            showCanvasMenu("${kingdom.name} · Diplomacy", "${wars.size} wars · ${if (alliance == null) "No alliance" else alliance.name}", cards)
+        }
+        showCanvasMenu(kingdom.name, "${settlements.size} settlements  ·  ${kingdom.pop} population", entries)
+    }
+
     fun showBuildingPanel(title: String, body: String, portrait: Bitmap, subtitle: String) {
         panelTitle = title
         panelBody = body
@@ -1609,7 +1788,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 contentY in 39f * dp..59f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val village = w.villageById(creature.villageId)
-                                if (village != null) showPanel(village.name, Report.village(w, village))
+                                if (village != null) openVillageInspection(village.id)
                             } else if (creature != null && w != null && panelCreatureTab == 2 &&
                                 contentY in 59f * dp..79f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
@@ -1618,7 +1797,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     val members = w.villages.filter { it.kingdomId == kingdom.id }
                                     val leader = w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"
                                     val details = members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" }
-                                    showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: $leader\n\n$details")
+                                    openKingdomInspection(kingdom.id)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 2 &&
                                 contentY in 79f * dp..99f * dp &&
@@ -2049,8 +2228,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val distanceSquared = dx * dx + dy * dy
                 if (distanceSquared < v.radius * v.radius) {
                     hits.add(InspectionHit(distanceSquared, 3) {
-                        val report = Report.village(w, v) + "\n\nSETTLEMENT CENTER\nX: ${v.cx.toInt()}  Y: ${v.cy.toInt()}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
-                        ui.post { host.showInfo("Village ${v.name}", report) }
+                        ui.post { openVillageInspection(v.id) }
                     })
                 }
             }
