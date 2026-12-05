@@ -3725,9 +3725,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val gear = listOf(
                 Triple("⚔", "WEAPON", if (c.weapon != 0) Items.describe(c.weapon) else "None"),
                 Triple("⛏", "TOOL", if (c.tool != 0) Items.describe(c.tool) else "None"),
-                Triple("🛡", "ARMOUR", if (c.armor != 0) Items.describe(c.armor) else "None")
+                Triple("🛡", "ARMOUR", if (c.armor != 0) Items.describe(c.armor) else "None"),
+                Triple("🎒", "CARRY", if (c.carry != 0) "${Items.describe(c.carry)} ×${c.carryN}" else "Empty")
             )
-            val gearW = (vitals.width() - 20f * dp) / 3f
+            val gearW = (vitals.width() - 20f * dp) / 4f
             for (i in gear.indices) {
                 val x = vitals.left + 7f * dp + i * (gearW + 3f * dp)
                 val r = RectF(x, vitals.bottom + 26f * dp, x + gearW, vitals.bottom + 55f * dp)
@@ -3765,7 +3766,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Species" to c.sp.name,
                     "Sex" to if (c.male) "Male" else "Female",
                     "Hunger" to "${(c.hunger.coerceIn(0f, 1f) * 100).toInt()}%",
-                    "Current task" to if (c.sleeping) "Sleeping" else if (c.inside) "At home" else if (c.chase != null) "Fighting" else if (c.meditating) "Meditating" else "Living"
+                    "Current task" to when {
+                        c.sleeping -> "Sleeping"
+                        c.chase != null -> "Fighting"
+                        c.meditating -> "Meditating"
+                        c.act == Act.WORK -> when (c.job) {
+                            Job.WOOD -> "Chopping wood"; Job.FARM -> "Farming"; Job.MINE -> "Mining"
+                            Job.BUILD -> "Building"; Job.HUNT -> "Hunting"; Job.SMITH -> "Smithing"
+                            Job.SCHOLAR -> "Studying"; Job.SOLDIER -> "On duty"; Job.MERCHANT -> "Trading"
+                            Job.PRIEST -> "Praying"; Job.MAGE -> "Casting"; Job.CULTIVATOR -> "Cultivating"
+                            else -> "Working"
+                        }
+                        c.act == Act.GOTO_WORK -> "Going to work"
+                        c.act == Act.RETURN -> "Returning home"
+                        c.inside -> "At home"
+                        else -> "Wandering"
+                    }
                 ))
                 addSection("COMBAT & ATTRIBUTES", listOf(
                     "Kills" to c.kills.toString(),
