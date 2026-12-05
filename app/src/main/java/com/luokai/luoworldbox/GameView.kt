@@ -1557,8 +1557,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         val y0 = barTop + tabH + pad
         val y1 = y0 + btn + gap
-        // The first control is a real terrain undo.
-        if (x in pad..(pad + btn)) { undoEdit(); return }
+        // The first column exposes both directions of terrain history.
+        if (x in pad..(pad + btn)) {
+            if (y in y0..(y0 + btn)) undoEdit()
+            else if (y in y1..(y1 + btn)) redoEdit()
+            return
+        }
         val bx = pad + btn + gap
         if (x in bx..(bx + btn)) {
             if (y in y0..(y0 + btn)) paused = !paused
@@ -3167,9 +3171,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         val y0 = barTop + tabH + pad
         val y1 = y0 + btn + gap
-        // Undo, pause, speed
-        roundBox(canvas, pad, y0, pad + btn, y1 + btn, 0xFF315B4AL.toInt(), 0xFF8AC9A0L.toInt())
-        emoji(canvas, "↶", pad + btn / 2, (y0 + y1 + btn) / 2, 28 * dp)
+        // Separate undo and redo controls so terrain edits are recoverable in both directions.
+        roundBox(canvas, pad, y0, pad + btn, y0 + btn,
+            if (undoCount > 0) 0xFF315B4AL.toInt() else 0xFF28342EL.toInt(),
+            if (undoCount > 0) 0xFF8AC9A0L.toInt() else 0xFF526458L.toInt())
+        emoji(canvas, "↶", pad + btn / 2, y0 + btn / 2, 25 * dp)
+        roundBox(canvas, pad, y1, pad + btn, y1 + btn,
+            if (redoCount > 0) 0xFF315B4AL.toInt() else 0xFF28342EL.toInt(),
+            if (redoCount > 0) 0xFF8AC9A0L.toInt() else 0xFF526458L.toInt())
+        emoji(canvas, "↷", pad + btn / 2, y1 + btn / 2, 25 * dp)
         val bx = pad + btn + gap
         roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF22282AL.toInt(), if (paused) 0xFFFFC93CL.toInt() else 0xFF5A6A5AL.toInt())
         emoji(canvas, if (paused) "▶" else "⏸", bx + btn / 2, y0 + btn / 2, 24 * dp)
