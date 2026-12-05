@@ -113,10 +113,11 @@ object MetaSystems {
         val s = state(world)
         val a = register(s, world, first)
         val b = register(s, world, second)
-        if (a.familyId == b.familyId) return
-        val family = createFamily(s, world, first, first.id, second.id)
-        moveToFamily(s, a, family)
-        moveToFamily(s, b, family)
+        if (a.familyId != b.familyId) {
+            val family = createFamily(s, world, first, first.id, second.id)
+            moveToFamily(s, a, family)
+            moveToFamily(s, b, family)
+        }
         a.partnerId = second.id
         b.partnerId = first.id
     }
