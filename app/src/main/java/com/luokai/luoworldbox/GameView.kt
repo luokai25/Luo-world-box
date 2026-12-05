@@ -1612,6 +1612,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     val members = w.villages.filter { it.kingdomId == kingdom.id }
                                     showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: ${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" })
                                 }
+                            } else if (creature != null && w != null && panelCreatureTab == 2 &&
+                                ev.y in (contentTop + 71f * dp)..(contentTop + 91f * dp) &&
+                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                val kingdom = w.kingdomById(creature.kingdomId)
+                                val alliance = kingdom?.let { PoliticsSystems.alliances(w).firstOrNull { a -> a.dissolvedYear < 0 && it.id in a.memberIds } }
+                                if (alliance != null) {
+                                    val allies = alliance.memberIds.mapNotNull { w.kingdomById(it) }
+                                    showPanel(alliance.name, "ALLIANCE\nFounded: Year ${alliance.foundedYear}\nRenown: ${alliance.renown}\nWars won: ${alliance.warsWon}\nMembers: ${allies.size}\n\n" + allies.joinToString("\n") { "${it.name} · population ${it.pop}" })
+                                }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 ev.y in (contentTop + 59f * dp)..(contentTop + 99f * dp) &&
                                 ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
