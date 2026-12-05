@@ -3972,10 +3972,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             else -> {
                 val partner = w?.creatures?.firstOrNull { it.id == panelCreaturePartnerId }
+                val partnerStatus = when {
+                    partner == null -> "No recorded partner"
+                    partner.alive -> "Living"
+                    else -> "Deceased"
+                }
                 addSection("LOVER", listOf(
                     "Lover" to (partner?.let { it.name.ifBlank { it.sp.name } } ?: "No recorded lover"),
                     "Lover species" to (partner?.sp?.name ?: "—"),
                     "Lover age" to (partner?.let { "${it.age.toInt()} years" } ?: "—"),
+                    "Relationship status" to partnerStatus,
                     "Family" to (family?.name ?: "Not recorded"),
                     "Mother" to (person?.motherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
                     "Father" to (person?.fatherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
