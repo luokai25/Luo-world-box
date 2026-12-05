@@ -28,9 +28,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.luokai.luoworldbox.core.Climate
 import com.luokai.luoworldbox.core.BiomeSystems
-import com.luokai.luoworldbox.core.DivineSystems
 import com.luokai.luoworldbox.core.GodSystems
-import com.luokai.luoworldbox.core.DimensionalSystems
 import com.luokai.luoworldbox.core.WorldClimateSystems
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.KnowledgeSystems
@@ -334,16 +332,6 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⚙️  Settings & help", "INTERFACE", "Map layers, minimap, sound, controls and project information") { showSettingsHub() }
         )
         showAtlasPanel("LUO WORLD ATLAS", "A living-world control room • Select a record or system to inspect", entries)
-    }
-
-    private fun showDimensionalStudio() {
-        view.queryGame({ w -> DimensionalSystems.describe(w) }) {
-            showAtlasText(
-                "FOUR-DIMENSIONAL UNIVERSE",
-                "Live spatial axis W • projected tesseracts • player construction",
-                it + "\n\nLIVE CONTROLS\n• 4D VIEW toggles the dimensional projection.\n• Z− / Z+ moves through the vertical spatial slice.\n• W− / W+ moves your observer along the fourth spatial axis.\n• Every Z/W slice reveals seeded four-dimensional biomes, resources and dimensional hazards.\n• CREATE, then tap the world to place a 4D structure; each creation cycles through a distinct form.\n• MOVE, then tap a destination to reposition the selected structure.\n• BLOCK paints a 4D hypervoxel at the current Z/W slice; ERASE removes it.\n• ROTATE, then drag to rotate the 4D camera through all six independent 4D planes: XY, XZ, XW, YZ, YW and ZW.\n• HARVEST, then tap a location to extract that exact 4D biome's native resource as a persistent hypervoxel.\n• ENTER GATE transports you to the selected W-Gate's Z/W cross-section.\n• SPAWN LIFE introduces a biome-native organism at the current four-dimensional observer position; watch it move, feed, adapt and reproduce across X/Y/Z/W.\n• DELETE removes the selected structure. Tap a tesseract or hypervoxel to inspect it. Pinch to zoom and drag to travel across X/Y."
-            )
-        }
     }
 
     private fun showCreatorControls() {
@@ -1345,7 +1333,6 @@ class MainActivity : Activity(), GameView.Host {
             "• World Creator Studio: change world age, civilization focus and global laws.\n" +
             "• Cities & settlements: inspect population, housing, resources, buildings and research.\n" +
             "• Kingdoms & diplomacy: follow rulers, borders, alliances, plans and wars.\n" +
-            "• Fourth-dimensional universe: switch the 4D view and use its dedicated Z/W movement and construction controls.\n" +
             "• Tower of Trials: inspect the tower, its floors, challengers and progression.\n\n" +
             "SAVING & ACCESS\n" +
             "Your world is automatically saved when you leave. Use Save & Load in the World Atlas to manage manual slots. Everything is unlocked: no ads, purchases or paid features.\n\n" +
