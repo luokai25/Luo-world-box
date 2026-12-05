@@ -181,14 +181,13 @@ object Report {
             appendLine("Born: ${person?.bornYear?.let { "Year $it" } ?: "Unrecorded"}")
             appendLine("Family: ${family?.name ?: "Unrecorded"}")
             if (family != null) {
-                val livingFamily = MetaSystems.people(w, family.id).count { member ->
-                    w.creatures.any { it.id == member.creatureId && it.alive }
-                }
+                val livingIds = w.creatures.asSequence().filter { it.alive }.map { it.id }.toHashSet()
+                val livingFamily = MetaSystems.people(w, family.id).count { it.creatureId in livingIds }
                 appendLine("Family members: $livingFamily living · ${family.births} births · ${family.deaths} deaths")
                 val mother = w.creatures.firstOrNull { it.id == person?.motherId }
                 val father = w.creatures.firstOrNull { it.id == person?.fatherId }
-                appendLine("Mother: ${mother?.name?.ifBlank { mother.sp.name } ?: if ((person?.motherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
-                appendLine("Father: ${father?.name?.ifBlank { father.sp.name } ?: if ((person?.fatherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
+                appendLine("Mother: ${mother?.let { it.name.ifBlank { it.sp.name } } ?: if ((person?.motherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
+                appendLine("Father: ${father?.let { it.name.ifBlank { it.sp.name } } ?: if ((person?.fatherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
             }
             appendLine()
             appendLine("COMBAT & SURVIVAL")
