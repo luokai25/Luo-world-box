@@ -1592,75 +1592,75 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             closePanelIfOpen()
                         } else if (panelCreature != null) {
                             val bodyTop = pr.top + 80f * dp
-                            val tabTop = bodyTop + 2f * dp
-                            val tabBottom = tabTop + 30f * dp
-                            val bodyWidth = pr.width() - 34f * dp
-                            val tabWidth = (bodyWidth - 10f * dp - 12f * dp) / 5f
-                            val tabIndex = ((ev.x - (pr.left + 22f * dp)) / (tabWidth + 3f * dp)).toInt()
+                            val railLeft = pr.left + 21f * dp
+                            val railRight = pr.left + 59f * dp
+                            val railIndex = ((ev.y - (bodyTop + 11f * dp)) / (39f * dp)).toInt()
                             val creature = panelCreature
                             val w = world
-                            val contentTop = bodyTop + 39f * dp
-                            if (creature != null && w != null && panelCreatureTab == 2 &&
-                                ev.y in (contentTop + 31f * dp)..(contentTop + 51f * dp) &&
-                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                            val contentTop = bodyTop + 84f * dp
+                            val contentY = ev.y - contentTop + panelScroll
+                            if (ev.x in railLeft..railRight && railIndex in 0..4 &&
+                                ev.y in (bodyTop + 11f * dp)..(bodyTop + 206f * dp)) {
+                                panelCreatureTab = railIndex
+                                panelScroll = 0f
+                                invalidate()
+                            } else if (creature != null && w != null && panelCreatureTab == 2 &&
+                                contentY in 39f * dp..59f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val village = w.villageById(creature.villageId)
                                 if (village != null) showPanel(village.name, Report.village(w, village))
                             } else if (creature != null && w != null && panelCreatureTab == 2 &&
-                                ev.y in (contentTop + 51f * dp)..(contentTop + 71f * dp) &&
-                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                contentY in 59f * dp..79f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val kingdom = w.kingdomById(creature.kingdomId)
                                 if (kingdom != null) {
                                     val members = w.villages.filter { it.kingdomId == kingdom.id }
-                                    showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: ${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" })
+                                    showPanel(kingdom.name, "KINGDOM\nPopulation: \${kingdom.pop}\nVillages: \${members.size}\nLeader: \${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "\${it.name} · \${it.pop} people · \${it.buildings.size} buildings" })
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 2 &&
-                                ev.y in (contentTop + 71f * dp)..(contentTop + 91f * dp) &&
-                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                contentY in 79f * dp..99f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val kingdom = w.kingdomById(creature.kingdomId)
                                 val alliance = kingdom?.let { PoliticsSystems.alliances(w).firstOrNull { a -> a.dissolvedYear < 0 && it.id in a.memberIds } }
                                 if (alliance != null) {
                                     val allies = alliance.memberIds.mapNotNull { w.kingdomById(it) }
-                                    showPanel(alliance.name, "ALLIANCE\nFounded: Year ${alliance.foundedYear}\nRenown: ${alliance.renown}\nWars won: ${alliance.warsWon}\nMembers: ${allies.size}\n\n" + allies.joinToString("\n") { "${it.name} · population ${it.pop}" })
+                                    showPanel(alliance.name, "ALLIANCE\nFounded: Year \${alliance.foundedYear}\nRenown: \${alliance.renown}\nWars won: \${alliance.warsWon}\nMembers: \${allies.size}\n\n" + allies.joinToString("\n") { "\${it.name} · population \${it.pop}" })
                                 }
-                            } else if (creature != null && w != null && panelCreatureTab == 4 &&
-                                ev.y in (contentTop + 59f * dp)..(contentTop + 99f * dp) &&
-                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                            } else if (creature != null && w != null && panelCreatureTab == 1 &&
+                                contentY in 190f * dp..230f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val record = MetaSystems.person(w, creature.id)
-                                val parentId = if (ev.y < contentTop + 79f * dp) record?.motherId ?: -1 else record?.fatherId ?: -1
+                                val parentId = if (contentY < 210f * dp) record?.motherId ?: -1 else record?.fatherId ?: -1
                                 val parent = w.creatures.firstOrNull { it.id == parentId && it.alive }
                                 if (parent != null) {
                                     val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
                                     showCreaturePanel(parent.name.ifBlank { parent.sp.name }, Report.creature(w, parent),
                                         portrait, (parent.hp / parent.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                        "${parent.sp.name}  •  ${if (parent.isAdult) "Adult" else "Young"}", parent)
+                                        "\${parent.sp.name}  •  \${if (parent.isAdult) "Adult" else "Young"}", parent)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
-                                ev.y in (contentTop + 99f * dp)..(contentTop + 119f * dp) &&
-                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                contentY in 99f * dp..119f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val partner = w.creatures.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
                                 if (partner != null) {
                                     val portrait = sprites.creature(partner.sp, 0, partner.faceRight, partner.id)
                                     showCreaturePanel(partner.name.ifBlank { partner.sp.name }, Report.creature(w, partner),
                                         portrait, (partner.hp / partner.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                        "${partner.sp.name}  •  ${if (partner.isAdult) "Adult" else "Young"}", partner)
+                                        "\${partner.sp.name}  •  \${if (partner.isAdult) "Adult" else "Young"}", partner)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
-                                ev.y in (contentTop + 139f * dp)..(contentTop + 159f * dp) &&
-                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                contentY in 139f * dp..159f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val person = MetaSystems.person(w, creature.id)
                                 val family = person?.let { MetaSystems.family(w, it.familyId) }
                                 if (family != null) {
                                     val living = w.creatures.filter { it.alive }.associateBy { it.id }
                                     val details = MetaSystems.people(w, family.id).joinToString("\n") { member ->
                                         val current = living[member.creatureId]
-                                        "${member.name} · Gen ${member.generation}" + if (current == null) " · deceased" else " · ${current.sp.name}"
+                                        "\${member.name} · Gen \${member.generation}" + if (current == null) " · deceased" else " · \${current.sp.name}"
                                     }
-                                    showPanel(family.name, "FAMILY RECORD\nFounded: Year ${family.foundedYear}\nMembers: ${family.members.size}\nBirths: ${family.births} · Deaths: ${family.deaths}\n\n$details")
+                                    showPanel(family.name, "FAMILY RECORD\nFounded: Year \${family.foundedYear}\nMembers: \${family.members.size}\nBirths: \${family.births} · Deaths: \${family.deaths}\n\n$details")
                                 }
-                            } else if (ev.y in tabTop..tabBottom && tabIndex in 0..4) {
-                                panelCreatureTab = tabIndex
-                                panelScroll = 0f
-                                invalidate()
                             }
                         } else if (panelMenu) {
                             val bodyTop = pr.top + 80f * dp
