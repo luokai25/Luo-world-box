@@ -181,6 +181,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var panelHealth = -1f
     @Volatile private var panelCreature: Creature? = null
     @Volatile private var panelCreatureTab = 0
+    @Volatile private var panelCreaturePartnerId = -1
+    @Volatile private var panelCreatureChildrenCount = 0
     @Volatile private var panelMenu = false
     @Volatile private var panelMenuEntries: List<CanvasMenuEntry> = emptyList()
     @Volatile private var panelScroll = 0f
@@ -807,6 +809,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelHealth = -1f
         panelCreature = null
         panelCreatureTab = 0
+        panelCreaturePartnerId = -1
+        panelCreatureChildrenCount = 0
         panelMenu = false
         panelMenuEntries = emptyList()
         panelScroll = 0f
@@ -830,6 +834,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelHealth = healthRatio.coerceIn(0f, 1f)
         panelCreature = creature
         panelCreatureTab = 0
+        panelCreaturePartnerId = -1
+        panelCreatureChildrenCount = 0
+        val currentWorld = world
+        if (creature != null && currentWorld != null) {
+            val children = currentWorld.creatures.filter { child ->
+                val record = MetaSystems.person(currentWorld, child.id)
+                child.alive && record != null && (record.motherId == creature.id || record.fatherId == creature.id)
+            }
+            panelCreatureChildrenCount = children.size
+            val partnerId = children.asSequence().mapNotNull { child ->
+                val record = MetaSystems.person(currentWorld, child.id) ?: return@mapNotNull null
+                when (creature.id) {
+                    record.motherId -> record.fatherId.takeIf { it >= 0 }
+                    record.fatherId -> record.motherId.takeIf { it >= 0 }
+                    else -> null
+                }
+            }.firstOrNull()
+            panelCreaturePartnerId = partnerId ?: -1
+        }
         panelMenu = false
         panelMenuEntries = emptyList()
         panelScroll = 0f
@@ -1592,13 +1615,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 ev.y in (contentTop + 99f * dp)..(contentTop + 119f * dp) &&
                                 ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
-                                val child = w.creatures.firstOrNull { candidate ->
-                                    val record = MetaSystems.person(w, candidate.id)
-                                    candidate.alive && record != null && (record.motherId == creature.id || record.fatherId == creature.id)
-                                }
-                                val record = child?.let { MetaSystems.person(w, it.id) }
-                                val partnerId = if (record == null) -1 else if (record.motherId == creature.id) record.fatherId else record.motherId
-                                val partner = w.creatures.firstOrNull { it.id == partnerId && it.alive }
+                                val partner = w.creatures.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
                                 if (partner != null) {
                                     val portrait = sprites.creature(partner.sp, 0, partner.faceRight, partner.id)
                                     showCreaturePanel(partner.name.ifBlank { partner.sp.name }, Report.creature(w, partner),
@@ -3847,25 +3864,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 addSection("DEVELOPED SKILLS", skills.map { Job.NAMES[it.index] to it.value.toInt().toString() })
             }
             else -> {
-                val children = if (w != null) w.creatures.filter { child ->
-                    val record = MetaSystems.person(w, child.id)
-                    child.alive && record != null && (record.motherId == c.id || record.fatherId == c.id)
-                } else emptyList()
-                val partnerId = children.asSequence().mapNotNull { child ->
-                    val record = w?.let { MetaSystems.person(it, child.id) } ?: return@mapNotNull null
-                    when (c.id) {
-                        record.motherId -> record.fatherId.takeIf { it >= 0 }
-                        record.fatherId -> record.motherId.takeIf { it >= 0 }
-                        else -> null
-                    }
-                }.firstOrNull()
-                val partner = w?.creatures?.firstOrNull { it.id == partnerId && it.alive }
+                val partner = w?.creatures?.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
                 addSection("RELATIONSHIPS", listOf(
                     "Family" to (family?.name ?: "Not recorded"),
                     "Mother" to (person?.motherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
                     "Father" to (person?.fatherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
                     "Partner" to (partner?.let { it.name.ifBlank { it.sp.name } } ?: "No recorded partner"),
-                    "Children" to children.size.toString(),
+                    "Children" to panelCreatureChildrenCount.toString(),
                     "Family members" to (if (w != null && family != null) MetaSystems.people(w, family.id).size.toString() else "—")
                 ))
                 addSection("LOCATION", listOf(
