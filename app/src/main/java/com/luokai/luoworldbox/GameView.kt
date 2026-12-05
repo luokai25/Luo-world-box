@@ -761,12 +761,32 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         invalidate()
     }
 
-    fun showCreaturePanel(title: String, body: String, portrait: Bitmap, healthRatio: Float) {
+    fun showCreaturePanel(
+        title: String,
+        body: String,
+        portrait: Bitmap,
+        healthRatio: Float,
+        subtitle: String = ""
+    ) {
         panelTitle = title
         panelBody = body
-        panelSubtitle = ""
+        panelSubtitle = subtitle
         panelPortrait = portrait
         panelHealth = healthRatio.coerceIn(0f, 1f)
+        panelMenu = false
+        panelMenuEntries = emptyList()
+        panelScroll = 0f
+        panelOpen = true
+        mode = MODE_PANEL
+        invalidate()
+    }
+
+    fun showBuildingPanel(title: String, body: String, portrait: Bitmap, subtitle: String) {
+        panelTitle = title
+        panelBody = body
+        panelSubtitle = subtitle
+        panelPortrait = portrait
+        panelHealth = -1f
         panelMenu = false
         panelMenuEntries = emptyList()
         panelScroll = 0f
@@ -1710,9 +1730,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 1) {
                     val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
-                    val report = Report.creature(w, creature) + "\n\nINSPECTED LOCATION\nX: ${creature.x.toInt()}  Y: ${creature.y.toInt()}"
+                    val report = Report.creature(w, creature) +
+                        "\n\nVITALS\nHealth: ${creature.hp.toInt()} / ${creature.maxHp.toInt()}" +
+                        "\nHunger: ${(creature.hunger.coerceIn(0f, 1f) * 100).toInt()}%" +
+                        "\n\nINSPECTED LOCATION\nX: ${creature.x.toInt()}  Y: ${creature.y.toInt()}"
                     val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
-                    ui.post { showCreaturePanel(creature.sp.name, report, portrait, health) }
+                    val identity = "${creature.sp.name}  •  ${if (creature.isAdult) "Adult" else "Young"}"
+                    ui.post {
+                        showCreaturePanel(
+                            creature.name.ifBlank { creature.sp.name },
+                            report,
+                            portrait,
+                            health,
+                            identity
+                        )
+                    }
                 })
             }
 
@@ -1731,8 +1763,53 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     val tolerance = max(0.55f, reach)
                     if (distanceSquared <= tolerance * tolerance) {
                         hits.add(InspectionHit(distanceSquared, 0) {
-                            val body = "SETTLEMENT BUILDING\nVillage: ${v.name}\nBuilding type ID: ${building.type}\nLocation: ${building.x}, ${building.y}\nFootprint: ${bt.w} × ${bt.h}\nSettlement population: ${v.pop}\nEra: ${v.era}\nTechnology: ${v.tech}\nInspected point: ${wx.toInt()}, ${wy.toInt()}"
-                            ui.post { host.showInfo("Building · ${v.name}", body) }
+                            val kingdom = w.kingdomById(v.kingdomId)
+                            val style = STYLE_OF_SPECIES[Sp.all[v.speciesId].key] ?: 0
+                            val roof = kingdom?.color ?: 0xFFCC4444.toInt()
+                            val portrait = sprites.building(building.type, style, roof)
+                            val housing = if (bt.cap > 0) "\nHousing capacity: ${bt.cap}" else ""
+                            val effects = buildList {
+                                val labels = arrayOf(
+                                    "Science", "Food", "Wood", "Ore", "Defense", "Faith",
+                                    "Trade", "Qi", "Mana", "Happiness", "Crafting", "Insight"
+                                )
+                                for (index in bt.fxv.indices) {
+                                    val amount = bt.fxv[index]
+                                    if (amount > 0f) add("${labels[index]} +${"%.1f".format(amount)}")
+                                }
+                            }
+                            val body = buildString {
+                                appendLine("BUILDING PROFILE")
+                                appendLine("Type: ${bt.name}")
+                                appendLine("Category: ${bt.cat.replaceFirstChar { it.uppercase() }}")
+                                appendLine("Level: ${building.level}")
+                                appendLine("Footprint: ${bt.w} × ${bt.h} tiles")
+                                appendLine("Technology: ${bt.tech}")
+                                appendLine("Construction cost: ${bt.cost}")
+                                if (housing.isNotEmpty()) appendLine(housing.trim())
+                                appendLine()
+                                appendLine("SETTLEMENT")
+                                appendLine("Village: ${v.name}")
+                                appendLine("Kingdom: ${kingdom?.name ?: "Independent"}")
+                                appendLine("Population: ${v.pop} / ${v.capacity.coerceAtLeast(0)}")
+                                appendLine("Era: ${Content.ERAS.getOrNull(v.era)?.name ?: "Unknown"}")
+                                appendLine("Location: ${building.x}, ${building.y}")
+                                appendLine()
+                                appendLine("BUILDING CONTRIBUTIONS")
+                                if (effects.isEmpty()) appendLine("No direct production bonus")
+                                else effects.forEach { appendLine(it) }
+                                appendLine()
+                                appendLine("INSPECTED POINT")
+                                appendLine("${wx.toInt()}, ${wy.toInt()}")
+                            }
+                            ui.post {
+                                showBuildingPanel(
+                                    bt.name,
+                                    body,
+                                    portrait,
+                                    "${v.name}  •  ${bt.cat}"
+                                )
+                            }
                         })
                     }
                 }
