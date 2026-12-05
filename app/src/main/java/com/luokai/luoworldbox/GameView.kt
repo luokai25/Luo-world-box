@@ -1629,6 +1629,45 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     val allies = alliance.memberIds.mapNotNull { w.kingdomById(it) }
                                     showPanel(alliance.name, "ALLIANCE\nFounded: Year ${alliance.foundedYear}\nRenown: ${alliance.renown}\nWars won: ${alliance.warsWon}\nMembers: ${allies.size}\n\n" + allies.joinToString("\n") { "${it.name} · population ${it.pop}" })
                                 }
+                            } else if (creature != null && w != null && panelCreatureTab == 2 &&
+                                contentY in 99f * dp..159f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
+                                val identity = IdentitySystems.person(w, creature.id)
+                                val groupId = when {
+                                    contentY < 119f * dp -> identity?.cultureId ?: -1
+                                    contentY < 139f * dp -> identity?.languageId ?: -1
+                                    else -> identity?.religionId ?: -1
+                                }
+                                val group = IdentitySystems.group(w, groupId)
+                                if (group != null) {
+                                    val members = group.members.mapNotNull { id -> w.creatures.firstOrNull { it.id == id && it.alive } }
+                                    val kind = when (group.kind) {
+                                        IdentitySystems.CULTURE -> "CULTURE"
+                                        IdentitySystems.LANGUAGE -> "LANGUAGE"
+                                        else -> "RELIGION"
+                                    }
+                                    val details = members.take(30).joinToString("\n") { it.name.ifBlank { it.sp.name } }
+                                    showPanel(group.name, "$kind\nFounded: Year ${group.foundedYear}\nMembers: ${members.size}\nConversions: ${group.conversions}\nSplits: ${group.splits}\n\n$details")
+                                }
+                            } else if (creature != null && w != null && panelCreatureTab == 2 &&
+                                contentY in 159f * dp..199f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
+                                val group = SubspeciesSystems.groupForCreature(w, creature.id)
+                                if (group != null) {
+                                    val members = SubspeciesSystems.people(w, group.id).mapNotNull { member ->
+                                        w.creatures.firstOrNull { it.id == member.creatureId && it.alive }
+                                    }
+                                    val parent = SubspeciesSystems.group(w, group.parentGroupId)
+                                    val details = members.take(30).joinToString("\n") { it.name.ifBlank { it.sp.name } }
+                                    showPanel(group.name, "SUBSPECIES\nSpecies: ${creature.sp.name}\nHabitat: ${SubspeciesSystems.terrainName(group.terrainId)}\nAdaptation: ${(group.adaptationStrength * 100f).toInt()}%\nGenerations: ${group.generations}\nExposure: ${group.exposureYears.toInt()} years\nFounded: Year ${group.foundedYear}\nParent lineage: ${parent?.name ?: "Original lineage"}\nMembers: ${members.size}\nSplits: ${group.splits}\n\n$details")
+                                }
+                            } else if (creature != null && w != null && panelCreatureTab == 2 &&
+                                contentY in 199f * dp..219f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
+                                val sect = w.sects.firstOrNull { it.id == creature.sectId }
+                                if (sect != null) {
+                                    showPanel(sect.name, "CULTIVATION SECT\nFounded: Year ${sect.foundedYear}\nMembers: ${sect.memberIds.size}\nMaster: ${w.creatures.firstOrNull { it.id == sect.masterId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}")
+                                }
                             } else if (creature != null && w != null && panelCreatureTab == 1 &&
                                 contentY in 270f * dp..310f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
