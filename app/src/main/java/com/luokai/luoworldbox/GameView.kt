@@ -2418,6 +2418,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     cy < -12f * dp || cy > height + 12f * dp) continue
                 fill.color = k.color
                 canvas.drawCircle(cx, cy, 2.4f * dp, fill)
+                stroke.style = Paint.Style.STROKE
                 stroke.color = 0xDDFFFFFF.toInt()
                 stroke.strokeWidth = 1.1f * dp
                 canvas.drawCircle(cx, cy, 4.2f * dp, stroke)
