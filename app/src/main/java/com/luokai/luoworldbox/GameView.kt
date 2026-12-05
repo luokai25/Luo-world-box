@@ -3764,12 +3764,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 addSection("DEVELOPED SKILLS", skills.map { Job.NAMES[it.index] to it.value.toInt().toString() })
             }
             else -> {
+                val children = if (w != null) w.creatures.filter { child ->
+                    val record = MetaSystems.person(w, child.id)
+                    child.alive && record != null && (record.motherId == c.id || record.fatherId == c.id)
+                } else emptyList()
+                val partnerId = children.asSequence().mapNotNull { child ->
+                    val record = w?.let { MetaSystems.person(it, child.id) } ?: return@mapNotNull null
+                    when (c.id) {
+                        record.motherId -> record.fatherId.takeIf { it >= 0 }
+                        record.fatherId -> record.motherId.takeIf { it >= 0 }
+                        else -> null
+                    }
+                }.firstOrNull()
+                val partner = w?.creatures?.firstOrNull { it.id == partnerId && it.alive }
                 addSection("RELATIONSHIPS", listOf(
                     "Family" to (family?.name ?: "Not recorded"),
-                    "Mother" to (person?.motherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.name } ?: "Not recorded"),
-                    "Father" to (person?.fatherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.name } ?: "Not recorded"),
-                    "Partner" to "No partner system recorded yet",
-                    "Children" to (if (w != null) w.creatures.count { it.alive && (MetaSystems.person(w, it.id)?.let { p -> p.motherId == c.id || p.fatherId == c.id } == true) }.toString() else "—"),
+                    "Mother" to (person?.motherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
+                    "Father" to (person?.fatherId?.takeIf { it >= 0 }?.let { id -> w?.creatures?.firstOrNull { it.id == id }?.let { it.name.ifBlank { it.sp.name } } } ?: "Not recorded"),
+                    "Partner" to (partner?.let { it.name.ifBlank { it.sp.name } } ?: "No recorded partner"),
+                    "Children" to children.size.toString(),
                     "Family members" to (if (w != null && family != null) MetaSystems.people(w, family.id).size.toString() else "—")
                 ))
                 addSection("LOCATION", listOf(
