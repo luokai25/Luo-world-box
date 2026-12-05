@@ -4077,22 +4077,35 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fill.style = Paint.Style.FILL
         fill.color = 0xA900060A.toInt()
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
-        fill.color = 0xFF111A1B.toInt()
+        val creatureSkin = panelCreature != null
+        fill.color = if (creatureSkin) 0xFF586255.toInt() else 0xFF111A1B.toInt()
         canvas.drawRoundRect(p, 18f * dp, 18f * dp, fill)
-        fill.color = 0xFF202B27.toInt()
+        fill.color = if (creatureSkin) 0xFF303B32.toInt() else 0xFF202B27.toInt()
         canvas.drawRoundRect(p.left + 5f * dp, p.top + 5f * dp, p.right - 5f * dp, p.bottom - 5f * dp, 14f * dp, 14f * dp, fill)
         stroke.style = Paint.Style.STROKE
         stroke.strokeWidth = 1.8f * dp
-        stroke.color = 0xFFFFD27A.toInt()
+        stroke.color = if (creatureSkin) 0xFF8A9580.toInt() else 0xFFFFD27A.toInt()
         canvas.drawRoundRect(p, 18f * dp, 18f * dp, stroke)
         stroke.strokeWidth = 1f * dp
-        stroke.color = 0xFF647B62.toInt()
+        stroke.color = if (creatureSkin) 0xFF1B261F.toInt() else 0xFF647B62.toInt()
         canvas.drawRoundRect(p.left + 8f * dp, p.top + 8f * dp, p.right - 8f * dp, p.bottom - 8f * dp, 12f * dp, 12f * dp, stroke)
+        if (creatureSkin) {
+            stroke.color = 0xFF778272.toInt()
+            stroke.strokeWidth = 1.2f * dp
+            canvas.drawLine(p.left + 17f * dp, p.top + 3f * dp, p.right - 17f * dp, p.top + 3f * dp, stroke)
+            canvas.drawLine(p.left + 17f * dp, p.bottom - 3f * dp, p.right - 17f * dp, p.bottom - 3f * dp, stroke)
+            fill.color = 0xFF89917D.toInt()
+            val corner = 7f * dp
+            canvas.drawRect(p.left + 9f * dp, p.top + 9f * dp, p.left + 9f * dp + corner, p.top + 11f * dp, fill)
+            canvas.drawRect(p.right - 9f * dp - corner, p.top + 9f * dp, p.right - 9f * dp, p.top + 11f * dp, fill)
+            canvas.drawRect(p.left + 9f * dp, p.bottom - 11f * dp, p.left + 9f * dp + corner, p.bottom - 9f * dp, fill)
+            canvas.drawRect(p.right - 9f * dp - corner, p.bottom - 11f * dp, p.right - 9f * dp, p.bottom - 9f * dp, fill)
+        }
 
         val headerBottom = p.top + 68f * dp
-        fill.color = 0xFF293B34.toInt()
+        fill.color = if (creatureSkin) 0xFF3B493E.toInt() else 0xFF293B34.toInt()
         canvas.drawRoundRect(p.left + 2f * dp, p.top + 2f * dp, p.right - 2f * dp, headerBottom, 15f * dp, 15f * dp, fill)
-        fill.color = 0xFFFFD27A.toInt()
+        fill.color = if (creatureSkin) 0xFF819078.toInt() else 0xFFFFD27A.toInt()
         canvas.drawRect(p.left + 16f * dp, headerBottom - 2f * dp, p.right - 16f * dp, headerBottom, fill)
         text.textAlign = Paint.Align.LEFT
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -4158,16 +4171,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
 
         val close = RectF(p.right - 52f * dp, p.top + 12f * dp, p.right - 12f * dp, p.top + 52f * dp)
-        fill.color = 0xFF3B2926.toInt()
+        fill.color = if (creatureSkin) 0xFF7A302B.toInt() else 0xFF3B2926.toInt()
         canvas.drawRoundRect(close, 10f * dp, 10f * dp, fill)
-        stroke.color = 0xFFFFA58B.toInt()
+        stroke.color = if (creatureSkin) 0xFFFF7669.toInt() else 0xFFFFA58B.toInt()
         stroke.strokeWidth = 1.2f * dp
         canvas.drawRoundRect(close, 10f * dp, 10f * dp, stroke)
         canvas.drawLine(close.left + 13f * dp, close.top + 13f * dp, close.right - 13f * dp, close.bottom - 13f * dp, stroke)
         canvas.drawLine(close.right - 13f * dp, close.top + 13f * dp, close.left + 13f * dp, close.bottom - 13f * dp, stroke)
 
         val body = RectF(p.left + 17f * dp, headerBottom + 12f * dp, p.right - 17f * dp, p.bottom - 18f * dp)
-        fill.color = 0xFF17211E.toInt()
+        fill.color = if (creatureSkin) 0xFF29352D.toInt() else 0xFF17211E.toInt()
         canvas.drawRoundRect(body, 9f * dp, 9f * dp, fill)
         val creaturePanel = panelCreature
         if (creaturePanel != null) {
