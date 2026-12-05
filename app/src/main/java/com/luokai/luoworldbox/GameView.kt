@@ -3676,22 +3676,38 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             return
         }
         val lines = wrapPanelLines(panelBody, body.width() - 24f * dp)
-        val lineHeight = 19f * dp
-        val totalHeight = lines.size * lineHeight
+        fun isSectionHeading(line: String): Boolean =
+            line.isNotBlank() && line.length <= 34 && line == line.uppercase() && !line.contains("  ")
+        fun rowHeight(line: String): Float = if (isSectionHeading(line)) 24f * dp else 19f * dp
+        val totalHeight = lines.sumOf { rowHeight(it).toDouble() }.toFloat()
         val maxScroll = max(0f, totalHeight - body.height() + 12f * dp)
         panelScroll = panelScroll.coerceIn(0f, maxScroll)
         canvas.save()
         canvas.clipRect(body.left + 7f * dp, body.top + 7f * dp, body.right - 7f * dp, body.bottom - 7f * dp)
         var y = body.top + 25f * dp - panelScroll
         for (line in lines) {
-            if (y > body.top - lineHeight && y < body.bottom + lineHeight) {
-                val heading = line.isNotBlank() && line.length <= 34 && line == line.uppercase() && !line.contains("  ")
-                text.typeface = if (heading) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
-                text.textSize = if (heading) 11f * dp else 12.5f * dp
-                text.color = if (heading) 0xFFFFD27A.toInt() else 0xFFE0E8DF.toInt()
-                canvas.drawText(line, body.left + 13f * dp, y, text)
+            val heading = isSectionHeading(line)
+            val height = rowHeight(line)
+            if (y > body.top - height && y < body.bottom + height) {
+                if (heading) {
+                    val section = RectF(body.left + 8f * dp, y - 15f * dp,
+                        body.right - 8f * dp, y + 7f * dp)
+                    fill.color = 0xFF293A32.toInt()
+                    canvas.drawRoundRect(section, 5f * dp, 5f * dp, fill)
+                    fill.color = 0xFFFFD27A.toInt()
+                    canvas.drawRoundRect(section.left, section.top + 3f * dp,
+                        section.left + 3f * dp, section.bottom - 3f * dp, 1.5f * dp, 1.5f * dp, fill)
+                    text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    text.textSize = 10.5f * dp
+                    text.color = 0xFFFFD98A.toInt()
+                } else {
+                    text.typeface = android.graphics.Typeface.DEFAULT
+                    text.textSize = 12.5f * dp
+                    text.color = 0xFFE0E8DF.toInt()
+                }
+                canvas.drawText(line, body.left + 17f * dp, y, text)
             }
-            y += lineHeight
+            y += height
         }
         canvas.restore()
         if (maxScroll > 0f) {
