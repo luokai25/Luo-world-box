@@ -4275,7 +4275,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fill.style = Paint.Style.FILL
         fill.color = 0xA900060A.toInt()
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
-        val creatureSkin = panelCreature != null
+        // Creature, settlement, kingdom and illustrated building dossiers share the
+        // carved green inspection frame; plain notices retain the neutral atlas frame.
+        val creatureSkin = panelCreature != null || panelMenu || panelPortrait != null
         fill.color = if (creatureSkin) 0xFF586255.toInt() else 0xFF111A1B.toInt()
         canvas.drawRoundRect(p, 18f * dp, 18f * dp, fill)
         fill.color = if (creatureSkin) 0xFF303B32.toInt() else 0xFF202B27.toInt()
