@@ -170,8 +170,50 @@ object Report {
                 if (c.divineAscended) appendLine("Divine ascension: inherited patron's godhood")
             }
             if (c.sectId >= 0) appendLine("Sect: ${w.sects.firstOrNull { it.id == c.sectId }?.name ?: "-"}")
+
+            // A detailed life record is assembled from the existing persistent social sidecar.
+            // Missing legacy records are shown as unavailable rather than fabricated.
+            val person = MetaSystems.person(w, c.id)
+            val family = person?.let { MetaSystems.family(w, it.familyId) }
+            appendLine()
+            appendLine("LIFE & IDENTITY")
+            appendLine("Generation: ${person?.generation?.toString() ?: "Unrecorded"}")
+            appendLine("Born: ${person?.bornYear?.let { "Year $it" } ?: "Unrecorded"}")
+            appendLine("Family: ${family?.name ?: "Unrecorded"}")
+            if (family != null) {
+                val livingFamily = MetaSystems.people(w, family.id).count { member ->
+                    w.creatures.any { it.id == member.creatureId && it.alive }
+                }
+                appendLine("Family members: $livingFamily living · ${family.births} births · ${family.deaths} deaths")
+                val mother = w.creatures.firstOrNull { it.id == person?.motherId }
+                val father = w.creatures.firstOrNull { it.id == person?.fatherId }
+                appendLine("Mother: ${mother?.name?.ifBlank { mother.sp.name } ?: if ((person?.motherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
+                appendLine("Father: ${father?.name?.ifBlank { father.sp.name } ?: if ((person?.fatherId ?: -1) >= 0) "Unknown" else "Not recorded"}")
+            }
+            appendLine()
+            appendLine("COMBAT & SURVIVAL")
+            appendLine("Kills: ${c.kills} · Shield: ${c.shield.toInt()} · Fleeing: ${if (c.fleeing) "Yes" else "No"}")
+            appendLine("Status: " + when {
+                c.burning > 0f -> "Burning"
+                c.infected >= 0f -> "Infected"
+                c.frozen > 0f -> "Frozen"
+                c.sleeping -> "Sleeping"
+                c.inside -> "Sheltered"
+                else -> "Active"
+            })
+            appendLine("World position: ${c.x.toInt()}, ${c.y.toInt()}")
+            if (c.towerWins > 0 || c.towerBestFloor > 0 || c.towerPower > 0f) {
+                appendLine()
+                appendLine("TOWER MASTERY")
+                appendLine("Trials won: ${c.towerWins} · Best floor: ${c.towerBestFloor}")
+                appendLine("Permanent tower power: ${"%.1f".format(c.towerPower)}")
+            }
             val top = c.skill.withIndex().filter { it.index in 1..12 && it.value >= 3f }.sortedByDescending { it.value }.take(3)
-            if (top.isNotEmpty()) appendLine("Skills: " + top.joinToString { "${Job.NAMES[it.index]} ${it.value.toInt()}" })
+            if (top.isNotEmpty()) {
+                appendLine()
+                appendLine("SKILLS")
+                for (skill in top) appendLine("${Job.NAMES[skill.index]}: ${skill.value.toInt()}")
+            }
             if (c.infected >= 0f) appendLine("Infected!")
             if (c.burning > 0f) appendLine("On fire!")
         }
