@@ -403,6 +403,14 @@ object SubspeciesSystems {
     @Synchronized
     fun group(world: World, id: Int): SubspeciesGroup? = state(world).groups[id]
 
+    /** Resolve the living creature's persisted subspecies lineage without scanning all groups. */
+    @Synchronized
+    fun groupForCreature(world: World, creatureId: Int): SubspeciesGroup? {
+        val s = state(world)
+        val groupId = s.people[creatureId]?.groupId ?: return null
+        return s.groups[groupId]
+    }
+
     @Synchronized
     fun people(world: World, groupId: Int): List<SubspeciesPerson> {
         val s = state(world)
