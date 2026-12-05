@@ -2113,7 +2113,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val vy1 = if (spatialViewEnabled) min(w.h - 1, (camY + pitchReach).toInt() + 2) else min(w.h - 1, ((height - oy) / s).toInt() + 1)
 
         // kingdom borders
-        if (showBorders && s >= 1.0f) drawVillages(canvas, w, s, ox, oy)
+        // Keep kingdom outlines visible at whole-world zoom; finer civilization
+        // geometry (roads/buildings) still appears as the player zooms closer.
+        if (showBorders && s >= 0.55f) drawVillages(canvas, w, s, ox, oy)
 
         // trees
         if (s >= 5f) {
@@ -2458,10 +2460,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             fill.color = (k.color and 0x00FFFFFF) or 0x26000000
             canvas.drawPath(boundary, fill)
             stroke.color = (k.color and 0x00FFFFFF) or 0xB0000000.toInt()
-            stroke.strokeWidth = 2f * dp
+            stroke.strokeWidth = if (s < 1f) 1.1f * dp else 2f * dp
             canvas.drawPath(boundary, stroke)
             if (v.id == k.capitalId) {
-                text.textSize = 13f * dp
+                text.textSize = if (s < 1f) 10f * dp else 13f * dp
                 text.style = Paint.Style.STROKE; text.strokeWidth = 3f * dp; text.color = 0xCC000000.toInt()
                 canvas.drawText(k.name, cx, cy - pixelRadius - 4 * dp, text)
                 text.style = Paint.Style.FILL; text.color = k.color
@@ -2784,12 +2786,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val tileX = kotlin.math.floor(wx).toInt()
         val tileY = kotlin.math.floor(wy).toInt()
         val radius = if (p.brush) brushSizes[brushIdx] else 1
+        // In the normal top-down view, snap the footprint to the center of the
+        // actual target tile so its edges line up with the terrain grid.
+        val previewX = if (!spatialViewEnabled) width * 0.5f + (tileX + 0.5f - camX) * zoom else paintX
+        val previewY = if (!spatialViewEnabled) height * 0.5f + (tileY + 0.5f - camY) * zoom else paintY
 
         // A translucent tile-aligned footprint makes the affected area readable
         // before the player commits the action. Brush radius matches apply().
         val diameter = if (p.brush) radius * 2 + 1 else 1
         val half = max(0.5f, diameter * zoom * 0.5f)
-        rect.set(paintX - half, paintY - half, paintX + half, paintY + half)
+        rect.set(previewX - half, previewY - half, previewX + half, previewY + half)
         fill.color = 0x303ACDFF
         canvas.drawRoundRect(rect, 2f * dp, 2f * dp, fill)
         stroke.color = 0xFF79E7FF.toInt()
@@ -2810,8 +2816,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawLine(rect.right, rect.bottom, rect.right, rect.bottom - tick, stroke)
         val arm = max(7f * dp, min(18f * dp, zoom * 0.38f))
         stroke.color = 0xFFFFE08A.toInt()
-        canvas.drawLine(paintX - arm, paintY, paintX + arm, paintY, stroke)
-        canvas.drawLine(paintX, paintY - arm, paintX, paintY + arm, stroke)
+        canvas.drawLine(previewX - arm, previewY, previewX + arm, previewY, stroke)
+        canvas.drawLine(previewX, previewY - arm, previewX, previewY + arm, stroke)
 
         text.style = Paint.Style.FILL
         text.color = Color.WHITE
@@ -2819,7 +2825,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.setShadowLayer(3f * dp, 0f, 1f * dp, Color.BLACK)
         val footprint = if (p.brush) "$diameter×$diameter tiles" else "single target"
         val label = "${p.name} · X $tileX Y $tileY · $footprint"
-        canvas.drawText(label, (paintX + 14f * dp).coerceAtMost(width - 210f * dp), (paintY - 14f * dp).coerceAtLeast(20f * dp), text)
+        canvas.drawText(label, (previewX + 14f * dp).coerceAtMost(width - 210f * dp), (previewY - 14f * dp).coerceAtLeast(20f * dp), text)
         text.clearShadowLayer()
     }
 
