@@ -4040,7 +4040,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
         text.textSize = 9f * dp
         text.color = 0xFF9AC7A1.toInt()
-        canvas.drawText(if (panelMenu) "LUO WORLD  /  WORLD ATLAS" else if (panelCreature != null) "MAIN INFO  /  GENERAL INFORMATION" else "LUO WORLD  /  FIELD INSPECTION", if (panelCreature != null) p.left + 72f * dp else p.left + 18f * dp, p.top + 20f * dp, text)
+        val creatureHeading = when (panelCreatureTab) {
+            0 -> "MAIN INFO  /  OVERVIEW"
+            1 -> "MAIN INFO  /  GENERAL INFORMATION"
+            2 -> "MAIN INFO  /  METAS"
+            3 -> "MAIN INFO  /  POWER"
+            else -> "MAIN INFO  /  LOVER"
+        }
+        if (panelCreature != null) {
+            text.textAlign = Paint.Align.CENTER
+            text.color = 0xFFFFD27A.toInt()
+            canvas.drawText(creatureHeading, p.centerX(), p.top + 20f * dp, text)
+            text.textAlign = Paint.Align.LEFT
+        } else {
+            canvas.drawText(if (panelMenu) "LUO WORLD  /  WORLD ATLAS" else "LUO WORLD  /  FIELD INSPECTION", p.left + 18f * dp, p.top + 20f * dp, text)
+        }
         val portrait = panelPortrait
         val titleX = if (portrait != null) p.left + 72f * dp else p.left + 18f * dp
         if (portrait != null) {
@@ -4064,7 +4078,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.color = if (panelCreature != null) 0xFF78D58C.toInt() else 0xFFFFE5A8.toInt()
         val titleMaxWidth = (p.width() - (titleX - p.left) - 82f * dp).coerceAtLeast(1f * dp)
         val safeTitle = fitPanelSingleLine(panelTitle, titleMaxWidth)
-        canvas.drawText(safeTitle, titleX, p.top + 45f * dp, text)
+        if (panelCreature != null) {
+            text.textAlign = Paint.Align.CENTER
+            canvas.drawText(safeTitle, titleX + titleMaxWidth / 2f, p.top + 45f * dp, text)
+            text.textAlign = Paint.Align.LEFT
+        } else {
+            canvas.drawText(safeTitle, titleX, p.top + 45f * dp, text)
+        }
         if (panelHealth >= 0f) {
             val bar = RectF(titleX, p.top + 51f * dp, min(p.right - 62f * dp, titleX + 126f * dp), p.top + 59f * dp)
             fill.color = 0xFF542D2A.toInt()
