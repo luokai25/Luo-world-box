@@ -312,7 +312,13 @@ object MetaSystems {
     @Synchronized
     fun load(dir: File, slot: String, world: World) {
         val file = File(dir, "$slot.meta")
-        val restored = if (file.exists()) readBinary(file, world) ?: readLegacy(file, world) else null
+        partnerLinks.remove(world)
+        val restored = if (file.exists()) {
+            readBinary(file, world) ?: run {
+                partnerLinks.remove(world)
+                readLegacy(file, world)
+            }
+        } else null
         val s = restored ?: WorldMetaState()
         states[world] = s
         if (restored == null) {
