@@ -1122,6 +1122,81 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         showCanvasMenu(kingdom.name, "${settlements.size} settlements  ·  ${kingdom.pop} population", entries)
     }
 
+    /** Full divine dossier with links to mortal avatars, divine lineage and worshippers. */
+    private fun openDivineInspection(divineId: Int) {
+        val w = world ?: return
+        val god = GodSystems.beings(w).firstOrNull { it.id == divineId } ?: return
+        val archetype = GodSystems.PANTHEON.firstOrNull { it.id == god.archetypeId }
+        val avatar = w.creatures.firstOrNull { it.id == god.linkedCreatureId }
+        val parent = GodSystems.beings(w).firstOrNull { it.id == god.parentGodId }
+        val children = GodSystems.beings(w).filter { it.parentGodId == god.id }
+        val worshippers = w.creatures.filter { it.alive && it.divinePatronId == god.id }
+        val entries = ArrayList<CanvasMenuEntry>()
+        entries += CanvasMenuEntry("Divine profile", "${god.tier} · Rank ${god.divineRank}",
+            archetype?.domain ?: god.domain) {
+            showPanel(god.name, buildString {
+                appendLine("DIVINE ENTITY DOSSIER")
+                appendLine("Tier: ${god.tier}")
+                appendLine("Divine rank: ${god.divineRank}")
+                appendLine("Domain: ${god.domain}")
+                appendLine("Archetype: ${archetype?.name ?: god.archetypeId}")
+                appendLine("Signature power: ${archetype?.signaturePower ?: "Unknown"}")
+                appendLine("Temperament: ${god.temperament}")
+                appendLine("Status: ${if (god.alive) "Alive" else "Fallen"}")
+                appendLine("Age: ${god.age.toInt()}")
+                appendLine("Health: ${god.hp.toInt()}")
+                appendLine("Energy: ${god.energy.toInt()}")
+                appendLine("Influence: ${god.influence.toInt()}")
+                appendLine("Worship: ${god.worship.toInt()}")
+                appendLine("Followers: ${god.followers}")
+                appendLine("Cooldown: ${god.cooldown.toInt()}")
+                appendLine("Duel cooldown: ${god.duelCooldown.toInt()}")
+                appendLine("Location: ${god.x.toInt()}, ${god.y.toInt()}")
+            })
+        }
+        entries += CanvasMenuEntry("Mortal avatar", avatar?.let { it.name.ifBlank { it.sp.name } } ?: "No linked avatar",
+            if (avatar == null) "This divine being has no linked mortal creature" else "Open avatar's creature dossier") {
+            if (avatar != null) {
+                val portrait = sprites.creature(avatar.sp, 0, avatar.faceRight, avatar.id)
+                showCreaturePanel(avatar.name.ifBlank { avatar.sp.name }, Report.creature(w, avatar), portrait,
+                    (avatar.hp / avatar.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), "${avatar.sp.name}  •  Divine Avatar", avatar)
+            }
+        }
+        entries += CanvasMenuEntry("Divine lineage", parent?.name ?: "Primordial / unknown",
+            "${children.size} recorded divine descendants") {
+            val cards = ArrayList<CanvasMenuEntry>()
+            if (parent != null) cards += CanvasMenuEntry(parent.name, "PARENT DEITY", parent.domain) {
+                openDivineInspection(parent.id)
+            }
+            children.forEach { child ->
+                cards += CanvasMenuEntry(child.name, "${child.tier} · Rank ${child.divineRank}", child.domain) {
+                    openDivineInspection(child.id)
+                }
+            }
+            if (cards.isEmpty()) cards += CanvasMenuEntry("No recorded lineage", "No parent or descendants", "Lineage records are currently empty") {
+                showPanel(god.name, "DIVINE LINEAGE\nNo parent or descendants are recorded.")
+            }
+            showCanvasMenu("${god.name} · Divine lineage", "${children.size} descendants", cards)
+        }
+        entries += CanvasMenuEntry("Worshippers", "${worshippers.size} living followers",
+            "Open each worshipper's full creature dossier") {
+            val cards = worshippers.take(100).map { person ->
+                CanvasMenuEntry(person.name.ifBlank { person.sp.name }, "${person.sp.name} · age ${person.age.toInt()}",
+                    "Faith ${person.faith.toInt()} · HP ${person.hp.toInt()}") {
+                    val portrait = sprites.creature(person.sp, 0, person.faceRight, person.id)
+                    showCreaturePanel(person.name.ifBlank { person.sp.name }, Report.creature(w, person), portrait,
+                        (person.hp / person.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), person.sp.name, person)
+                }
+            }
+            showCanvasMenu("${god.name} · Worshippers", "${cards.size} worshippers shown", cards)
+        }
+        entries += CanvasMenuEntry("Divine domain", archetype?.domain ?: god.domain,
+            "Signature power: ${archetype?.signaturePower ?: "Unknown"}") {
+            showPanel(god.name + " · Domain", "DIVINE DOMAIN\n${god.domain}\n\nSIGNATURE POWER\n${archetype?.signaturePower ?: "Unknown"}\n\nTEMPERAMENT\n${archetype?.temperament ?: god.temperament}\n\nDivine rank: ${god.divineRank}")
+        }
+        showCanvasMenu(god.name, "${god.tier}  ·  Rank ${god.divineRank}  ·  ${god.followers} followers", entries)
+    }
+
     fun showBuildingPanel(title: String, body: String, portrait: Bitmap, subtitle: String) {
         panelTitle = title
         panelBody = body
@@ -2250,8 +2325,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val dx = divine.x - wx; val dy = divine.y - wy
                 val distanceSquared = dx * dx + dy * dy
                 hits.add(InspectionHit(distanceSquared, 2) {
-                    val body = "DIVINE ENTITY\nTier: ${divine.tier}\nDivine rank: ${divine.divineRank}\nDomain: ${divine.domain}\nFollowers: ${divine.followers}\nWorship: ${divine.worship.toInt()}\nInfluence: ${divine.influence.toInt()}\nTemperament: ${divine.temperament}\nLocation: ${divine.x.toInt()}, ${divine.y.toInt()}"
-                    ui.post { host.showInfo(divine.name, body) }
+                    ui.post { openDivineInspection(divine.id) }
                 })
             }
 
