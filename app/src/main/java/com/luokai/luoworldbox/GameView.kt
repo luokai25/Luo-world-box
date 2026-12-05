@@ -1628,10 +1628,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     showPanel(alliance.name, "ALLIANCE\nFounded: Year \${alliance.foundedYear}\nRenown: \${alliance.renown}\nWars won: \${alliance.warsWon}\nMembers: \${allies.size}\n\n" + allies.joinToString("\n") { "\${it.name} · population \${it.pop}" })
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 1 &&
-                                contentY in 190f * dp..230f * dp &&
+                                contentY in 270f * dp..310f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val record = MetaSystems.person(w, creature.id)
-                                val parentId = if (contentY < 210f * dp) record?.motherId ?: -1 else record?.fatherId ?: -1
+                                val parentId = if (contentY < 290f * dp) record?.motherId ?: -1 else record?.fatherId ?: -1
                                 val parent = w.creatures.firstOrNull { it.id == parentId && it.alive }
                                 if (parent != null) {
                                     val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
@@ -1640,7 +1640,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                         "\${parent.sp.name}  •  \${if (parent.isAdult) "Adult" else "Young"}", parent)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
-                                contentY in 99f * dp..119f * dp &&
+                                contentY in 159f * dp..179f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val partner = w.creatures.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
                                 if (partner != null) {
@@ -1650,7 +1650,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                         "\${partner.sp.name}  •  \${if (partner.isAdult) "Adult" else "Young"}", partner)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
-                                contentY in 139f * dp..159f * dp &&
+                                contentY in 99f * dp..119f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val person = MetaSystems.person(w, creature.id)
                                 val family = person?.let { MetaSystems.family(w, it.familyId) }
