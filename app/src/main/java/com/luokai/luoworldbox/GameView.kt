@@ -3826,7 +3826,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 ))
             }
             1 -> {
-                addSection("LIFE HISTORY", listOf(
+                addSection("GENERAL INFORMATION", listOf(
                     "Birthday" to (person?.bornYear?.let { "Year $it" } ?: "Not recorded"),
                     "Task" to currentTask,
                     "Age" to "${c.age.toInt()} years",
@@ -3846,7 +3846,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 ))
             }
             2 -> {
-                addSection("CIVILIZATION", listOf(
+                addSection("METAS", listOf(
                     "Home village" to (village?.name ?: "No settlement"),
                     "Kingdom" to (kingdom?.name ?: "No kingdom"),
                     "Alliance" to (if (w != null && kingdom != null) PoliticsSystems.alliances(w).firstOrNull { it.dissolvedYear < 0 && kingdom.id in it.memberIds }?.name ?: "No alliance" else "—"),
@@ -3857,7 +3857,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Adaptation" to (w?.let { SubspeciesSystems.groupForCreature(it, c.id)?.let { group -> (group.adaptationStrength * 100f).toInt().toString() + "% · " + SubspeciesSystems.terrainName(group.terrainId) } } ?: "Unrecorded"),
                     "Sect" to (w?.sects?.firstOrNull { it.id == c.sectId }?.name ?: "None")
                 ))
-                addSection("SETTLEMENT", listOf(
+                addSection("HOME VILLAGE", listOf(
                     "Population" to (village?.pop?.toString() ?: "—"),
                     "Food" to (village?.food?.toInt()?.toString() ?: "—"),
                     "Buildings" to (village?.buildings?.size?.toString() ?: "—"),
@@ -3888,7 +3888,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             else -> {
                 val partner = w?.creatures?.firstOrNull { it.id == panelCreaturePartnerId && it.alive }
-                addSection("LOVER & FAMILY", listOf(
+                addSection("LOVER", listOf(
                     "Lover" to (partner?.let { it.name.ifBlank { it.sp.name } } ?: "No recorded lover"),
                     "Lover species" to (partner?.sp?.name ?: "—"),
                     "Lover age" to (partner?.let { "${it.age.toInt()} years" } ?: "—"),
