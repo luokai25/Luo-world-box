@@ -3125,32 +3125,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
     }
 
-    private fun dimensionalActionAt(x: Float, y: Float): String {
-        // Legacy dimensional editing is retained in the simulation layer, but its
-        // old on-screen control strip is retired from the player-facing interface.
-        return ""
-        if (x < 62f * dp || x > 126f * dp) return ""
-        if (!dimensionalView && y > 64f * dp) return ""
-        return when {
-            y in (28f * dp)..(64f * dp) -> "toggle"
-            y in (68f * dp)..(100f * dp) && x < 94f * dp -> "z-minus"
-            y in (68f * dp)..(100f * dp) -> "z-plus"
-            y in (104f * dp)..(136f * dp) && x < 94f * dp -> "w-minus"
-            y in (104f * dp)..(136f * dp) -> "w-plus"
-            y in (140f * dp)..(172f * dp) -> "create"
-            y in (176f * dp)..(208f * dp) -> "move"
-            y in (212f * dp)..(244f * dp) -> "delete"
-            y in (248f * dp)..(280f * dp) -> "block"
-            y in (284f * dp)..(316f * dp) -> "erase"
-            y in (320f * dp)..(352f * dp) -> "rotate"
-            y in (356f * dp)..(388f * dp) -> "harvest"
-            y in (392f * dp)..(424f * dp) -> "enter"
-            y in (428f * dp)..(456f * dp) && selectedDimensionalId >= 0 &&
-                world?.let { DimensionalSystems.worldSeed(it, selectedDimensionalId) } != null -> "tend"
-            y in (460f * dp)..(492f * dp) -> "life"
-            else -> ""
-        }
-    }
+    private fun dimensionalActionAt(x: Float, y: Float): String = ""
 
     private fun handleDimensionalAction(w: World, action: String) {
         when (action) {
