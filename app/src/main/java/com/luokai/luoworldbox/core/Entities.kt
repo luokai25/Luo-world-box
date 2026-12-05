@@ -89,6 +89,23 @@ class Creature(
     val flies: Boolean get() = sp.flies || realm >= 2
     val maxMana: Float get() = if (talent < 0.25f && realm == 0) 0f else 10f + talent * 70f + realm * 25f
     val powerMul: Float get() = Content.REALMS[realm.coerceIn(0, 10)].powerMul
+    /** Deterministic body-mass estimate from species scale and life stage, in kilograms. */
+    val massKg: Float get() {
+        val adultBase = when (sp.kind) {
+            Kind.SAPIENT -> when (sp.key) {
+                "elf" -> 35f
+                "orc" -> 72f
+                "dwarf" -> 62f
+                else -> 52f
+            }
+            Kind.HERBIVORE -> 24f
+            Kind.CARNIVORE -> 28f
+            Kind.MONSTER -> 46f
+        }
+        val maturity = if (sp.adultAge > 0f) (age / sp.adultAge).coerceIn(0f, 1f) else 1f
+        val growth = 0.22f + 0.78f * kotlin.math.sqrt(maturity)
+        return (adultBase * sp.scale * sp.scale * sp.scale * growth).coerceAtLeast(0.1f)
+    }
     companion object {
         // Pinned legacy Creature UID; fields added later default safely when loading older saves.
         private const val serialVersionUID: Long = -7614730535761488645L
