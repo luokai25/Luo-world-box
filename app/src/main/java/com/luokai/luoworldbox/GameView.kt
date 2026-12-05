@@ -1572,7 +1572,39 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             val bodyWidth = pr.width() - 34f * dp
                             val tabWidth = (bodyWidth - 10f * dp - 12f * dp) / 5f
                             val tabIndex = ((ev.x - (pr.left + 22f * dp)) / (tabWidth + 3f * dp)).toInt()
-                            if (ev.y in tabTop..tabBottom && tabIndex in 0..4) {
+                            val creature = panelCreature
+                            val w = world
+                            val contentTop = bodyTop + 39f * dp
+                            if (creature != null && w != null && panelCreatureTab == 2 &&
+                                ev.y in (contentTop + 31f * dp)..(contentTop + 51f * dp) &&
+                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                val village = w.villageById(creature.villageId)
+                                if (village != null) showPanel(village.name, Report.village(w, village))
+                            } else if (creature != null && w != null && panelCreatureTab == 2 &&
+                                ev.y in (contentTop + 51f * dp)..(contentTop + 71f * dp) &&
+                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                val kingdom = w.kingdomById(creature.kingdomId)
+                                if (kingdom != null) {
+                                    val members = w.villages.filter { it.kingdomId == kingdom.id }
+                                    showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: ${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" })
+                                }
+                            } else if (creature != null && w != null && panelCreatureTab == 4 &&
+                                ev.y in (contentTop + 130f * dp)..(contentTop + 152f * dp) &&
+                                ev.x > pr.left + 24f * dp && ev.x < pr.right - 24f * dp) {
+                                val child = w.creatures.firstOrNull { candidate ->
+                                    val record = MetaSystems.person(w, candidate.id)
+                                    candidate.alive && record != null && (record.motherId == creature.id || record.fatherId == creature.id)
+                                }
+                                val record = child?.let { MetaSystems.person(w, it.id) }
+                                val partnerId = if (record == null) -1 else if (record.motherId == creature.id) record.fatherId else record.motherId
+                                val partner = w.creatures.firstOrNull { it.id == partnerId && it.alive }
+                                if (partner != null) {
+                                    val portrait = sprites.creature(partner.sp, 0, partner.faceRight, partner.id)
+                                    showCreaturePanel(partner.name.ifBlank { partner.sp.name }, Report.creature(w, partner),
+                                        portrait, (partner.hp / partner.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
+                                        "${partner.sp.name}  •  ${if (partner.isAdult) "Adult" else "Young"}", partner)
+                                }
+                            } else if (ev.y in tabTop..tabBottom && tabIndex in 0..4) {
                                 panelCreatureTab = tabIndex
                                 panelScroll = 0f
                                 invalidate()
