@@ -605,6 +605,50 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     fun clearSelectedPower() { selected = null }
 
+    private fun positionPowerPreview() {
+        paintX = width * 0.5f
+        paintY = (height - barH) * 0.5f
+    }
+
+    private fun openBrushSettings() {
+        val activePower = selected
+        val entries = ArrayList<CanvasMenuEntry>()
+        for (i in brushSizes.indices) {
+            val radius = brushSizes[i]
+            val diameter = radius * 2 + 1
+            val current = i == brushIdx
+            entries.add(
+                CanvasMenuEntry(
+                    "$diameter × $diameter tile footprint",
+                    if (current) "CURRENT SIZE" else "BRUSH SIZE",
+                    "Radius $radius tiles from the target. The preview on the world shows the exact affected area.",
+                    {
+                        brushIdx = i
+                        queueToast("Brush footprint: $diameter × $diameter tiles")
+                    }
+                )
+            )
+        }
+        if (activePower != null) {
+            entries.add(
+                CanvasMenuEntry(
+                    "Clear selected tool",
+                    "CANCEL TOOL",
+                    "Return to normal inspection and camera controls",
+                    { selected = null }
+                )
+            )
+        }
+        val subtitle = if (activePower == null) {
+            "Choose a default brush footprint. Select a world tool to preview it on the map."
+        } else if (activePower.brush) {
+            "${activePower.name} · current footprint ${brushSizes[brushIdx] * 2 + 1} × ${brushSizes[brushIdx] * 2 + 1} tiles"
+        } else {
+            "${activePower.name} is a single-target tool. Brush size applies to brush-enabled tools."
+        }
+        showCanvasMenu("BRUSH SETTINGS", subtitle, entries)
+    }
+
     fun setBrushSize(size: Int) {
         brushIdx = brushSizes.indices.minByOrNull { abs(brushSizes[it] - size) } ?: 0
     }
@@ -1532,7 +1576,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         menuRect(rect)
                         if (rect.contains(ev.x, ev.y)) host.openMenu()
                         brushRect(rect)
-                        if (rect.contains(ev.x, ev.y)) brushIdx = (brushIdx + 1) % brushSizes.size
+                        if (rect.contains(ev.x, ev.y)) openBrushSettings()
                     }
                 }
                 if (mode == MODE_PAINT) finishTerrainEdit()
@@ -1588,10 +1632,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     selected = null
                 } else if (power.id in dangerousPowerIds) {
                     host.confirmPower(power.name) { confirmed ->
-                        if (confirmed) selected = power
+                        if (confirmed) {
+                            selected = power
+                            if (!power.inspect) positionPowerPreview()
+                        }
                     }
                 } else {
                     selected = power
+                    if (!power.inspect) positionPowerPreview()
                 }
                 return
             }
@@ -2727,7 +2775,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun drawBrush(canvas: Canvas) {
         val p = selected ?: return
-        if (mode != MODE_PAINT) return
+        if (p.inspect || panelOpen) return
 
         val target = world ?: return
         val worldPoint = terrainPointAtScreen(paintX, paintY, target) ?: return
@@ -2737,17 +2785,31 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val tileY = kotlin.math.floor(wy).toInt()
         val radius = if (p.brush) brushSizes[brushIdx] else 1
 
-        // High-contrast placement reticle remains visible over every biome.
-        stroke.color = 0xE6FFFFFF.toInt()
-        stroke.strokeWidth = 1.5f * dp
+        // A translucent tile-aligned footprint makes the affected area readable
+        // before the player commits the action. Brush radius matches apply().
+        val diameter = if (p.brush) radius * 2 + 1 else 1
+        val half = max(0.5f, diameter * zoom * 0.5f)
+        rect.set(paintX - half, paintY - half, paintX + half, paintY + half)
+        fill.color = 0x303ACDFF
+        canvas.drawRoundRect(rect, 2f * dp, 2f * dp, fill)
+        stroke.color = 0xFF79E7FF.toInt()
+        stroke.strokeWidth = 2f * dp
         stroke.style = Paint.Style.STROKE
-        if (p.brush) {
-            canvas.drawCircle(paintX, paintY, (radius + 0.5f) * zoom, stroke)
-        } else {
-            val half = max(0.5f, zoom * 0.5f)
-            canvas.drawRect(paintX - half, paintY - half, paintX + half, paintY + half, stroke)
-        }
+        canvas.drawRoundRect(rect, 2f * dp, 2f * dp, stroke)
+
+        // Corner ticks and center mark stay visible over bright and dark biomes.
+        val tick = min(10f * dp, max(3f * dp, zoom * 0.3f))
+        stroke.strokeWidth = 2.5f * dp
+        canvas.drawLine(rect.left, rect.top, rect.left + tick, rect.top, stroke)
+        canvas.drawLine(rect.left, rect.top, rect.left, rect.top + tick, stroke)
+        canvas.drawLine(rect.right, rect.top, rect.right - tick, rect.top, stroke)
+        canvas.drawLine(rect.right, rect.top, rect.right, rect.top + tick, stroke)
+        canvas.drawLine(rect.left, rect.bottom, rect.left + tick, rect.bottom, stroke)
+        canvas.drawLine(rect.left, rect.bottom, rect.left, rect.bottom - tick, stroke)
+        canvas.drawLine(rect.right, rect.bottom, rect.right - tick, rect.bottom, stroke)
+        canvas.drawLine(rect.right, rect.bottom, rect.right, rect.bottom - tick, stroke)
         val arm = max(7f * dp, min(18f * dp, zoom * 0.38f))
+        stroke.color = 0xFFFFE08A.toInt()
         canvas.drawLine(paintX - arm, paintY, paintX + arm, paintY, stroke)
         canvas.drawLine(paintX, paintY - arm, paintX, paintY + arm, stroke)
 
@@ -2755,8 +2817,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.color = Color.WHITE
         text.textSize = 11f * dp
         text.setShadowLayer(3f * dp, 0f, 1f * dp, Color.BLACK)
-        val label = if (p.brush) "${p.name} · X $tileX Y $tileY · brush $radius" else "${p.name} · X $tileX Y $tileY"
-        canvas.drawText(label, (paintX + 14f * dp).coerceAtMost(width - 190f * dp), (paintY - 14f * dp).coerceAtLeast(20f * dp), text)
+        val footprint = if (p.brush) "$diameter×$diameter tiles" else "single target"
+        val label = "${p.name} · X $tileX Y $tileY · $footprint"
+        canvas.drawText(label, (paintX + 14f * dp).coerceAtMost(width - 210f * dp), (paintY - 14f * dp).coerceAtLeast(20f * dp), text)
         text.clearShadowLayer()
     }
 
@@ -3161,8 +3224,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         emoji(canvas, "☰", rect.centerX(), rect.centerY(), 24 * dp)
         brushRect(rect)
         roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC20261E.toInt(), 0xFF6A7A5AL.toInt())
-        fill.color = 0xFFFFFFFFL.toInt()
-        canvas.drawCircle(rect.centerX(), rect.centerY(), (brushSizes[brushIdx] + 1) * 2.4f * dp, fill)
+        fill.color = 0xFF79E7FF.toInt()
+        val brushPreview = min(18f * dp, (brushSizes[brushIdx] * 2 + 1) * 2.2f * dp)
+        canvas.drawRect(rect.centerX() - brushPreview, rect.centerY() - brushPreview,
+            rect.centerX() + brushPreview, rect.centerY() + brushPreview, fill)
+        text.textSize = 9f * dp
+        text.color = Color.WHITE
+        canvas.drawText("${brushSizes[brushIdx] * 2 + 1}×${brushSizes[brushIdx] * 2 + 1}",
+            rect.centerX(), rect.bottom - 5f * dp, text)
 
         // Keep the top HUD focused on world tools; no 3D/4D mode switches.
         // Dimensional editor controls are intentionally not part of the world HUD.
