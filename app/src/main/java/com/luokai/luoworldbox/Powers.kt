@@ -11,7 +11,7 @@ enum class Tab(val title: String, val icon: String) {
     DESTRUCTION("Destruction and Chaos", "💣"),
     OTHER("Other various powers", "✨"),
     CIVIL("Civilization, Magic and Cultivation", "🏛"),
-    DIVINE("Godly Worldcraft", "🌌")
+    DIVINE("Divine Powers", "🌌")
 }
 
 /**
