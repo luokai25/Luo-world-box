@@ -2268,7 +2268,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     if (b.x + bt.w < vx0 || b.x > vx1 || b.y + bt.h < vy0 || b.y > vy1) continue
                     dst.set(ox + b.x * s, oy + b.y * s, ox + (b.x + bt.w) * s, oy + (b.y + bt.h) * s)
                     // A soft ground contact shadow gives large structures visual weight.
-                    fill.color = 0x35000000
+                    val shadowAlpha = (53 * buildingAlpha / 255).coerceIn(0, 53)
+                    fill.color = (shadowAlpha shl 24)
                     canvas.drawRoundRect(dst.left + 1f * dp, dst.top + 2f * dp,
                         dst.right + 2f * dp, dst.bottom + 3f * dp, 2f * dp, 2f * dp, fill)
                     canvas.drawBitmap(sprites.building(b.type, style, roof), null, dst, bmpPaint)
@@ -2688,7 +2689,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 addPaint.color = (min(160, 60 + c.realm * 14) shl 24) or col
                 canvas.drawCircle(px, cy - sz * 0.4f + flyLift, sz * 0.22f * pulse, addPaint)
             }
-            if (fly && sp.kind == Kind.SAPIENT) {
+            if (fly && sp.kind == Kind.SAPIENT && spriteBlend >= 0.8f) {
                 val ssz = sz * 0.9f
                 val sy0 = cy + flyLift + sz * 0.14f
                 canvas.save()
@@ -2703,18 +2704,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.drawBitmap(sprites.creature(sp, frame, c.faceRight, if (sp.kind == Kind.MONSTER) 0 else c.id), null, dst, bmpPaint)
             bmpPaint.alpha = previousBitmapAlpha
             if (sp.kind == Kind.SAPIENT && s >= 5f) { drawCarry(canvas, c, px, cy + flyLift, sz); drawTool(canvas, w, c, px, cy + flyLift, sz) }
-            if (sp.kind == Kind.SAPIENT) {
+            if (sp.kind == Kind.SAPIENT && spriteBlend >= 0.8f) {
                 val k = w.kingdomById(c.kingdomId)
                 if (k != null) {
                     fill.color = k.color
                     canvas.drawRect(px - sz * 0.16f, dst.top - 3 * dp, px + sz * 0.16f, dst.top, fill)
                 }
             }
-            if (c.burning > 0f) {
+            if (c.burning > 0f && spriteBlend >= 0.8f) {
                 fill.color = 0xFFFF7A1AL.toInt()
                 canvas.drawRect(px - 2 * dp, dst.top - 6 * dp, px + 2 * dp, dst.top - 1 * dp, fill)
             }
-            if (c.infected >= 0f) {
+            if (c.infected >= 0f && spriteBlend >= 0.8f) {
                 fill.color = 0xFF66FF66L.toInt()
                 canvas.drawCircle(px, dst.top - 4 * dp, 2.5f * dp, fill)
             }
