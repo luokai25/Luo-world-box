@@ -2036,15 +2036,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 camY = spatialCamera.centerY
                 zoom = spatialCamera.zoom
             } else {
-                val v0 = w.villages.firstOrNull()
-                if (v0 != null) {
-                    camX = v0.cx; camY = v0.cy
-                    zoom = max(28f, minZoom())
-                } else {
-                    camX = w.w / 2f; camY = w.h / 2f
-                    zoom = min(width / w.w.toFloat(), (height - barH) / w.h.toFloat()) * 0.95f
-                    zoom = max(zoom, minZoom())
-                }
+                // Start with the whole world composed on screen, like a true
+                // world-sandbox overview. Players can then zoom into any region
+                // without first having to pull the camera away from a random village.
+                camX = w.w / 2f
+                camY = w.h / 2f
+                zoom = min(width / w.w.toFloat(), (height - barH) / w.h.toFloat()) * 0.95f
+                zoom = max(zoom, minZoom())
             }
             needFit = false
         }
