@@ -3722,6 +3722,40 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 text.color = 0xFFB8D6B5.toInt()
                 canvas.drawText(badges[i], x + (badgeW - 3f * dp) / 2f, vitals.bottom + 16f * dp, text)
             }
+            val gear = listOf(
+                Triple("⚔", "WEAPON", if (c.weapon != 0) Items.describe(c.weapon) else "None"),
+                Triple("⛏", "TOOL", if (c.tool != 0) Items.describe(c.tool) else "None"),
+                Triple("🛡", "ARMOUR", if (c.armor != 0) Items.describe(c.armor) else "None")
+            )
+            val gearW = (vitals.width() - 20f * dp) / 3f
+            for (i in gear.indices) {
+                val x = vitals.left + 7f * dp + i * (gearW + 3f * dp)
+                val r = RectF(x, vitals.bottom + 26f * dp, x + gearW, vitals.bottom + 55f * dp)
+                fill.color = 0xFF26372E.toInt()
+                canvas.drawRoundRect(r, 4f * dp, 4f * dp, fill)
+                stroke.color = 0xFF617A60.toInt(); stroke.strokeWidth = 0.8f * dp
+                canvas.drawRoundRect(r, 4f * dp, 4f dp, stroke)
+                text.textAlign = Paint.Align.LEFT
+                text.textSize = 8f * dp; text.color = 0xFFFFD27A.toInt()
+                canvas.drawText("${gear[i].first} ${gear[i].second}", r.left + 4f * dp, r.top + 11f * dp, text)
+                text.textSize = 7.5f * dp; text.color = 0xFFD3E0D3.toInt()
+                canvas.drawText(fitPanelSingleLine(gear[i].third, r.width() - 8f * dp), r.left + 4f * dp, r.top + 23f * dp, text)
+            }
+            val summary = listOf(
+                "KILLS ${c.kills}",
+                "TOWER ${c.towerWins}",
+                "SKILLS ${c.skill.count { it > 0f }}",
+                "BOONS ${java.lang.Long.bitCount(c.divineBlessings)}"
+            )
+            val summaryW = (vitals.width() - 15f * dp) / summary.size
+            for (i in summary.indices) {
+                val x = vitals.left + 6f * dp + i * (summaryW + 1f * dp)
+                fill.color = 0xFF18241E.toInt()
+                canvas.drawRoundRect(x, vitals.bottom + 59f * dp, x + summaryW, vitals.bottom + 78f * dp, 4f * dp, 4f * dp, fill)
+                text.textAlign = Paint.Align.CENTER
+                text.textSize = 7.5f * dp; text.color = 0xFF9ED7A4.toInt()
+                canvas.drawText(summary[i], x + summaryW / 2f, vitals.bottom + 72f * dp, text)
+            }
         }
         when (panelCreatureTab) {
             0 -> {
@@ -3826,7 +3860,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         var totalRowsHeight = 0f
         for (row in rows) totalRowsHeight += if (row.first.isNotEmpty()) 31f * dp else 20f * dp
-        val overviewOffset = if (panelCreatureTab == 0) 102f * dp else 8f * dp
+        val overviewOffset = if (panelCreatureTab == 0) 164f * dp else 8f * dp
         val scrollMax = max(0f, totalRowsHeight + overviewOffset - content.height() + 10f * dp)
         panelScroll = panelScroll.coerceIn(0f, scrollMax)
         canvas.save()
