@@ -1616,7 +1616,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 val kingdom = w.kingdomById(creature.kingdomId)
                                 if (kingdom != null) {
                                     val members = w.villages.filter { it.kingdomId == kingdom.id }
-                                    showPanel(kingdom.name, "KINGDOM\nPopulation: \${kingdom.pop}\nVillages: \${members.size}\nLeader: \${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "\${it.name} · \${it.pop} people · \${it.buildings.size} buildings" })
+                                    showPanel(kingdom.name, "KINGDOM\nPopulation: ${kingdom.pop}\nVillages: ${members.size}\nLeader: ${w.creatures.firstOrNull { it.id == kingdom.kingId }?.let { it.name.ifBlank { it.sp.name } } ?: "Unknown"}\n\n" + members.joinToString("\n") { "${it.name} · ${it.pop} people · ${it.buildings.size} buildings" })
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 2 &&
                                 contentY in 79f * dp..99f * dp &&
@@ -1625,7 +1625,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 val alliance = kingdom?.let { PoliticsSystems.alliances(w).firstOrNull { a -> a.dissolvedYear < 0 && it.id in a.memberIds } }
                                 if (alliance != null) {
                                     val allies = alliance.memberIds.mapNotNull { w.kingdomById(it) }
-                                    showPanel(alliance.name, "ALLIANCE\nFounded: Year \${alliance.foundedYear}\nRenown: \${alliance.renown}\nWars won: \${alliance.warsWon}\nMembers: \${allies.size}\n\n" + allies.joinToString("\n") { "\${it.name} · population \${it.pop}" })
+                                    showPanel(alliance.name, "ALLIANCE\nFounded: Year ${alliance.foundedYear}\nRenown: ${alliance.renown}\nWars won: ${alliance.warsWon}\nMembers: ${allies.size}\n\n" + allies.joinToString("\n") { "${it.name} · population ${it.pop}" })
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 1 &&
                                 contentY in 270f * dp..310f * dp &&
@@ -1637,7 +1637,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
                                     showCreaturePanel(parent.name.ifBlank { parent.sp.name }, Report.creature(w, parent),
                                         portrait, (parent.hp / parent.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                        "\${parent.sp.name}  •  \${if (parent.isAdult) "Adult" else "Young"}", parent)
+                                        "${parent.sp.name}  •  ${if (parent.isAdult) "Adult" else "Young"}", parent)
+                                }
+                            } else if (creature != null && w != null && panelCreatureTab == 4 &&
+                                contentY in 119f * dp..159f * dp &&
+                                ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
+                                val record = MetaSystems.person(w, creature.id)
+                                val parentId = if (contentY < 139f * dp) record?.motherId ?: -1 else record?.fatherId ?: -1
+                                val parent = w.creatures.firstOrNull { it.id == parentId && it.alive }
+                                if (parent != null) {
+                                    val portrait = sprites.creature(parent.sp, 0, parent.faceRight, parent.id)
+                                    showCreaturePanel(parent.name.ifBlank { parent.sp.name }, Report.creature(w, parent),
+                                        portrait, (parent.hp / parent.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
+                                        "${parent.sp.name}  •  ${if (parent.isAdult) "Adult" else "Young"}", parent)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 contentY in 159f * dp..179f * dp &&
@@ -1647,7 +1659,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     val portrait = sprites.creature(partner.sp, 0, partner.faceRight, partner.id)
                                     showCreaturePanel(partner.name.ifBlank { partner.sp.name }, Report.creature(w, partner),
                                         portrait, (partner.hp / partner.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                        "\${partner.sp.name}  •  \${if (partner.isAdult) "Adult" else "Young"}", partner)
+                                        "${partner.sp.name}  •  ${if (partner.isAdult) "Adult" else "Young"}", partner)
                                 }
                             } else if (creature != null && w != null && panelCreatureTab == 4 &&
                                 contentY in 99f * dp..119f * dp &&
@@ -1658,9 +1670,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                     val living = w.creatures.filter { it.alive }.associateBy { it.id }
                                     val details = MetaSystems.people(w, family.id).joinToString("\n") { member ->
                                         val current = living[member.creatureId]
-                                        "\${member.name} · Gen \${member.generation}" + if (current == null) " · deceased" else " · \${current.sp.name}"
+                                        "${member.name} · Gen ${member.generation}" + if (current == null) " · deceased" else " · ${current.sp.name}"
                                     }
-                                    showPanel(family.name, "FAMILY RECORD\nFounded: Year \${family.foundedYear}\nMembers: \${family.members.size}\nBirths: \${family.births} · Deaths: \${family.deaths}\n\n$details")
+                                    showPanel(family.name, "FAMILY RECORD\nFounded: Year ${family.foundedYear}\nMembers: ${family.members.size}\nBirths: ${family.births} · Deaths: ${family.deaths}\n\n$details")
                                 }
                             }
                         } else if (panelMenu) {
