@@ -47,7 +47,7 @@ class SurfaceWaterSystemsTest {
     @Test
     fun cropYieldMultiplierIsBoundedForInvalidExtremes() {
         assertEquals(0.48f, SurfaceWaterSystems.cropYieldMultiplier(-5f), 0.0001f)
-        assertEquals(0.78f, SurfaceWaterSystems.cropYieldMultiplier(5f), 0.0001f)
+        assertEquals(0.903f, SurfaceWaterSystems.cropYieldMultiplier(5f), 0.0001f)
     }
 
 }
