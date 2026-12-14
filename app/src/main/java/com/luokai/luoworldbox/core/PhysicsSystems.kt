@@ -29,6 +29,13 @@ object PhysicsSystems {
         return (velocityX + dx * scale) to (velocityY + dy * scale)
     }
 
+    /** Contact-impact impulse from a hit, scaled by damage and inverse body mass. */
+    fun impactImpulse(damage: Float, massKg: Float): Float {
+        val energy = damage.coerceAtLeast(0f)
+        val mass = massKg.coerceAtLeast(0.1f)
+        return (sqrt(energy / mass) * 0.7f).coerceIn(0f, 1.8f)
+    }
+
     /** A mass-aware radial blast impulse. Light bodies are displaced more than heavy ones. */
     fun radialImpulse(falloff: Float, massKg: Float): Float {
         val strength = falloff.coerceIn(0f, 1f)
