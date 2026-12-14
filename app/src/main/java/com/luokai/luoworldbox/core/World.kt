@@ -364,8 +364,13 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             forEachNear(x + 0.5f, y + 0.5f, radius) {
                 damage(it, 5f + intensity * 13f, null)
                 if (it.alive && !it.sp.flies) {
-                    it.x = (it.x + (rnd.nextFloat() - 0.5f) * intensity).coerceIn(0.5f, w - 1.5f)
-                    it.y = (it.y + (rnd.nextFloat() - 0.5f) * intensity).coerceIn(0.5f, h - 1.5f)
+                    val dx = it.x - (x + 0.5f)
+                    val dy = it.y - (y + 0.5f)
+                    val distance = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+                    val falloff = (1f - distance / radius).coerceIn(0f, 1f)
+                    val impulse = PhysicsSystems.radialImpulse(falloff * intensity * 0.22f, it.massKg)
+                    it.velocityX += dx / distance * impulse
+                    it.velocityY += dy / distance * impulse
                 }
             }
             val ir = ceil(radius).toInt()
@@ -457,6 +462,15 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (c.shield > 0f) { val ab = min(c.shield, a); c.shield -= ab; a -= ab }
         c.hp -= a
         if (by != null && c.hp > 0f) {
+            val dx = c.x - by.x
+            val dy = c.y - by.y
+            val distance = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+            val direction = if (dx * dx + dy * dy < 0.0001f) {
+                if (c.id >= by.id) 1f else -1f
+            } else 1f
+            val impulse = PhysicsSystems.impactImpulse(a, c.massKg) * direction
+            c.velocityX += dx / distance * impulse
+            c.velocityY += dy / distance * impulse
             val k = c.sp.kind
             if (k == Kind.SAPIENT || k == Kind.CARNIVORE || k == Kind.MONSTER) {
                 if (c.chase == null || !c.chase!!.alive) c.chase = by
