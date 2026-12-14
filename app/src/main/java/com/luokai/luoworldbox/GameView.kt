@@ -865,6 +865,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         invalidate()
     }
 
+    /** Opens the full creature dossier from cross-links such as family and sect records. */
+    private fun openCreatureInspection(creatureId: Int) {
+        val currentWorld = world ?: return
+        val creature = currentWorld.creatures.firstOrNull { it.alive && it.id == creatureId } ?: return
+        val portrait = sprites.creature(creature.sp, 0, creature.faceRight, creature.id)
+        showCreaturePanel(
+            creature.name.ifBlank { creature.sp.name },
+            Report.creature(currentWorld, creature),
+            portrait,
+            (creature.hp / creature.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f),
+            "${creature.sp.name}  •  ${if (creature.isAdult) "Adult" else "Young"}",
+            creature
+        )
+    }
+
     /** Opens a navigable settlement dossier using the same paused in-world panel as creature inspection. */
     private fun openVillageInspection(villageId: Int) {
         val w = world ?: return
