@@ -22,6 +22,22 @@ class SurfaceWaterSystemsTest {
     }
 
     @Test
+    fun hydraulicTransferUsesTerrainAndWaterHeadTogether() {
+        // Equal water depths still flow downhill when the destination terrain is lower.
+        assertEquals(0.18f, SurfaceWaterSystems.hydraulicTransferAmount(2, 0, 1f, 1f), 0.0001f)
+        // A pooled source also spreads over flat terrain toward a lower water surface.
+        assertEquals(0.18f, SurfaceWaterSystems.hydraulicTransferAmount(1, 1, 1.5f, 0f), 0.0001f)
+    }
+
+    @Test
+    fun hydraulicTransferIsConservativeAndPreservesWaterBodyFloor() {
+        assertEquals(0f, SurfaceWaterSystems.hydraulicTransferAmount(0, 2, 1f, 0f), 0.0001f)
+        assertEquals(0f, SurfaceWaterSystems.hydraulicTransferAmount(2, 0, 1f, 1f, 1f), 0.0001f)
+        assertEquals(0.05f, SurfaceWaterSystems.hydraulicTransferAmount(2, 0, 0.05f, 0f), 0.0001f)
+        assertEquals(0f, SurfaceWaterSystems.hydraulicTransferAmount(2, 0, Float.NaN, 0f), 0.0001f)
+    }
+
+    @Test
     fun hydraulicRoutingRejectsInvalidOrNonFiniteDepths() {
         val heights = IntArray(9) { 1 }
         val depths = FloatArray(9)

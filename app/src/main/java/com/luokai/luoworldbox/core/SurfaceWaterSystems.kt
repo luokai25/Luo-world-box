@@ -20,7 +20,7 @@ object SurfaceWaterSystems {
     private const val MAGIC_V2 = 0x4C575432 // LWT2: water + soil moisture
     private const val MAX_DEPTH = 4f
     private const val RESERVOIR_FLOOR = 1.2f
-    private const val MAX_TRANSFER = 0.12f
+    private const val MAX_TRANSFER = 0.18f
     private val states = WeakHashMap<World, FloatArray>()
     private val soilMoisture = WeakHashMap<World, FloatArray>()
     // Renderer reads the same world's array for thousands of pixels per frame. Cache the
@@ -170,13 +170,13 @@ object SurfaceWaterSystems {
             val recharge = (rain + melt) * 0.22f + infiltration * 0.72f
             moisture[index] = (moisture[index] + recharge - soilEvaporation).coerceIn(0f, 1f)
 
-            val elevations = elevationsAt(world, x, y)
-            val downstream = downstreamSurfaceCell(world.w, world.h, index, elevations, water)
+            val downstream = downstreamSurfaceCell(world, index, water)
             if (downstream >= 0) {
                 val floor = if (Tile.isWater(tile)) RESERVOIR_FLOOR else 0f
-                val available = (water[index] - floor).coerceAtLeast(0f)
-                val head = (water[index] - water[downstream]).coerceAtLeast(0f)
-                val moved = minOf(MAX_TRANSFER, available, head * 0.25f)
+                val moved = hydraulicTransferAmount(
+                    elevation(tile), elevation(world.tiles[downstream].toInt()),
+                    water[index], water[downstream], floor
+                )
                 if (moved > 0f) {
                     val accepted = minOf(moved, MAX_DEPTH - water[downstream])
                     water[index] -= accepted
@@ -199,19 +199,6 @@ object SurfaceWaterSystems {
     // Cursor is derived runtime state. It intentionally resets after load.
     private val cursors = WeakHashMap<World, Int>()
 
-    private fun elevationsAt(world: World, x: Int, y: Int): IntArray {
-        val result = IntArray(9)
-        val center = elevation(world.tiles[y * world.w + x].toInt())
-        for (oy in -1..1) for (ox in -1..1) {
-            val nx = x + ox
-            val ny = y + oy
-            val slot = (oy + 1) * 3 + ox + 1
-            result[slot] = if (nx in 0 until world.w && ny in 0 until world.h)
-                elevation(world.tiles[ny * world.w + nx].toInt()) else center
-        }
-        return result
-    }
-
     private fun elevation(tile: Int): Int = when (tile) {
         Tile.DEEP -> -3
         Tile.SHALLOW -> -2
@@ -222,6 +209,58 @@ object SurfaceWaterSystems {
         Tile.MOUNTAIN, Tile.SNOW, Tile.PERMAFROST -> 3
         Tile.LAVA, Tile.INFERNAL -> 2
         else -> 1
+    }
+
+    /**
+     * Conservative transfer based on the complete hydraulic head (terrain + water).
+     * Terrain drops therefore drive runoff even when the destination already has
+     * the same water depth as the source.
+     */
+    fun hydraulicTransferAmount(
+        sourceElevation: Int,
+        destinationElevation: Int,
+        sourceDepth: Float,
+        destinationDepth: Float,
+        minimumSourceDepth: Float = 0f
+    ): Float {
+        if (!sourceDepth.isFinite() || !destinationDepth.isFinite()) return 0f
+        val available = (sourceDepth - minimumSourceDepth.coerceAtLeast(0f)).coerceAtLeast(0f)
+        val head = (sourceElevation.toFloat() + sourceDepth.coerceAtLeast(0f) -
+            destinationElevation.toFloat() - destinationDepth.coerceAtLeast(0f)).coerceAtLeast(0f)
+        return minOf(MAX_TRANSFER, available, head * 0.32f).coerceAtLeast(0f)
+    }
+
+    /** Allocation-free routing for the hot, rotating surface-water update. */
+    private fun downstreamSurfaceCell(world: World, index: Int, depths: FloatArray): Int {
+        val width = world.w
+        val height = world.h
+        if (width <= 0 || height <= 0 || index !in 0 until width * height ||
+            depths.size != width * height || !depths[index].isFinite()) return -1
+        val x = index % width
+        val y = index / width
+        val centerHead = elevation(world.tiles[index].toInt()).toFloat() +
+            depths[index].coerceAtLeast(0f)
+        var best = -1
+        var bestGradient = 0f
+        for (oy in -1..1) for (ox in -1..1) {
+            if (ox == 0 && oy == 0) continue
+            val nx = x + ox
+            val ny = y + oy
+            if (nx !in 0 until width || ny !in 0 until height) continue
+            val neighbour = ny * width + nx
+            val neighbourDepth = depths[neighbour]
+            if (!neighbourDepth.isFinite()) continue
+            val neighbourHead = elevation(world.tiles[neighbour].toInt()).toFloat() +
+                neighbourDepth.coerceAtLeast(0f)
+            val drop = centerHead - neighbourHead
+            if (drop <= 0.0001f) continue
+            val gradient = drop / if (ox != 0 && oy != 0) 1.41421356f else 1f
+            if (gradient > bestGradient) {
+                bestGradient = gradient
+                best = neighbour
+            }
+        }
+        return best
     }
 
     /** Pure routing primitive used by tests and the incremental world update. */
