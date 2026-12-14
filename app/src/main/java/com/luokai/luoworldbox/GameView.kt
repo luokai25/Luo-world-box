@@ -25,6 +25,8 @@ import com.luokai.luoworldbox.core.WorldClimateSystems
 import com.luokai.luoworldbox.core.WorldWeather
 import com.luokai.luoworldbox.core.civ.Content
 import com.luokai.luoworldbox.core.civ.Items
+import com.luokai.luoworldbox.core.civ.TechniqueSystems
+import com.luokai.luoworldbox.core.civ.SkillTracks
 import com.luokai.luoworldbox.core.civ.STYLE_OF_SPECIES
 import com.luokai.luoworldbox.core.Kind
 import com.luokai.luoworldbox.core.Report
@@ -2132,9 +2134,77 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 contentY in 199f * dp..219f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
                                 val sect = w.sects.firstOrNull { it.id == creature.sectId }
-                                if (sect != null) {
-                                    showPanel(sect.name, "CULTIVATION SECT\nFounded: Year ${sect.founded}\nMembers: ${sect.members}\nMaster: ${sect.masterName}\nElement: ${if (sect.element >= 0) Content.ELEMENTS[sect.element.coerceIn(0, 8)] else "Unaligned"}")
+                                val home = w.villages.firstOrNull { it.id == sect?.villageId }
+                                val dao = creature.skill.getOrElse(SkillTracks.DAO_INSIGHT) { 0f }
+                                val arcane = creature.skill.getOrElse(SkillTracks.ARCANE_CONTROL) { 0f }
+                                val learned = TechniqueSystems.ALL.filter { TechniqueSystems.has(creature, it) }
+                                val synergies = TechniqueSystems.synergies(creature)
+                                val entries = ArrayList<CanvasMenuEntry>()
+                                entries += CanvasMenuEntry("Cultivator profile",
+                                    "${if (creature.realm > 0) Content.REALMS[creature.realm.coerceIn(0, 10)].name else "Mortal"} · Stage ${creature.stage}",
+                                    "Qi ${creature.qi.toInt()} · Dao insight ${dao.toInt()} · Arcane control ${arcane.toInt()} · ${learned.size}/${TechniqueSystems.ALL.size} techniques") {
+                                    showPanel(creature.name.ifBlank { creature.sp.name },
+                                        "CULTIVATION PROFILE\nRealm: ${if (creature.realm > 0) Content.REALMS[creature.realm.coerceIn(0, 10)].name else "Mortal"}\nStage: ${creature.stage} / 9\nQi: ${creature.qi.toInt()}\nQi required: ${com.luokai.luoworldbox.core.civ.qiNeed(creature.realm.coerceAtLeast(1), creature.stage).toInt()}\nTalent: ${(creature.talent * 100).toInt()}%\nElement: ${if (creature.element >= 0) Content.ELEMENTS[creature.element.coerceIn(0, 8)] else "Unaligned"}\nDao insight: ${dao.toInt()}\nArcane control: ${arcane.toInt()}\nCultivator skill: ${creature.skill.getOrElse(Job.CULTIVATOR) { 0f }.toInt()}")
                                 }
+                                entries += CanvasMenuEntry("Sect affiliation", sect?.name ?: "Unaffiliated",
+                                    if (sect == null) "This creature has not joined a cultivation sect" else "Founded year ${sect.founded} · ${sect.members} recorded members · ${home?.name ?: "Unknown home"}") {
+                                    if (sect == null) showPanel("Sect affiliation", "No sect is recorded for this cultivator.")
+                                    else {
+                                        val sectMembers = w.creatures.filter { it.alive && it.sectId == sect.id }
+                                        val cards = ArrayList<CanvasMenuEntry>()
+                                        cards += CanvasMenuEntry("Sect master", sect.masterName, "Open the current master’s creature dossier") {
+                                            w.creatures.firstOrNull { it.alive && it.id == sect.masterId }?.let { openCreatureInspection(it.id) }
+                                                ?: showPanel(sect.name, "The recorded sect master is no longer living in this world.")
+                                        }
+                                        sectMembers.take(80).forEach { member ->
+                                            cards += CanvasMenuEntry(member.name.ifBlank { member.sp.name },
+                                                "${if (member.realm > 0) Content.REALMS[member.realm.coerceIn(0, 10)].name else "Mortal"} · Stage ${member.stage}",
+                                                "Qi ${member.qi.toInt()} · ${if (member.id == sect.masterId) "Sect master" else "Sect member"}") {
+                                                openCreatureInspection(member.id)
+                                            }
+                                        }
+                                        showCanvasMenu(sect.name, "${sectMembers.size} living disciples and members", cards)
+                                    }
+                                }
+                                entries += CanvasMenuEntry("Learned techniques", "${learned.size} mastered",
+                                    "Open every technique, its path, effect and recorded origin") {
+                                    val cards = learned.map { technique ->
+                                        CanvasMenuEntry(technique.name, technique.path,
+                                            "${technique.description}\n\nEffects: qi +${(technique.qiBonus * 100).toInt()}% · tribulation resistance +${(technique.tribulationResistance * 100).toInt()}% · spell power +${(technique.spellPowerBonus * 100).toInt()}% · attack +${(technique.attackBonus * 100).toInt()}% · defense +${(technique.defenseBonus * 100).toInt()}%") {
+                                            showPanel(technique.name, "CULTIVATION TECHNIQUE\nPath: ${technique.path}\n${technique.description}\n\nQi bonus: ${(technique.qiBonus * 100).toInt()}%\nTribulation resistance: ${(technique.tribulationResistance * 100).toInt()}%\nSpell power: ${(technique.spellPowerBonus * 100).toInt()}%\nMana discount: ${(technique.manaDiscount * 100).toInt()}%\nAttack: ${(technique.attackBonus * 100).toInt()}%\nDefense: ${(technique.defenseBonus * 100).toInt()}")
+                                        }
+                                    }.toMutableList()
+                                    if (cards.isEmpty()) cards += CanvasMenuEntry("No techniques learned", "Untrained", "Cultivation sessions and qualified sect teaching can unlock techniques") {
+                                        showPanel("Cultivation", "No sect techniques have been learned yet.")
+                                    }
+                                    showCanvasMenu("Learned techniques", "${learned.size} techniques", cards)
+                                }
+                                entries += CanvasMenuEntry("Technique compendium", "${TechniqueSystems.ALL.size} known arts",
+                                    "See learned, discoverable and currently locked techniques") {
+                                    val cards = TechniqueSystems.ALL.map { technique ->
+                                        val has = TechniqueSystems.has(creature, technique)
+                                        val researched = home?.knows(technique.requiredTech) == true
+                                        val eligible = TechniqueSystems.canLearn(technique, creature.realm, dao, arcane, researched)
+                                        CanvasMenuEntry(technique.name,
+                                            if (has) "MASTERED" else if (eligible) "ELIGIBLE TO DISCOVER" else "LOCKED",
+                                            "${technique.path} · Requires ${technique.requiredTech}\nRealm ${technique.minRealm}+ · Dao ${technique.minDao.toInt()}+ · Arcane ${technique.minArcane.toInt()}+\n${technique.description}") {
+                                            showPanel(technique.name, "TECHNIQUE RECORD\nStatus: ${if (has) "Mastered" else if (eligible) "Eligible for discovery" else "Requirements not met"}\nPath: ${technique.path}\nRequired civilization research: ${technique.requiredTech} (${if (researched) "researched" else "not researched"})\nMinimum realm: ${technique.minRealm}\nDao insight: ${technique.minDao.toInt()}\nArcane control: ${technique.minArcane.toInt()}\n\n${technique.description}\n\nA technique is learned through cultivation or qualified sect teaching; this compendium does not grant it directly.")
+                                        }
+                                    }
+                                    showCanvasMenu("Technique compendium", "Personal mastery and requirements", cards)
+                                }
+                                entries += CanvasMenuEntry("Technique synergies", "${synergies.size} active",
+                                    "Combinations that activate only when every required technique is mastered") {
+                                    val cards = TechniqueSystems.SYNERGIES.map { synergy ->
+                                        val active = synergies.any { it.id == synergy.id }
+                                        CanvasMenuEntry(synergy.name, if (active) "ACTIVE" else "INACTIVE",
+                                            "${synergy.description}\nRequires: ${synergy.requires.joinToString(", ")}") {
+                                            showPanel(synergy.name, "TECHNIQUE SYNERGY\nStatus: ${if (active) "Active" else "Inactive"}\nRequires: ${synergy.requires.joinToString(", ")}\n\n${synergy.description}\nQi: +${(synergy.qiBonus * 100).toInt()}% · Tribulation resistance: +${(synergy.tribulationResistance * 100).toInt()}%\nSpell power: +${(synergy.spellPowerBonus * 100).toInt()}% · Mana discount: ${(synergy.manaDiscount * 100).toInt()}%\nAttack: +${(synergy.attackBonus * 100).toInt()}% · Defense: +${(synergy.defenseBonus * 100).toInt()}%")
+                                        }
+                                    }
+                                    showCanvasMenu("Technique synergies", "${synergies.size} active combinations", cards)
+                                }
+                                showCanvasMenu("Cultivation path", "${learned.size} techniques · ${synergies.size} synergies", entries)
                             } else if (creature != null && w != null && panelCreatureTab == 1 &&
                                 contentY in 270f * dp..310f * dp &&
                                 ev.x > pr.left + 66f * dp && ev.x < pr.right - 22f * dp) {
