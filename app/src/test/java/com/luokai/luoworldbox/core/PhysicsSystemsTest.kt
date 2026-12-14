@@ -34,6 +34,27 @@ class PhysicsSystemsTest {
         assertTrue(lightStrong <= 1.8f)
     }
 
+    @Test fun vortexCreatesTangentialMassAwareContinuousImpulse() {
+        val light = PhysicsSystems.vortexImpulse(1f, 0f, 4f, 10f, 0.25f, 1f)
+        val heavy = PhysicsSystems.vortexImpulse(1f, 0f, 4f, 80f, 0.25f, 1f)
+        assertTrue(kotlin.math.abs(light.second) > kotlin.math.abs(heavy.second))
+        assertTrue(light.first < 0f) // inward component
+        assertTrue(light.second > 0f) // tangential component
+        assertEquals(0f, PhysicsSystems.vortexImpulse(0f, 0f, 4f, 10f, 0.25f, 1f).first, 0.0001f)
+        assertEquals(0f, PhysicsSystems.vortexImpulse(5f, 0f, 4f, 10f, 0.25f, 1f).second, 0.0001f)
+    }
+
+    @Test fun gravityWellPullsTowardItsCentreAndRespectsMassAndTime() {
+        val light = PhysicsSystems.radialPullImpulse(2f, 0f, 5f, 10f, 0.25f, 1f)
+        val heavy = PhysicsSystems.radialPullImpulse(2f, 0f, 5f, 80f, 0.25f, 1f)
+        val halfStep = PhysicsSystems.radialPullImpulse(2f, 0f, 5f, 10f, 0.125f, 1f)
+        assertTrue(light.first < 0f)
+        assertEquals(0f, light.second, 0.0001f)
+        assertTrue(kotlin.math.abs(light.first) > kotlin.math.abs(heavy.first))
+        assertEquals(light.first * 0.5f, halfStep.first, 0.0001f)
+        assertEquals(0f, PhysicsSystems.radialPullImpulse(6f, 0f, 5f, 10f, 0.25f, 1f).first, 0.0001f)
+    }
+
     @Test fun impulseRemainsBoundedForInvalidInputs() {
         assertTrue(PhysicsSystems.radialImpulse(4f, 0f) <= 5f)
         assertEquals(0f, PhysicsSystems.radialImpulse(-1f, 20f), 0.0001f)

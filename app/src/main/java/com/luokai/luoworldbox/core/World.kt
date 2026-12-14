@@ -1693,15 +1693,26 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                     if (z.y < 2f || z.y > h - 2f) z.vy = -z.vy
                     z.x = z.x.coerceIn(1f, w - 2f); z.y = z.y.coerceIn(1f, h - 2f)
                     forEachNear(z.x, z.y, 3.5f) {
-                        damage(it, 25f * dt, null)
+                        val dx = it.x - z.x
+                        val dy = it.y - z.y
+                        val distance = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+                        val falloff = (1f - distance / 3.5f).coerceIn(0f, 1f)
+                        damage(it, (8f + 17f * falloff) * dt, null)
                         if (it.alive && !it.sp.flies) {
-                            it.x = (it.x + (rnd.nextFloat() - 0.5f) * 1.2f).coerceIn(0.5f, w - 1.5f)
-                            it.y = (it.y + (rnd.nextFloat() - 0.5f) * 1.2f).coerceIn(0.5f, h - 1.5f)
+                            val wind = PhysicsSystems.vortexImpulse(
+                                dx, dy, 3.5f, it.massKg, dt, 0.9f + sqrt(z.vx * z.vx + z.vy * z.vy) * 0.25f
+                            )
+                            it.velocityX += wind.first
+                            it.velocityY += wind.second
                         }
                     }
                     zoneTiles(z.x, z.y, 3f, 12) { i ->
+                        val dx = i % w + 0.5f - z.x
+                        val dy = i / w + 0.5f - z.y
+                        val falloff = (1f - sqrt(dx * dx + dy * dy) / 3.5f).coerceIn(0f, 1f)
                         if (tiles[i].toInt() == Tile.FOREST && rnd.nextFloat() < 0.3f) setTile(i, Tile.GRASS)
-                        removeBuildingChance(i, 0.35f)
+                        // Structural failure rises toward the vortex core instead of using one flat chance.
+                        removeBuildingChance(i, 0.04f + falloff * 0.38f)
                     }
                 }
                 Zone.BLACKHOLE -> {
@@ -1713,7 +1724,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                         val d = sqrt(dx * dx + dy * dy)
                         if (d < rad * 0.7f) kill(it)
                         else if (d > 0.01f && !it.sp.flies) {
-                            it.x += dx / d * 2.5f * dt; it.y += dy / d * 2.5f * dt
+                            val pull = PhysicsSystems.radialPullImpulse(
+                                -dx, -dy, rad * 1.8f, it.massKg, dt, 1.15f
+                            )
+                            it.velocityX += pull.first
+                            it.velocityY += pull.second
                         }
                     }
                     val ir = ceil(rad * 0.8f).toInt()

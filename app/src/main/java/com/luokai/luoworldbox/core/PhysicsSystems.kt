@@ -36,6 +36,42 @@ object PhysicsSystems {
         return (sqrt(energy / mass) * 0.7f).coerceIn(0f, 1.8f)
     }
 
+    /**
+     * Continuous tangential wind from a rotating vortex. dx/dy point from the vortex
+     * centre to the body; the small inward component models the low-pressure core.
+     * Returns a velocity delta, not a position teleport.
+     */
+    fun vortexImpulse(
+        dx: Float, dy: Float, radius: Float, massKg: Float, dt: Float, strength: Float
+    ): Pair<Float, Float> {
+        val distance = sqrt(dx * dx + dy * dy)
+        if (!distance.isFinite() || distance <= 0.0001f || radius <= 0f) return 0f to 0f
+        val falloff = (1f - distance / radius).coerceIn(0f, 1f)
+        if (falloff <= 0f) return 0f to 0f
+        val massScale = 1f / sqrt(massKg.coerceAtLeast(0.1f) / 20f)
+        val magnitude = (strength.coerceAtLeast(0f) * falloff * massScale *
+            dt.coerceIn(0f, 0.25f) * 4f).coerceIn(0f, 1.25f)
+        val nx = dx / distance
+        val ny = dy / distance
+        // Counter-clockwise tangential flow plus a modest inward suction.
+        return ((-ny - nx * 0.22f) * magnitude) to
+            ((nx - ny * 0.22f) * magnitude)
+    }
+
+    /** Continuous inward pull used by gravity wells; output is a bounded velocity delta. */
+    fun radialPullImpulse(
+        dx: Float, dy: Float, radius: Float, massKg: Float, dt: Float, strength: Float
+    ): Pair<Float, Float> {
+        val distance = sqrt(dx * dx + dy * dy)
+        if (!distance.isFinite() || distance <= 0.0001f || radius <= 0f) return 0f to 0f
+        val falloff = (1f - distance / radius).coerceIn(0f, 1f)
+        if (falloff <= 0f) return 0f to 0f
+        val massScale = 1f / sqrt(massKg.coerceAtLeast(0.1f) / 20f)
+        val magnitude = (strength.coerceAtLeast(0f) * falloff * massScale *
+            dt.coerceIn(0f, 0.25f) * 3f).coerceIn(0f, 0.9f)
+        return (-dx / distance * magnitude) to (-dy / distance * magnitude)
+    }
+
     /** A mass-aware radial blast impulse. Light bodies are displaced more than heavy ones. */
     fun radialImpulse(falloff: Float, massKg: Float): Float {
         val strength = falloff.coerceIn(0f, 1f)
