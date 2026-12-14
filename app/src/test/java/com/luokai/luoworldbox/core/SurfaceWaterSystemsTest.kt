@@ -34,4 +34,20 @@ class SurfaceWaterSystemsTest {
         assert(wet != base)
     }
 
+    @Test
+    fun cropYieldFallsDuringDroughtAndWaterlogging() {
+        val dry = SurfaceWaterSystems.cropYieldMultiplier(0.05f)
+        val healthy = SurfaceWaterSystems.cropYieldMultiplier(0.62f)
+        val waterlogged = SurfaceWaterSystems.cropYieldMultiplier(0.98f)
+        assert(dry < healthy)
+        assert(waterlogged < healthy)
+        assert(healthy in 0.9f..1.12f)
+    }
+
+    @Test
+    fun cropYieldMultiplierIsBoundedForInvalidExtremes() {
+        assertEquals(0.48f, SurfaceWaterSystems.cropYieldMultiplier(-5f), 0.0001f)
+        assertEquals(0.78f, SurfaceWaterSystems.cropYieldMultiplier(5f), 0.0001f)
+    }
+
 }

@@ -56,14 +56,6 @@ object SurfaceWaterSystems {
         return soilMoisture.getOrPut(world) { initialMoisture(world) }[index]
     }
 
-    /** Average field moisture converted to a gentle crop-yield modifier. */
-    @Synchronized
-    fun villageCropMultiplier(fields: List<Int>): Float {
-        if (fields.isEmpty()) return 1f
-        // Fields are resolved through the world-aware overload below to avoid global state.
-        return 1f
-    }
-
     @Synchronized
     fun villageCropMultiplier(world: World, fields: List<Int>): Float {
         if (fields.isEmpty()) return 1f
