@@ -1182,7 +1182,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             "Open each worshipper's full creature dossier") {
             val cards = worshippers.take(100).map { person ->
                 CanvasMenuEntry(person.name.ifBlank { person.sp.name }, "${person.sp.name} · age ${person.age.toInt()}",
-                    "Faith ${person.faith.toInt()} · HP ${person.hp.toInt()}") {
+                    "Patron deity: ${god.name} · HP ${person.hp.toInt()} · ${if (person.alive) "Alive" else "Fallen"}") {
                     val portrait = sprites.creature(person.sp, 0, person.faceRight, person.id)
                     showCreaturePanel(person.name.ifBlank { person.sp.name }, Report.creature(w, person), portrait,
                         (person.hp / person.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), person.sp.name, person)
