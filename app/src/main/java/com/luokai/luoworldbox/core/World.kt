@@ -464,13 +464,14 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (by != null && c.hp > 0f) {
             val dx = c.x - by.x
             val dy = c.y - by.y
-            val distance = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
-            val direction = if (dx * dx + dy * dy < 0.0001f) {
-                if (c.id >= by.id) 1f else -1f
-            } else 1f
-            val impulse = PhysicsSystems.impactImpulse(a, c.massKg) * direction
-            c.velocityX += dx / distance * impulse
-            c.velocityY += dy / distance * impulse
+            val distanceSquared = dx * dx + dy * dy
+            val distance = sqrt(distanceSquared).coerceAtLeast(0.001f)
+            val fallbackDirection = if (c.id >= by.id) 1f else -1f
+            val directionX = if (distanceSquared < 0.0001f) fallbackDirection else dx / distance
+            val directionY = if (distanceSquared < 0.0001f) 0f else dy / distance
+            val impulse = PhysicsSystems.impactImpulse(a, c.massKg)
+            c.velocityX += directionX * impulse
+            c.velocityY += directionY * impulse
             val k = c.sp.kind
             if (k == Kind.SAPIENT || k == Kind.CARNIVORE || k == Kind.MONSTER) {
                 if (c.chase == null || !c.chase!!.alive) c.chase = by
