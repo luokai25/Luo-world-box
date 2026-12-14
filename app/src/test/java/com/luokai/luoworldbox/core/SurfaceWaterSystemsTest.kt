@@ -50,4 +50,24 @@ class SurfaceWaterSystemsTest {
         assertEquals(0.903f, SurfaceWaterSystems.cropYieldMultiplier(5f), 0.0001f)
     }
 
+    @Test
+    fun biomeSpreadRespondsToLocalSoilMoisture() {
+        val dryJungle = SurfaceWaterSystems.biomeSpreadMultiplier(Tile.JUNGLE, 0.05f)
+        val wetJungle = SurfaceWaterSystems.biomeSpreadMultiplier(Tile.JUNGLE, 0.9f)
+        val dryDesert = SurfaceWaterSystems.biomeSpreadMultiplier(Tile.SAND, 0.05f)
+        val wetDesert = SurfaceWaterSystems.biomeSpreadMultiplier(Tile.SAND, 0.9f)
+        assert(wetJungle > dryJungle)
+        assert(dryDesert > wetDesert)
+    }
+
+    @Test
+    fun biomeSpreadMultiplierRemainsBounded() {
+        for (tile in listOf(Tile.JUNGLE, Tile.FOREST, Tile.GRASS, Tile.SAND)) {
+            for (moisture in listOf(-1f, 0f, 0.5f, 1f, 2f)) {
+                val factor = SurfaceWaterSystems.biomeSpreadMultiplier(tile, moisture)
+                assert(factor in 0.22f..1.18f)
+            }
+        }
+    }
+
 }

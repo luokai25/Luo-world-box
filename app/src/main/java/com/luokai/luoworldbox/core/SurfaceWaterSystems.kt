@@ -70,6 +70,22 @@ object SurfaceWaterSystems {
         return cropYieldMultiplier(total / valid)
     }
 
+    /** Moisture suitability gates biome-front growth without making it deterministic. */
+    fun biomeSpreadMultiplier(tile: Int, moisture: Float): Float {
+        val m = moisture.coerceIn(0f, 1f)
+        return when (tile) {
+            Tile.JUNGLE, Tile.SWAMP, Tile.MUSHROOM, Tile.SPIRIT_GROVE ->
+                (0.22f + m * 1.05f).coerceIn(0.22f, 1.18f)
+            Tile.FOREST, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER ->
+                (0.38f + m * 0.78f).coerceIn(0.38f, 1.16f)
+            Tile.GRASS, Tile.CLOVER, Tile.SAVANNA ->
+                (0.72f + (0.48f - kotlin.math.abs(m - 0.48f)) * 0.45f).coerceIn(0.72f, 0.94f)
+            Tile.SAND, Tile.ARCANE_DESERT, Tile.WASTELAND ->
+                (1.12f - m * 0.68f).coerceIn(0.42f, 1.12f)
+            else -> 1f
+        }
+    }
+
     fun cropYieldMultiplier(moisture: Float): Float {
         val m = moisture.coerceIn(0f, 1f)
         return when {

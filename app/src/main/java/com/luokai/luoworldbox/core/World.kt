@@ -309,7 +309,9 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val target = tiles[targetIndex].toInt()
             val sourceStrength = BiomeSystems.growStrength(source)
             val targetStrength = BiomeSystems.growStrength(target)
-            if (BiomeSystems.winsSpread(
+            val sourceMoisture = SurfaceWaterSystems.soilMoistureAt(this, y * w + x)
+            val growthChance = SurfaceWaterSystems.biomeSpreadMultiplier(source, sourceMoisture)
+            if (rnd.nextFloat() <= growthChance && BiomeSystems.winsSpread(
                     source, target,
                     rnd.nextInt(sourceStrength + 1),
                     rnd.nextInt(targetStrength + 1),

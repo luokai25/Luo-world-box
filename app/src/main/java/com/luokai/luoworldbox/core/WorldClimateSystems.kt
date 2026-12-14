@@ -194,6 +194,10 @@ object WorldClimateSystems {
         var hazard = 0f
         if (season == WorldSeason.WINTER && !coldAdapted && coldHabitat) hazard += 0.00045f
         if (temperature > 0.78f && !heatAdapted && hotHabitat) hazard += 0.00035f
+        if (hotHabitat && !heatAdapted) {
+            val moisture = SurfaceWaterSystems.soilMoistureAt(world, cy * world.w + cx)
+            if (moisture < 0.24f) hazard += (0.24f - moisture) * 0.0012f
+        }
         if ((!heatAdapted || !coldAdapted) && (hotHabitat || coldHabitat)) {
             val weather = weatherAt(world, cx, cy, season, temperature, moistureAt(tile))
             if (weather == WorldWeather.DROUGHT && !heatAdapted) hazard += 0.0002f
