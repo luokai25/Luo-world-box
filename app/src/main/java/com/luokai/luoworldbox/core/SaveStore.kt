@@ -53,6 +53,7 @@ object SaveStore {
             } catch (_: AtomicMoveNotSupportedException) {
                 Files.move(tmp.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
+            SurfaceWaterSystems.save(dir, slot, world)
             MetaSystems.save(dir, slot, world)
             IdentitySystems.save(dir, slot, world)
             PoliticsSystems.save(dir, slot, world)
@@ -80,6 +81,7 @@ object SaveStore {
                 SubspeciesSystems.load(dir, slot, w)
                 TowerSystems.load(dir, slot, w)
                 DimensionalSystems.load(dir, slot, w)
+                SurfaceWaterSystems.load(dir, slot, w)
                 // Legacy worlds are upgraded once; the sidecar marker preserves intentional zero-island saves.
                 if (!marker.exists() && w.islands.isEmpty()) WorldGen.ensureSkyIslands(w)
                 // Rebuild derived building and district effects for old and new saves.

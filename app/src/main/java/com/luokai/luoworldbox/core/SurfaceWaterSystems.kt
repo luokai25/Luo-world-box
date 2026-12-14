@@ -1,0 +1,194 @@
+package com.luokai.luoworldbox.core
+
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.IOException
+import java.util.WeakHashMap
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+/**
+ * Bounded, tile-based surface water. Water is an overlay: it never replaces terrain.
+ * A sidecar keeps this evolving quantity out of World Java serialization, preserving
+ * compatibility with existing .sav files and their generated serialVersionUID.
+ */
+object SurfaceWaterSystems {
+    private const val MAGIC = 0x4C575431 // LWT1
+    private const val MAX_DEPTH = 4f
+    private const val RESERVOIR_FLOOR = 1.2f
+    private const val MAX_TRANSFER = 0.12f
+    private val states = WeakHashMap<World, FloatArray>()
+
+    @Synchronized
+    private fun state(world: World): FloatArray {
+        return states.getOrPut(world) {
+            FloatArray(world.w * world.h) { i ->
+                when (world.tiles[i].toInt()) {
+                    Tile.DEEP -> 1.8f
+                    Tile.SHALLOW -> 1.1f
+                    else -> 0f
+                }
+            }
+        }
+    }
+
+    /** Current overlay depth in abstract water units (0..4). */
+    fun depthAt(world: World, index: Int): Float {
+        if (index !in 0 until world.w * world.h) return 0f
+        return state(world)[index]
+    }
+
+    /** Advances a rotating, bounded subset of cells; cost is O(cellBudget), not O(map size). */
+    fun advance(world: World, cellBudget: Int) {
+        val count = world.w * world.h
+        if (count <= 0 || cellBudget <= 0) return
+        val water = state(world)
+        val steps = cellBudget.coerceAtMost(count)
+        var cursor = cursors[world] ?: 0
+        repeat(steps) {
+            val index = cursor
+            val x = index % world.w
+            val y = index / world.w
+            val tile = world.tiles[index].toInt()
+            val climate = WorldClimateSystems.sampleAt(world, x, y)
+            val rain = when (climate.weather) {
+                WorldWeather.RAIN -> 0.035f
+                WorldWeather.STORM -> 0.075f
+                WorldWeather.SNOW -> 0.008f
+                else -> 0f
+            }
+            val melt = if (climate.temperature > 0.48f &&
+                (climate.season == WorldSeason.SPRING || climate.season == WorldSeason.SUMMER) &&
+                (tile == Tile.SNOW || tile == Tile.PERMAFROST)) 0.025f else 0f
+            water[index] = (water[index] + rain + melt).coerceAtMost(MAX_DEPTH)
+
+            val elevations = elevationsAt(world, x, y)
+            val downstream = downstreamCell(world.w, world.h, index, elevations)
+            if (downstream >= 0) {
+                val floor = if (Tile.isWater(tile)) RESERVOIR_FLOOR else 0f
+                val available = (water[index] - floor).coerceAtLeast(0f)
+                val head = (water[index] - water[downstream]).coerceAtLeast(0f)
+                val moved = minOf(MAX_TRANSFER, available, head * 0.25f)
+                if (moved > 0f) {
+                    val accepted = minOf(moved, MAX_DEPTH - water[downstream])
+                    water[index] -= accepted
+                    water[downstream] += accepted
+                }
+            }
+            if (Tile.isWater(tile)) water[index] = maxOf(water[index], RESERVOIR_FLOOR)
+            cursor++
+            if (cursor == count) cursor = 0
+        }
+        cursors[world] = cursor
+    }
+
+    // Cursor is derived runtime state. It intentionally resets after load.
+    private val cursors = WeakHashMap<World, Int>()
+
+    private fun elevationsAt(world: World, x: Int, y: Int): IntArray {
+        val result = IntArray(9)
+        val center = elevation(world.tiles[y * world.w + x].toInt())
+        for (oy in -1..1) for (ox in -1..1) {
+            val nx = x + ox
+            val ny = y + oy
+            val slot = (oy + 1) * 3 + ox + 1
+            result[slot] = if (nx in 0 until world.w && ny in 0 until world.h)
+                elevation(world.tiles[ny * world.w + nx].toInt()) else center
+        }
+        return result
+    }
+
+    private fun elevation(tile: Int): Int = when (tile) {
+        Tile.DEEP -> -3
+        Tile.SHALLOW -> -2
+        Tile.SAND, Tile.SWAMP -> 0
+        Tile.SOIL, Tile.GRASS, Tile.FOREST, Tile.FIELD, Tile.SAVANNA,
+        Tile.JUNGLE, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER, Tile.CLOVER -> 1
+        Tile.HILLS, Tile.ROCKLANDS -> 2
+        Tile.MOUNTAIN, Tile.SNOW, Tile.PERMAFROST -> 3
+        Tile.LAVA, Tile.INFERNAL -> 2
+        else -> 1
+    }
+
+    /** Pure routing primitive used by tests and the incremental world update. */
+    fun downstreamCell(width: Int, height: Int, index: Int, elevations: IntArray): Int {
+        if (width <= 0 || height <= 0 || index !in 0 until width * height ||
+            elevations.size != 9) return -1
+        val center = elevations[4]
+        val x = index % width
+        val y = index / width
+        var best = -1
+        var bestGradient = 0f
+        for (slot in 0 until 9) {
+            if (slot == 4) continue
+            val nx = x + slot % 3 - 1
+            val ny = y + slot / 3 - 1
+            if (nx !in 0 until width || ny !in 0 until height) continue
+            val drop = center - elevations[slot]
+            if (drop <= 0) continue
+            val diagonal = slot % 3 != 1 && slot / 3 != 1
+            val gradient = drop / if (diagonal) 1.41421356f else 1f
+            if (gradient > bestGradient) {
+                bestGradient = gradient
+                best = ny * width + nx
+            }
+        }
+        return best
+    }
+
+    /** Atomically persists the water overlay beside the regular save. */
+    fun save(dir: File, slot: String, world: World) {
+        val water = state(world)
+        val target = File(dir, "$slot.water-v1")
+        val temp = File(dir, "$slot.water-v1.tmp")
+        try {
+            DataOutputStream(BufferedOutputStream(temp.outputStream())).use { out ->
+                out.writeInt(MAGIC)
+                out.writeInt(world.w)
+                out.writeInt(world.h)
+                for (depth in water) out.writeFloat(depth.coerceIn(0f, MAX_DEPTH))
+            }
+            try {
+                Files.move(temp.toPath(), target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: Exception) {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } catch (e: Exception) {
+            temp.delete()
+            throw IOException("Could not persist surface-water data", e)
+        }
+    }
+
+    /** Old saves without a water sidecar are safely initialized from their water terrain tiles. */
+    @Synchronized
+    fun load(dir: File, slot: String, world: World) {
+        val file = File(dir, "$slot.water-v1")
+        val count = world.w * world.h
+        val restored = runCatching {
+            if (!file.isFile) return@runCatching null
+            DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
+                if (input.readInt() != MAGIC || input.readInt() != world.w ||
+                    input.readInt() != world.h) return@use null
+                FloatArray(count) {
+                    val value = input.readFloat()
+                    if (!value.isFinite() || value < 0f || value > MAX_DEPTH) {
+                        throw IOException("Invalid water depth")
+                    }
+                    value
+                }.takeIf { input.read() == -1 }
+            }
+        }.getOrNull()
+        states[world] = restored ?: FloatArray(count) { i ->
+            when (world.tiles[i].toInt()) {
+                Tile.DEEP -> 1.8f
+                Tile.SHALLOW -> 1.1f
+                else -> 0f
+            }
+        }
+        cursors.remove(world)
+    }
+}

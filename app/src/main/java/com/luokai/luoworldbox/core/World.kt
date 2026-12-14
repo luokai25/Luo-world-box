@@ -346,6 +346,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     private fun stepGeology() {
+        // Bounded hydrology work: a rotating tile budget avoids scanning huge maps every tick.
+        SurfaceWaterSystems.advance(this, (w * h / 160).coerceIn(64, 1200))
         repeat(8) {
             val x = rnd.nextInt(w)
             val y = rnd.nextInt(h)

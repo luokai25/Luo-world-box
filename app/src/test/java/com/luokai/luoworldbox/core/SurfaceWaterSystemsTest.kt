@@ -1,0 +1,28 @@
+package com.luokai.luoworldbox.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SurfaceWaterSystemsTest {
+    @Test
+    fun downstreamRoutingUsesSteepestGradientAndMapBounds() {
+        val heights = IntArray(9) { 5 }
+        heights[1] = 4
+        heights[5] = 2
+        assertEquals(5, SurfaceWaterSystems.downstreamCell(3, 3, 4, heights))
+        assertEquals(-1, SurfaceWaterSystems.downstreamCell(1, 1, 0, heights))
+    }
+
+    @Test
+    fun flatAndUphillCellsHaveNoDownstreamRoute() {
+        assertEquals(-1, SurfaceWaterSystems.downstreamCell(3, 3, 4, IntArray(9) { 3 }))
+        val uphill = IntArray(9) { 5 }.also { it[4] = 2 }
+        assertEquals(-1, SurfaceWaterSystems.downstreamCell(3, 3, 4, uphill))
+    }
+
+    @Test
+    fun invalidIndicesAndNeighborhoodsAreRejected() {
+        assertEquals(-1, SurfaceWaterSystems.downstreamCell(3, 3, -1, IntArray(9)))
+        assertEquals(-1, SurfaceWaterSystems.downstreamCell(3, 3, 4, IntArray(4)))
+    }
+}
