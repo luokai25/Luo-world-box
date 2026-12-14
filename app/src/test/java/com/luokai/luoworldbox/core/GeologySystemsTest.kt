@@ -130,4 +130,26 @@ class GeologySystemsTest {
         assertTrue(GeologySystems.runoffPressure(Tile.GRASS, 8, 8) <= 1f)
     }
 
+
+    @Test
+    fun rainfallIncreasesRunoffOnSlopes() {
+        val dry = GeologySystems.runoffPressure(Tile.HILLS, 0, 6)
+        val rainy = GeologySystems.runoffPressure(Tile.HILLS, 0, 6, precipitation = 0.8f)
+        assertTrue(rainy > dry)
+    }
+
+    @Test
+    fun snowmeltAddsRunoffWithoutExceedingPhysicalBounds() {
+        val dry = GeologySystems.runoffPressure(Tile.MOUNTAIN, 0, 8)
+        val melt = GeologySystems.runoffPressure(Tile.MOUNTAIN, 0, 8, snowmelt = 0.9f)
+        assertTrue(melt > dry)
+        assertTrue(melt <= 1f)
+    }
+
+    @Test
+    fun precipitationHasNoEffectOnFlatNonErodibleTerrain() {
+        val dry = GeologySystems.runoffPressure(Tile.GRASS, 0, 0)
+        val wet = GeologySystems.runoffPressure(Tile.GRASS, 0, 0, precipitation = 1f, snowmelt = 1f)
+        assertEquals(dry, wet, 0.0001f)
+    }
 }
