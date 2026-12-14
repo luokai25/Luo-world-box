@@ -14,6 +14,23 @@ class SurfaceWaterSystemsTest {
     }
 
     @Test
+    fun hydraulicHeadRoutesPooledWaterAcrossFlatGround() {
+        val elevations = IntArray(9) { 1 }
+        val depths = FloatArray(9)
+        depths[4] = 1.4f
+        assertEquals(1, SurfaceWaterSystems.downstreamSurfaceCell(3, 3, 4, elevations, depths))
+    }
+
+    @Test
+    fun hydraulicRoutingRejectsInvalidOrNonFiniteDepths() {
+        val heights = IntArray(9) { 1 }
+        val depths = FloatArray(9)
+        depths[4] = Float.NaN
+        assertEquals(-1, SurfaceWaterSystems.downstreamSurfaceCell(3, 3, 4, heights, depths))
+        assertEquals(-1, SurfaceWaterSystems.downstreamSurfaceCell(3, 3, 4, heights, FloatArray(2)))
+    }
+
+    @Test
     fun flatAndUphillCellsHaveNoDownstreamRoute() {
         assertEquals(-1, SurfaceWaterSystems.downstreamCell(3, 3, 4, IntArray(9) { 3 }))
         val uphill = IntArray(9) { 5 }.also { it[4] = 2 }

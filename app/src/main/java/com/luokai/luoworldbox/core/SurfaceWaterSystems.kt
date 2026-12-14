@@ -171,7 +171,7 @@ object SurfaceWaterSystems {
             moisture[index] = (moisture[index] + recharge - soilEvaporation).coerceIn(0f, 1f)
 
             val elevations = elevationsAt(world, x, y)
-            val downstream = downstreamCell(world.w, world.h, index, elevations)
+            val downstream = downstreamSurfaceCell(world.w, world.h, index, elevations, water)
             if (downstream >= 0) {
                 val floor = if (Tile.isWater(tile)) RESERVOIR_FLOOR else 0f
                 val available = (water[index] - floor).coerceAtLeast(0f)
@@ -225,6 +225,42 @@ object SurfaceWaterSystems {
     }
 
     /** Pure routing primitive used by tests and the incremental world update. */
+    /**
+     * Chooses the steepest downhill neighbour using hydraulic head: terrain elevation
+     * plus local water depth. Pooled water can spread across flat terrain while respecting ridges.
+     */
+    fun downstreamSurfaceCell(
+        width: Int, height: Int, index: Int, elevations: IntArray, depths: FloatArray
+    ): Int {
+        if (width <= 0 || height <= 0 || index !in 0 until width * height ||
+            elevations.size != 9 || depths.size != width * height) return -1
+        val x = index % width
+        val y = index / width
+        val centerDepth = depths[index]
+        if (!centerDepth.isFinite()) return -1
+        val centerSurface = elevations[4].toFloat() + centerDepth.coerceAtLeast(0f)
+        var best = -1
+        var bestGradient = 0f
+        for (slot in 0 until 9) {
+            if (slot == 4) continue
+            val nx = x + slot % 3 - 1
+            val ny = y + slot / 3 - 1
+            if (nx !in 0 until width || ny !in 0 until height) continue
+            val neighbourDepth = depths[ny * width + nx]
+            if (!neighbourDepth.isFinite()) continue
+            val neighbourSurface = elevations[slot].toFloat() + neighbourDepth.coerceAtLeast(0f)
+            val drop = centerSurface - neighbourSurface
+            if (drop <= 0.0001f) continue
+            val diagonal = slot % 3 != 1 && slot / 3 != 1
+            val gradient = drop / if (diagonal) 1.41421356f else 1f
+            if (gradient > bestGradient) {
+                bestGradient = gradient
+                best = ny * width + nx
+            }
+        }
+        return best
+    }
+
     fun downstreamCell(width: Int, height: Int, index: Int, elevations: IntArray): Int {
         if (width <= 0 || height <= 0 || index !in 0 until width * height ||
             elevations.size != 9) return -1
