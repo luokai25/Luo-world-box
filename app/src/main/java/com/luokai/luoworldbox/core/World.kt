@@ -363,8 +363,23 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 if (Tile.isWater(neighborTile)) adjacentWater++
                 if (terrainHeight(neighborTile) < currentHeight) lowerNeighbors++
             }
+            val climate = WorldClimateSystems.sampleAt(this, x, y)
+            val precipitation = when (climate.weather) {
+                WorldWeather.RAIN -> 0.35f
+                WorldWeather.STORM -> 0.72f
+                WorldWeather.SNOW -> 0.12f
+                else -> 0f
+            }
+            val snowmelt = if (climate.temperature > 0.48f &&
+                (climate.season == WorldSeason.SPRING || climate.season == WorldSeason.SUMMER)) {
+                when (tiles[tileIndex].toInt()) {
+                    Tile.SNOW, Tile.PERMAFROST -> 0.28f
+                    else -> 0f
+                }
+            } else 0f
             val erosion = GeologySystems.runoffPressure(
-                tiles[tileIndex].toInt(), adjacentWater, lowerNeighbors
+                tiles[tileIndex].toInt(), adjacentWater, lowerNeighbors,
+                precipitation, snowmelt
             )
             val evolved = GeologySystems.evolveTerrain(tiles[tileIndex].toInt(), geology, erosion, rnd.nextFloat())
             if (evolved != tiles[tileIndex].toInt()) {
