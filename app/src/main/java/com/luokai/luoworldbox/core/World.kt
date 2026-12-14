@@ -963,30 +963,58 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     private fun move(c: Creature, dt: Float) {
-        if (c.frozen > 0f) return
+        val frame = dt.coerceIn(0f, 0.25f)
+        if (c.frozen > 0f) {
+            c.velocityX = 0f
+            c.velocityY = 0f
+            return
+        }
         val ch = c.chase
-        val tx: Float
-        val ty: Float
-        if (ch != null && ch.alive) { tx = ch.x; ty = ch.y } else if (c.hasTarget) { tx = c.tx; ty = c.ty } else return
+        val hasDestination = (ch != null && ch.alive) || c.hasTarget
+        val tx = if (ch != null && ch.alive) ch.x else c.tx
+        val ty = if (ch != null && ch.alive) ch.y else c.ty
         val dx = tx - c.x
         val dy = ty - c.y
         val d = sqrt(dx * dx + dy * dy)
-        if (d < 0.3f) { c.hasTarget = false; return }
-        if (ch != null && ch.alive && c.weapon != 0 && Items.kindOf(c.weapon).cls == 'R' && d < 5.5f) return
-        if (c.spells != 0L && ch != null && ch.alive && d < 6f && c.mana > 8f) return
         val t = tiles[c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)].toInt()
-        var sp = c.sp.speed * terrainSlow(t) * (1f + 0.06f * c.realm) * SubspeciesSystems.movementMultiplier(this, c.id, t)
-        if (c.flies) sp = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f * SubspeciesSystems.movementMultiplier(this, c.id, t)
-        if (c.fleeing || c.burning > 0f) sp *= 1.4f
-        if (abs(dx) > 0.02f) c.faceRight = dx > 0f
-        val step = min(sp * dt, d)
-        val nx = c.x + dx / d * step
-        val ny = c.y + dy / d * step
-        when {
-            canEnter(c, nx, ny) -> { c.x = nx; c.y = ny }
-            canEnter(c, nx, c.y) -> c.x = nx
-            canEnter(c, c.x, ny) -> c.y = ny
-            else -> { c.hasTarget = false; c.fleeing = false }
+        var speed = c.sp.speed * terrainSlow(t) * (1f + 0.06f * c.realm) *
+            SubspeciesSystems.movementMultiplier(this, c.id, t)
+        if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f *
+            SubspeciesSystems.movementMultiplier(this, c.id, t)
+        if (c.fleeing || c.burning > 0f) speed *= 1.4f
+        val rangedHold = ch != null && ch.alive && c.weapon != 0 &&
+            Items.kindOf(c.weapon).cls == 'R' && d < 5.5f
+        val magicHold = c.spells != 0L && ch != null && ch.alive && d < 6f && c.mana > 8f
+        val moving = hasDestination && d >= 0.3f && !rangedHold && !magicHold
+        val targetSpeed = min(speed, d / max(frame, 0.001f))
+        val desiredX = if (moving) dx / d * targetSpeed else 0f
+        val desiredY = if (moving) dy / d * targetSpeed else 0f
+        if (moving && abs(dx) > 0.02f) c.faceRight = dx > 0f
+
+        val velocity = PhysicsSystems.steer(
+            c.velocityX, c.velocityY, desiredX, desiredY, max(2.5f, speed * 5f), frame
+        )
+        c.velocityX = velocity.first
+        c.velocityY = velocity.second
+
+        // Substeps prevent fast creatures and blast knockback from tunnelling through blocked tiles.
+        val travel = max(abs(c.velocityX * frame), abs(c.velocityY * frame))
+        val substeps = ceil(travel / 0.25f).toInt().coerceIn(1, 8)
+        val subDt = frame / substeps
+        repeat(substeps) {
+            val nx = c.x + c.velocityX * subDt
+            val ny = c.y + c.velocityY * subDt
+            when {
+                canEnter(c, nx, ny) -> { c.x = nx; c.y = ny }
+                canEnter(c, nx, c.y) -> { c.x = nx; c.velocityY *= 0.35f }
+                canEnter(c, c.x, ny) -> { c.y = ny; c.velocityX *= 0.35f }
+                else -> { c.velocityX *= -0.12f; c.velocityY *= -0.12f }
+            }
+        }
+        if (!moving && abs(c.velocityX) + abs(c.velocityY) < 0.025f) {
+            c.velocityX = 0f
+            c.velocityY = 0f
+            if (hasDestination && d < 0.3f) c.hasTarget = false
         }
     }
 
@@ -1820,7 +1848,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         }
         forEachNear(cx, cy, r) {
             val dx = it.x - cx; val dy = it.y - cy
-            val d = sqrt(dx * dx + dy * dy)
+            val d = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+            val falloff = (1f - d / r).coerceIn(0f, 1f)
+            val impulse = PhysicsSystems.radialImpulse(falloff, it.massKg)
+            it.velocityX += dx / d * impulse
+            it.velocityY += dy / d * impulse
             damage(it, dmg * (1f - 0.5f * d / r), null)
         }
     }
