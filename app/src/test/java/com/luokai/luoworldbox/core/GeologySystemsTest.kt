@@ -152,4 +152,33 @@ class GeologySystemsTest {
         val wet = GeologySystems.runoffPressure(Tile.GRASS, 0, 0, precipitation = 1f, snowmelt = 1f)
         assertEquals(dry, wet, 0.0001f)
     }
+
+    @Test
+    fun downhillReliefUsesSteepestGradientRatherThanNeighborCount() {
+        val neighborhood = IntArray(9) { 5 }
+        neighborhood[5] = 3
+        neighborhood[7] = 1
+        assertEquals(7, HydrologySystems.downstreamIndex(neighborhood))
+        assertTrue(HydrologySystems.steepestSlope(neighborhood) > 0.6f)
+    }
+
+    @Test
+    fun flatAndUphillNeighborhoodsHaveNoDownstreamRoute() {
+        val flat = IntArray(9) { 4 }
+        val uphillOnly = IntArray(9) { 5 }.also { it[4] = 3 }
+        assertEquals(-1, HydrologySystems.downstreamIndex(flat))
+        assertEquals(-1, HydrologySystems.downstreamIndex(uphillOnly))
+        assertEquals(0f, HydrologySystems.steepestSlope(flat), 0f)
+    }
+
+    @Test
+    fun strongerDownhillGradientRaisesRainfallRunoff() {
+        val weak = GeologySystems.runoffPressure(
+            Tile.HILLS, 0, 1, precipitation = 0.7f, downhillSlope = 0.2f
+        )
+        val steep = GeologySystems.runoffPressure(
+            Tile.HILLS, 0, 1, precipitation = 0.7f, downhillSlope = 0.9f
+        )
+        assertTrue(steep > weak)
+    }
 }

@@ -107,10 +107,12 @@ object GeologySystems {
         adjacentWaterTiles: Int,
         lowerNeighbors: Int,
         precipitation: Float = 0f,
-        snowmelt: Float = 0f
+        snowmelt: Float = 0f,
+        downhillSlope: Float = 0f
     ): Float {
         val base = erosionPressure(tile, adjacentWaterTiles)
-        val slope = lowerNeighbors.coerceIn(0, 8) / 8f
+        val neighborCountSlope = lowerNeighbors.coerceIn(0, 8) / 8f
+        val slope = maxOf(neighborCountSlope, downhillSlope.coerceIn(0f, 1f))
         val materialFactor = when (tile) {
             Tile.MOUNTAIN -> 0.85f
             Tile.HILLS -> 0.72f

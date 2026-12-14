@@ -354,15 +354,19 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val currentHeight = terrainHeight(tiles[tileIndex].toInt())
             var adjacentWater = 0
             var lowerNeighbors = 0
+            val elevationNeighborhood = IntArray(9) { currentHeight }
             for (oy in -1..1) for (ox in -1..1) {
                 if (ox == 0 && oy == 0) continue
                 val nx = x + ox
                 val ny = y + oy
                 if (!inBounds(nx, ny)) continue
                 val neighborTile = tileAt(nx, ny)
+                val neighborHeight = terrainHeight(neighborTile)
+                elevationNeighborhood[(oy + 1) * 3 + ox + 1] = neighborHeight
                 if (Tile.isWater(neighborTile)) adjacentWater++
-                if (terrainHeight(neighborTile) < currentHeight) lowerNeighbors++
+                if (neighborHeight < currentHeight) lowerNeighbors++
             }
+            val downhillSlope = HydrologySystems.steepestSlope(elevationNeighborhood)
             val climate = WorldClimateSystems.sampleAt(this, x, y)
             val precipitation = when (climate.weather) {
                 WorldWeather.RAIN -> 0.35f
@@ -379,7 +383,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             } else 0f
             val erosion = GeologySystems.runoffPressure(
                 tiles[tileIndex].toInt(), adjacentWater, lowerNeighbors,
-                precipitation, snowmelt
+                precipitation, snowmelt, downhillSlope
             )
             val evolved = GeologySystems.evolveTerrain(tiles[tileIndex].toInt(), geology, erosion, rnd.nextFloat())
             if (evolved != tiles[tileIndex].toInt()) {
