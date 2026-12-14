@@ -98,6 +98,24 @@ object GeologySystems {
     }
 
     /**
+     * Estimates surface runoff from nearby water and downhill relief.
+     * lowerNeighbors is the number of adjacent cells with lower elevation.
+     * This is a slow-tick landscape model, not a per-frame fluid solver.
+     */
+    fun runoffPressure(tile: Int, adjacentWaterTiles: Int, lowerNeighbors: Int): Float {
+        val base = erosionPressure(tile, adjacentWaterTiles)
+        val slope = lowerNeighbors.coerceIn(0, 8) / 8f
+        val materialFactor = when (tile) {
+            Tile.MOUNTAIN -> 0.85f
+            Tile.HILLS -> 0.72f
+            Tile.SOIL -> 0.48f
+            Tile.SAND -> 0.22f
+            else -> 0f
+        }
+        return (base + slope * materialFactor * (0.35f + base * 0.65f)).coerceIn(0f, 1f)
+    }
+
+    /**
      * Long-term terrain change. Returns the original tile when no geological transition occurs.
      * The caller supplies a deterministic simulation roll so save/replay behavior stays stable.
      */
