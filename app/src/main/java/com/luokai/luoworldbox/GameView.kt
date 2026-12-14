@@ -960,18 +960,46 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             w.sects.firstOrNull { it.id == village.sectId }?.name ?: "No cultivation sect",
             "Faith ${village.faith.toInt()} · Patron ${GodSystems.PANTHEON.getOrNull(village.patronDeityId)?.name ?: "None"}") {
             val sect = w.sects.firstOrNull { it.id == village.sectId }
-            showPanel("Cultivation & faith", buildString {
-                appendLine("SPIRITUAL LIFE")
-                appendLine("Faith: ${village.faith.toInt()}")
-                appendLine("Patron deity: ${GodSystems.PANTHEON.getOrNull(village.patronDeityId)?.name ?: "None"}")
-                appendLine("Sect: ${sect?.name ?: "None"}")
-                if (sect != null) {
-                    appendLine("Master: ${sect.masterName}")
-                    appendLine("Members: ${sect.members}")
-                    appendLine("Element: ${if (sect.element >= 0) Content.ELEMENTS.getOrNull(sect.element) ?: "Unknown" else "Unaligned"}")
-                    appendLine("Founded: Year ${sect.founded}")
+            val members = if (sect == null) emptyList() else w.creatures.filter { it.alive && it.sectId == sect.id }
+            val sectEntries = ArrayList<CanvasMenuEntry>()
+            sectEntries += CanvasMenuEntry("Spiritual overview", "${village.faith.toInt()} faith",
+                "Patron deity: ${GodSystems.PANTHEON.getOrNull(village.patronDeityId)?.name ?: "None"}") {
+                showPanel("Spiritual life", "SPIRITUAL LIFE\nFaith: ${village.faith.toInt()}\nPatron deity: ${GodSystems.PANTHEON.getOrNull(village.patronDeityId)?.name ?: "None"}\nSect: ${sect?.name ?: "None"}")
+            }
+            if (sect != null) {
+                sectEntries += CanvasMenuEntry("Sect profile", sect.name,
+                    "${sect.members} recorded members · Founded year ${sect.founded}") {
+                    showPanel(sect.name, "CULTIVATION SECT\nName: ${sect.name}\nMaster: ${sect.masterName}\nRecorded members: ${sect.members}\nLiving members: ${members.size}\nElement: ${if (sect.element >= 0) Content.ELEMENTS.getOrNull(sect.element) ?: "Unknown" else "Unaligned"}\nFounded: Year ${sect.founded}\nHome settlement: ${village.name}")
                 }
-            })
+                val master = w.creatures.firstOrNull { it.id == sect.masterId && it.alive }
+                sectEntries += CanvasMenuEntry("Sect master", master?.let { it.name.ifBlank { it.sp.name } } ?: sect.masterName,
+                    if (master == null) "No living master is currently recorded" else "Open the master's creature dossier") {
+                    if (master != null) {
+                        val portrait = sprites.creature(master.sp, 0, master.faceRight, master.id)
+                        showCreaturePanel(master.name.ifBlank { master.sp.name }, Report.creature(w, master), portrait,
+                            (master.hp / master.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), "Sect Master", master)
+                    }
+                }
+                sectEntries += CanvasMenuEntry("Disciples & members", "${members.size} living members",
+                    "Browse members and open their cultivation dossiers") {
+                    val cards = members.take(100).map { disciple ->
+                        CanvasMenuEntry(disciple.name.ifBlank { disciple.sp.name },
+                            "Realm ${disciple.realm} · Stage ${disciple.stage}",
+                            "Qi ${disciple.qi.toInt()} · ${Content.ELEMENTS.getOrNull(disciple.element) ?: "Unaligned"}") {
+                            val portrait = sprites.creature(disciple.sp, 0, disciple.faceRight, disciple.id)
+                            showCreaturePanel(disciple.name.ifBlank { disciple.sp.name }, Report.creature(w, disciple), portrait,
+                                (disciple.hp / disciple.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f), "Sect Disciple", disciple)
+                        }
+                    }
+                    showCanvasMenu("${sect.name} · Disciples", "${cards.size} members shown", cards)
+                }
+            } else {
+                sectEntries += CanvasMenuEntry("No sect founded", "Cultivation organization unavailable",
+                    "This settlement has no assigned sect yet") {
+                    showPanel(village.name, "NO CULTIVATION SECT\nA sect has not been founded or assigned to this settlement.")
+                }
+            }
+            showCanvasMenu("Cultivation & faith", "${village.name} · ${members.size} sect members", sectEntries)
         }
         showCanvasMenu(village.name, "${tier.name}  ·  ${village.pop} residents  ·  ${kingdom?.name ?: "Independent"}", entries)
     }
