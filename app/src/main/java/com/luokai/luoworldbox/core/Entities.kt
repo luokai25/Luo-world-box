@@ -19,6 +19,9 @@ class Creature(
     var lifeFactor: Float = 1f
     var hunger: Float = 0.8f       // 1 = full
     var tx: Float = 0f
+    // Persistent inertial movement; zero defaults keep legacy saves stationary until AI steers them.
+    var velocityX: Float = 0f
+    var velocityY: Float = 0f
     var ty: Float = 0f
     var hasTarget: Boolean = false
     var think: Float = 0f
