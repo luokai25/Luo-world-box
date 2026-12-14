@@ -25,4 +25,13 @@ class SurfaceWaterSystemsTest {
         assertEquals(-1, SurfaceWaterSystems.downstreamCell(3, 3, -1, IntArray(9)))
         assertEquals(-1, SurfaceWaterSystems.downstreamCell(3, 3, 4, IntArray(4)))
     }
+    @Test
+    fun surfaceOverlayColorRespondsToDepthWithoutChangingTerrainColorAtZeroDepth() {
+        val base = 0xFF779955.toInt()
+        assertEquals(base, TileRender.surfaceWaterTint(base, 0f, 0))
+        val wet = TileRender.surfaceWaterTint(base, 2f, 0)
+        assertEquals(0xFF, wet ushr 24 and 0xFF)
+        assert(wet != base)
+    }
+
 }

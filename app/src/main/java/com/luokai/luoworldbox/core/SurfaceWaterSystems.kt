@@ -65,6 +65,20 @@ object SurfaceWaterSystems {
                 (tile == Tile.SNOW || tile == Tile.PERMAFROST)) 0.025f else 0f
             water[index] = (water[index] + rain + melt).coerceAtMost(MAX_DEPTH)
 
+            // Small deterministic losses prevent unlimited accumulation. Infiltration is
+            // stronger in permeable soils and weaker on rock, sand and frozen ground.
+            val infiltration = when (tile) {
+                Tile.SOIL, Tile.GRASS, Tile.FOREST, Tile.FIELD, Tile.FLOWER,
+                Tile.CLOVER, Tile.JUNGLE, Tile.MAPLE, Tile.BIRCH -> 0.0045f
+                Tile.SAND, Tile.SAVANNA -> 0.0022f
+                Tile.HILLS, Tile.ROCKLANDS, Tile.MOUNTAIN -> 0.0008f
+                Tile.SNOW, Tile.PERMAFROST, Tile.DEEP, Tile.SHALLOW -> 0f
+                else -> 0.0015f
+            }
+            val evaporation = if (climate.temperature > 0.62f) 0.0028f else 0.0007f
+            val loss = if (Tile.isWater(tile)) evaporation * 0.2f else infiltration + evaporation
+            water[index] = (water[index] - loss).coerceAtLeast(0f)
+
             val elevations = elevationsAt(world, x, y)
             val downstream = downstreamCell(world.w, world.h, index, elevations)
             if (downstream >= 0) {

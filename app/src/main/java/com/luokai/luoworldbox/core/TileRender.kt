@@ -33,6 +33,15 @@ object TileRender {
         return (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
     }
 
+    /** Pure water tint helper, kept testable without constructing an Android renderer. */
+    fun surfaceWaterTint(base: Int, depth: Float, phase: Int): Int {
+        if (!depth.isFinite() || depth <= 0.18f) return base
+        val coverage = ((depth - 0.12f) / 1.6f).coerceIn(0.08f, 0.68f)
+        val ripple = if ((phase and 15) == 0) 0.10f else 0f
+        val tint = if (depth > 1.65f) 0xFF398FAD.toInt() else 0xFF63B9C9.toInt()
+        return mix(base, tint, (coverage + ripple).coerceAtMost(0.74f))
+    }
+
     fun color(w: World, i: Int, x: Int, y: Int, frame: Int = 0): Int {
         val t = w.tiles[i].toInt()
         val hsh = hash(x, y)
@@ -94,6 +103,12 @@ object TileRender {
             else if (rankAt(w, x - 1, y) == 0 || rankAt(w, x, y - 1) == 0) f *= 0.93f
         }
         c = scale(c, f)
+
+        // Surface water is a translucent overlay; the underlying biome remains intact.
+        val surfaceDepth = SurfaceWaterSystems.depthAt(w, i)
+        if (surfaceDepth > 0.18f && t != Tile.DEEP && t != Tile.SHALLOW && t != Tile.LAVA && t != Tile.INFERNAL) {
+            c = surfaceWaterTint(c, surfaceDepth, x * 3 + y * 5 + frame / 3)
+        }
 
         val fire = w.fire[i].toInt() and 0xFF
         if (fire != 0) {
