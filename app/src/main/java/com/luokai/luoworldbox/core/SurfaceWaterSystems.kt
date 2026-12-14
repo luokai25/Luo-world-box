@@ -16,11 +16,13 @@ import java.nio.file.StandardCopyOption
  * compatibility with existing .sav files and their generated serialVersionUID.
  */
 object SurfaceWaterSystems {
-    private const val MAGIC = 0x4C575431 // LWT1
+    private const val MAGIC_V1 = 0x4C575431 // LWT1
+    private const val MAGIC_V2 = 0x4C575432 // LWT2: water + soil moisture
     private const val MAX_DEPTH = 4f
     private const val RESERVOIR_FLOOR = 1.2f
     private const val MAX_TRANSFER = 0.12f
     private val states = WeakHashMap<World, FloatArray>()
+    private val soilMoisture = WeakHashMap<World, FloatArray>()
     // Renderer reads the same world's array for thousands of pixels per frame. Cache the
     // reference per render thread so pixel sampling does not lock the shared weak map.
     private val renderCache = ThreadLocal<Pair<World, FloatArray>?>()
@@ -47,11 +49,62 @@ object SurfaceWaterSystems {
         return values[index]
     }
 
+    /** Soil moisture at one cell, normalized to 0..1. */
+    @Synchronized
+    fun soilMoistureAt(world: World, index: Int): Float {
+        if (index !in 0 until world.w * world.h) return 0f
+        return soilMoisture.getOrPut(world) { initialMoisture(world) }[index]
+    }
+
+    /** Average field moisture converted to a gentle crop-yield modifier. */
+    @Synchronized
+    fun villageCropMultiplier(fields: List<Int>): Float {
+        if (fields.isEmpty()) return 1f
+        // Fields are resolved through the world-aware overload below to avoid global state.
+        return 1f
+    }
+
+    @Synchronized
+    fun villageCropMultiplier(world: World, fields: List<Int>): Float {
+        if (fields.isEmpty()) return 1f
+        val moisture = soilMoisture.getOrPut(world) { initialMoisture(world) }
+        var total = 0f
+        var valid = 0
+        for (index in fields) if (index in moisture.indices) {
+            total += moisture[index]
+            valid++
+        }
+        if (valid == 0) return 1f
+        return cropYieldMultiplier(total / valid)
+    }
+
+    fun cropYieldMultiplier(moisture: Float): Float {
+        val m = moisture.coerceIn(0f, 1f)
+        return when {
+            m < 0.18f -> 0.48f + m * 0.8f
+            m < 0.42f -> 0.62f + (m - 0.18f) * 1.35f
+            m <= 0.78f -> 0.94f + (m - 0.42f) * 0.42f
+            else -> (1.09f - (m - 0.78f) * 0.85f).coerceAtLeast(0.78f)
+        }.coerceIn(0.48f, 1.12f)
+    }
+
+    private fun initialMoisture(world: World): FloatArray = FloatArray(world.w * world.h) { i ->
+        when (world.tiles[i].toInt()) {
+            Tile.DEEP, Tile.SHALLOW, Tile.SWAMP -> 0.88f
+            Tile.SOIL, Tile.FIELD, Tile.GRASS, Tile.FOREST, Tile.JUNGLE,
+            Tile.FLOWER, Tile.CLOVER, Tile.MAPLE, Tile.BIRCH -> 0.54f
+            Tile.SAND, Tile.SAVANNA, Tile.ARCANE_DESERT -> 0.24f
+            Tile.SNOW, Tile.PERMAFROST -> 0.46f
+            else -> 0.38f
+        }
+    }
+
     /** Advances a rotating, bounded subset of cells; cost is O(cellBudget), not O(map size). */
     fun advance(world: World, cellBudget: Int) {
         val count = world.w * world.h
         if (count <= 0 || cellBudget <= 0) return
         val water = state(world)
+        val moisture = synchronized(this) { soilMoisture.getOrPut(world) { initialMoisture(world) } }
         val steps = cellBudget.coerceAtMost(count)
         var cursor = cursors[world] ?: 0
         repeat(steps) {
@@ -85,6 +138,11 @@ object SurfaceWaterSystems {
             val evaporation = if (climate.temperature > 0.62f) 0.0028f else 0.0007f
             val loss = if (Tile.isWater(tile)) evaporation * 0.2f else infiltration + evaporation
             water[index] = (water[index] - loss).coerceAtLeast(0f)
+
+            // Rain and infiltrating runoff recharge the soil reservoir; heat dries it out.
+            val soilEvaporation = if (climate.temperature > 0.62f) 0.0022f else 0.00065f
+            val recharge = (rain + melt) * 0.22f + infiltration * 0.72f
+            moisture[index] = (moisture[index] + recharge - soilEvaporation).coerceIn(0f, 1f)
 
             val elevations = elevationsAt(world, x, y)
             val downstream = downstreamCell(world.w, world.h, index, elevations)
@@ -171,10 +229,12 @@ object SurfaceWaterSystems {
         val temp = File(dir, "$slot.water-v1.tmp")
         try {
             DataOutputStream(BufferedOutputStream(temp.outputStream())).use { out ->
-                out.writeInt(MAGIC)
+                out.writeInt(MAGIC_V2)
                 out.writeInt(world.w)
                 out.writeInt(world.h)
                 for (depth in water) out.writeFloat(depth.coerceIn(0f, MAX_DEPTH))
+                val moisture = synchronized(this) { soilMoisture.getOrPut(world) { initialMoisture(world) } }
+                for (value in moisture) out.writeFloat(value.coerceIn(0f, 1f))
             }
             try {
                 Files.move(temp.toPath(), target.toPath(),
@@ -196,24 +256,36 @@ object SurfaceWaterSystems {
         val restored = runCatching {
             if (!file.isFile) return@runCatching null
             DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
-                if (input.readInt() != MAGIC || input.readInt() != world.w ||
-                    input.readInt() != world.h) return@use null
-                FloatArray(count) {
+                val version = input.readInt()
+                if ((version != MAGIC_V1 && version != MAGIC_V2) ||
+                    input.readInt() != world.w || input.readInt() != world.h) return@use null
+                val depths = FloatArray(count) {
                     val value = input.readFloat()
                     if (!value.isFinite() || value < 0f || value > MAX_DEPTH) {
                         throw IOException("Invalid water depth")
                     }
                     value
-                }.takeIf { input.read() == -1 }
+                }
+                val moisture = if (version == MAGIC_V2) FloatArray(count) {
+                    val value = input.readFloat()
+                    if (!value.isFinite() || value < 0f || value > 1f) {
+                        throw IOException("Invalid soil moisture")
+                    }
+                    value
+                } else null
+                if (input.read() != -1) return@use null
+                depths to moisture
             }
         }.getOrNull()
-        states[world] = restored ?: FloatArray(count) { i ->
+        states[world] = restored?.first ?: FloatArray(count) { i ->
             when (world.tiles[i].toInt()) {
                 Tile.DEEP -> 1.8f
                 Tile.SHALLOW -> 1.1f
                 else -> 0f
             }
         }
+        soilMoisture[world] = restored?.second ?: initialMoisture(world)
         cursors.remove(world)
+        renderCache.remove()
     }
 }

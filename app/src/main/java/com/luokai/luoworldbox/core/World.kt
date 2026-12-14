@@ -1370,7 +1370,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             // foraging early on, farms later
             val forage = if (v.knows("agriculture")) 0.12f else 0.35f
             val harvest = WorldClimateSystems.harvestMultiplier(this, v.cx.toInt(), v.cy.toInt())
-            v.food = min(v.food + (forage * v.pop + v.fields.size * 0.6f) * dt * age.growth * harvest, 60f + v.capacity * 4f)
+            val soilYield = SurfaceWaterSystems.villageCropMultiplier(this, v.fields)
+            v.food = min(v.food + (forage * v.pop + v.fields.size * 0.6f) * dt * age.growth * harvest * soilYield, 60f + v.capacity * 4f)
             v.fieldCd -= dt
             if (v.pop >= 4 && v.knows("agriculture") && v.fieldCd <= 0f && v.fields.size < v.pop / 3 + 2) {
                 v.fieldCd = 5f
