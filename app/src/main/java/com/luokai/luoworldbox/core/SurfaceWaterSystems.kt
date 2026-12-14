@@ -49,6 +49,24 @@ object SurfaceWaterSystems {
         return values[index]
     }
 
+    /** Gradually turns persistently flooded soft ground into wetland terrain. */
+    fun wetlandConversionTarget(tile: Int, depth: Float, moisture: Float): Int =
+        if ((tile == Tile.SOIL || tile == Tile.GRASS || tile == Tile.SAVANNA ||
+                tile == Tile.FLOWER || tile == Tile.CLOVER) &&
+            depth.isFinite() && moisture.isFinite() && depth >= 1.55f && moisture >= 0.82f
+        ) Tile.SWAMP else tile
+
+    /** Shallow floodwater slows walkers; deep water is costly to cross. */
+    fun movementMultiplier(depth: Float): Float {
+        val d = if (depth.isFinite()) depth.coerceAtLeast(0f) else 0f
+        return when {
+            d <= 0.18f -> 1f
+            d < 0.8f -> 1f - (d - 0.18f) * 0.22f
+            d < 1.6f -> 0.864f - (d - 0.8f) * 0.30f
+            else -> 0.624f
+        }.coerceIn(0.48f, 1f)
+    }
+
     /** Soil moisture at one cell, normalized to 0..1. */
     @Synchronized
     fun soilMoistureAt(world: World, index: Int): Float {
@@ -166,6 +184,8 @@ object SurfaceWaterSystems {
                 }
             }
             if (Tile.isWater(tile)) water[index] = maxOf(water[index], RESERVOIR_FLOOR)
+            val wetland = wetlandConversionTarget(tile, water[index], moisture[index])
+            if (wetland != tile) world.setTile(index, wetland)
             if (kotlin.math.abs(water[index] - depthBefore) > 0.002f) {
                 // Cached terrain bitmaps redraw only dirty rows; water changes must invalidate them.
                 world.dirtyRow(y)

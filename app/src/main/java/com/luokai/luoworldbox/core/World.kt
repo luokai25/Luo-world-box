@@ -1032,7 +1032,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val dy = ty - c.y
         val d = sqrt(dx * dx + dy * dy)
         val t = tiles[c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)].toInt()
-        var speed = c.sp.speed * terrainSlow(t) * (1f + 0.06f * c.realm) *
+        val floodSlow = if (c.flies) 1f else
+            SurfaceWaterSystems.movementMultiplier(SurfaceWaterSystems.depthAt(this,
+                c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
+        var speed = c.sp.speed * terrainSlow(t) * floodSlow * (1f + 0.06f * c.realm) *
             SubspeciesSystems.movementMultiplier(this, c.id, t)
         if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f *
             SubspeciesSystems.movementMultiplier(this, c.id, t)

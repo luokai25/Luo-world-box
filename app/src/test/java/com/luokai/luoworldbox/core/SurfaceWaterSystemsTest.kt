@@ -70,4 +70,23 @@ class SurfaceWaterSystemsTest {
         }
     }
 
+    @Test
+    fun persistentFloodingCreatesWetlandsOnlyOnSuitableGround() {
+        assertEquals(Tile.SWAMP, SurfaceWaterSystems.wetlandConversionTarget(Tile.GRASS, 1.8f, 0.9f))
+        assertEquals(Tile.SWAMP, SurfaceWaterSystems.wetlandConversionTarget(Tile.SOIL, 1.6f, 0.85f))
+        assertEquals(Tile.FIELD, SurfaceWaterSystems.wetlandConversionTarget(Tile.FIELD, 2f, 1f))
+        assertEquals(Tile.FOREST, SurfaceWaterSystems.wetlandConversionTarget(Tile.FOREST, 2f, 1f))
+        assertEquals(Tile.GRASS, SurfaceWaterSystems.wetlandConversionTarget(Tile.GRASS, 0.8f, 1f))
+        assertEquals(Tile.GRASS, SurfaceWaterSystems.wetlandConversionTarget(Tile.GRASS, 2f, 0.5f))
+    }
+
+    @Test
+    fun floodwaterSlowsGroundMovementWithinSafeBounds() {
+        assertEquals(1f, SurfaceWaterSystems.movementMultiplier(0f), 0.0001f)
+        assert(SurfaceWaterSystems.movementMultiplier(0.5f) < 1f)
+        assert(SurfaceWaterSystems.movementMultiplier(2f) < SurfaceWaterSystems.movementMultiplier(0.5f))
+        assert(SurfaceWaterSystems.movementMultiplier(Float.NaN) == 1f)
+        assert(SurfaceWaterSystems.movementMultiplier(100f) >= 0.48f)
+    }
+
 }
