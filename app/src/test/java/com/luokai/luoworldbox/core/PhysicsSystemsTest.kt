@@ -25,6 +25,15 @@ class PhysicsSystemsTest {
         assertEquals(0f, PhysicsSystems.radialImpulse(0f, 10f), 0.0001f)
     }
 
+    @Test fun strongerHitsAndLighterBodiesReceiveMoreImpactImpulse() {
+        val lightStrong = PhysicsSystems.impactImpulse(40f, 10f)
+        val heavyStrong = PhysicsSystems.impactImpulse(40f, 80f)
+        val lightWeak = PhysicsSystems.impactImpulse(10f, 10f)
+        assertTrue(lightStrong > heavyStrong)
+        assertTrue(lightStrong > lightWeak)
+        assertTrue(lightStrong <= 1.8f)
+    }
+
     @Test fun impulseRemainsBoundedForInvalidInputs() {
         assertTrue(PhysicsSystems.radialImpulse(4f, 0f) <= 5f)
         assertEquals(0f, PhysicsSystems.radialImpulse(-1f, 20f), 0.0001f)
