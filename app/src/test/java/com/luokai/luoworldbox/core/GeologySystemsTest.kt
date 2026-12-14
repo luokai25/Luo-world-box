@@ -115,4 +115,19 @@ class GeologySystemsTest {
         assertTrue(coastalMountain in 0f..1f)
     }
 
+    @Test
+    fun runoffIncreasesWithDownhillRelief() {
+        val flat = GeologySystems.runoffPressure(Tile.HILLS, 2, 0)
+        val steep = GeologySystems.runoffPressure(Tile.HILLS, 2, 6)
+        assertTrue(steep > flat)
+    }
+
+    @Test
+    fun runoffIsMaterialAwareAndBounded() {
+        val rock = GeologySystems.runoffPressure(Tile.MOUNTAIN, 4, 8)
+        val sand = GeologySystems.runoffPressure(Tile.SAND, 4, 8)
+        assertTrue(rock > sand)
+        assertTrue(GeologySystems.runoffPressure(Tile.GRASS, 8, 8) <= 1f)
+    }
+
 }
