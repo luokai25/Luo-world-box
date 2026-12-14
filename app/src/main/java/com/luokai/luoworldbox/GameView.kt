@@ -943,14 +943,78 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         entries += CanvasMenuEntry("Knowledge & technology", "${knownTech.size} / ${Content.TECHS.size} unlocked",
             "Era ${Content.ERAS.getOrNull(village.era)?.name ?: "Unknown"} · research ${(village.research * 100).toInt()}%") {
-            val cards = Content.TECHS.map { tech ->
-                val unlocked = village.knows(tech.id)
-                CanvasMenuEntry(tech.name, if (unlocked) "UNLOCKED · Level ${tech.level}" else "LOCKED · Level ${tech.level}",
-                    "Era: ${Content.ERAS.getOrNull(tech.era)?.name ?: "Unknown"} · Prerequisites: ${tech.prereq.size}") {
-                    showPanel(tech.name, "TECHNOLOGY\nStatus: ${if (unlocked) "Unlocked" else "Not yet researched"}\nLevel: ${tech.level}\nEra: ${Content.ERAS.getOrNull(tech.era)?.name ?: "Unknown"}\nResearch cost: ${tech.cost.toInt()}\nPrerequisites: ${tech.prereq.joinToString().ifBlank { "None" }}")
+            val cards = Content.ERAS.mapIndexed { eraIndex, era ->
+                val eraTechs = Content.TECHS.filter { it.era == eraIndex }
+                val unlocked = eraTechs.count { village.knows(it.id) }
+                CanvasMenuEntry(era.name, "${unlocked} / ${eraTechs.size} technologies",
+                    era.blurb) {
+                    val eraCards = eraTechs.map { tech ->
+                        val isUnlocked = village.knows(tech.id)
+                        val prerequisites = tech.prereq.mapNotNull { id -> Content.techById[id] }
+                        val missing = prerequisites.filterNot { village.knows(it.id) }
+                        CanvasMenuEntry(tech.name,
+                            if (isUnlocked) "UNLOCKED · Level ${tech.level}" else "LOCKED · Level ${tech.level}",
+                            "Cost ${tech.cost.toInt()} · ${if (missing.isEmpty()) "Prerequisites met" else "${missing.size} prerequisites missing"}") {
+                            val unlocks = Content.BUILDINGS.filter { it.tech == tech.id }
+                            val dependents = Content.TECHS.filter { tech.id in it.prereq }
+                            val detailEntries = ArrayList<CanvasMenuEntry>()
+                            detailEntries += CanvasMenuEntry("Technology profile",
+                                if (isUnlocked) "Researched in this settlement" else "Not yet researched",
+                                "Level ${tech.level} · Research cost ${tech.cost.toInt()}") {
+                                showPanel(tech.name, buildString {
+                                    appendLine("TECHNOLOGY DOSSIER")
+                                    appendLine("Era: ${era.name}")
+                                    appendLine("Level: ${tech.level}")
+                                    appendLine("Status: ${if (isUnlocked) "Unlocked" else "Locked"}")
+                                    appendLine("Research cost: ${tech.cost.toInt()}")
+                                    appendLine("Settlement: ${village.name}")
+                                    appendLine("Progress: ${if (village.curTech == tech.index) (village.research * 100f).toInt() else 0}%")
+                                    appendLine("Prerequisites: ${tech.prereq.joinToString().ifBlank { "None" }}")
+                                })
+                            }
+                            detailEntries += CanvasMenuEntry("Prerequisites",
+                                "${prerequisites.size} required · ${missing.size} missing",
+                                "Open prerequisite technologies") {
+                                val prereqCards = prerequisites.map { prerequisite ->
+                                    CanvasMenuEntry(prerequisite.name,
+                                        if (village.knows(prerequisite.id)) "UNLOCKED" else "LOCKED",
+                                        "Level ${prerequisite.level} · ${Content.ERAS.getOrNull(prerequisite.era)?.name ?: "Unknown"}") {
+                                        showPanel(prerequisite.name,
+                                            "PREREQUISITE TECHNOLOGY\nStatus: ${if (village.knows(prerequisite.id)) "Unlocked" else "Locked"}\nEra: ${Content.ERAS.getOrNull(prerequisite.era)?.name ?: "Unknown"}\nLevel: ${prerequisite.level}\nCost: ${prerequisite.cost.toInt()}\nPrerequisites: ${prerequisite.prereq.joinToString().ifBlank { "None" }}")
+                                    }
+                                }
+                                showCanvasMenu("${tech.name} · Prerequisites", "${prereqCards.size} prerequisite technologies", prereqCards)
+                            }
+                            detailEntries += CanvasMenuEntry("Unlocked structures", "${unlocks.size} building types",
+                                "Buildings that require this technology") {
+                                val buildingCards = unlocks.map { building ->
+                                    CanvasMenuEntry(building.name, building.cat,
+                                        "Footprint ${building.w} × ${building.h} · Cost ${building.cost}") {
+                                        showPanel(building.name,
+                                            "UNLOCKED BUILDING\nCategory: ${building.cat}\nRequired technology: ${tech.name}\nFootprint: ${building.w} × ${building.h}\nConstruction cost: ${building.cost}\nHousing capacity: ${building.cap}\nEffects: ${building.fx}")
+                                    }
+                                }
+                                showCanvasMenu("${tech.name} · Structures", "${buildingCards.size} unlocks", buildingCards)
+                            }
+                            detailEntries += CanvasMenuEntry("Next technologies", "${dependents.size} technologies depend on this",
+                                "Explore the research paths this technology enables") {
+                                val nextCards = dependents.map { next ->
+                                    CanvasMenuEntry(next.name,
+                                        if (village.knows(next.id)) "UNLOCKED" else "LOCKED",
+                                        "Level ${next.level} · ${Content.ERAS.getOrNull(next.era)?.name ?: "Unknown"}") {
+                                        showPanel(next.name,
+                                            "FOLLOW-ON TECHNOLOGY\nStatus: ${if (village.knows(next.id)) "Unlocked" else "Locked"}\nEra: ${Content.ERAS.getOrNull(next.era)?.name ?: "Unknown"}\nLevel: ${next.level}\nPrerequisites: ${next.prereq.joinToString()}")
+                                    }
+                                }
+                                showCanvasMenu("${tech.name} · Research paths", "${nextCards.size} follow-on technologies", nextCards)
+                            }
+                            showCanvasMenu(tech.name, "${era.name} · ${if (isUnlocked) "Researched" else "Awaiting research"}", detailEntries)
+                        }
+                    }
+                    showCanvasMenu("${village.name} · ${era.name}", "${unlocked} / ${eraTechs.size} researched", eraCards)
                 }
             }
-            showCanvasMenu("${village.name} · Knowledge", "${knownTech.size} technologies unlocked", cards)
+            showCanvasMenu("${village.name} · Knowledge", "${knownTech.size} technologies unlocked · ${cards.size} eras", cards)
         }
         entries += CanvasMenuEntry("Kingdom & diplomacy", kingdom?.name ?: "Independent",
             if (kingdom == null) "This settlement is not part of a kingdom" else "Inspect kingdom, ruler and relations") {
