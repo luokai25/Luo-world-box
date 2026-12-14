@@ -332,23 +332,40 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
      * Samples a handful of tectonic locations on a slow cadence. The plate field is derived
      * from the world seed, so no per-tile geology arrays or save migration are required.
      */
+    /** Approximate elevation tiers used by the slow hydrology/erosion pass. */
+    private fun terrainHeight(tile: Int): Int = when (tile) {
+        Tile.DEEP -> -3
+        Tile.SHALLOW -> -2
+        Tile.SAND, Tile.SWAMP -> 0
+        Tile.SOIL, Tile.GRASS, Tile.FOREST, Tile.FIELD, Tile.SAVANNA,
+        Tile.JUNGLE, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER, Tile.CLOVER -> 1
+        Tile.HILLS, Tile.ROCKLANDS -> 2
+        Tile.MOUNTAIN, Tile.SNOW, Tile.PERMAFROST -> 3
+        Tile.LAVA, Tile.INFERNAL -> 2
+        else -> 1
+    }
+
     private fun stepGeology() {
         repeat(8) {
             val x = rnd.nextInt(w)
             val y = rnd.nextInt(h)
             val geology = GeologySystems.sampleAt(seed, w, h, x, y)
             val tileIndex = y * w + x
-            val adjacentWater = run {
-                var count = 0
-                for (oy in -1..1) for (ox in -1..1) {
-                    if (ox == 0 && oy == 0) continue
-                    val nx = x + ox
-                    val ny = y + oy
-                    if (inBounds(nx, ny) && Tile.isWater(tileAt(nx, ny))) count++
-                }
-                count
+            val currentHeight = terrainHeight(tiles[tileIndex].toInt())
+            var adjacentWater = 0
+            var lowerNeighbors = 0
+            for (oy in -1..1) for (ox in -1..1) {
+                if (ox == 0 && oy == 0) continue
+                val nx = x + ox
+                val ny = y + oy
+                if (!inBounds(nx, ny)) continue
+                val neighborTile = tileAt(nx, ny)
+                if (Tile.isWater(neighborTile)) adjacentWater++
+                if (terrainHeight(neighborTile) < currentHeight) lowerNeighbors++
             }
-            val erosion = GeologySystems.erosionPressure(tiles[tileIndex].toInt(), adjacentWater)
+            val erosion = GeologySystems.runoffPressure(
+                tiles[tileIndex].toInt(), adjacentWater, lowerNeighbors
+            )
             val evolved = GeologySystems.evolveTerrain(tiles[tileIndex].toInt(), geology, erosion, rnd.nextFloat())
             if (evolved != tiles[tileIndex].toInt()) {
                 setTile(tileIndex, evolved)
