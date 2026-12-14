@@ -21,6 +21,9 @@ object SurfaceWaterSystems {
     private const val RESERVOIR_FLOOR = 1.2f
     private const val MAX_TRANSFER = 0.12f
     private val states = WeakHashMap<World, FloatArray>()
+    // Renderer reads the same world's array for thousands of pixels per frame. Cache the
+    // reference per render thread so pixel sampling does not lock the shared weak map.
+    private val renderCache = ThreadLocal<Pair<World, FloatArray>?>()
 
     @Synchronized
     private fun state(world: World): FloatArray {
@@ -38,7 +41,10 @@ object SurfaceWaterSystems {
     /** Current overlay depth in abstract water units (0..4). */
     fun depthAt(world: World, index: Int): Float {
         if (index !in 0 until world.w * world.h) return 0f
-        return state(world)[index]
+        val cached = renderCache.get()
+        val values = if (cached != null && cached.first === world) cached.second
+            else state(world).also { renderCache.set(world to it) }
+        return values[index]
     }
 
     /** Advances a rotating, bounded subset of cells; cost is O(cellBudget), not O(map size). */
