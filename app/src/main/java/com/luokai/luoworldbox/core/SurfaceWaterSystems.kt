@@ -53,6 +53,7 @@ object SurfaceWaterSystems {
             val x = index % world.w
             val y = index / world.w
             val tile = world.tiles[index].toInt()
+            val depthBefore = water[index]
             val climate = WorldClimateSystems.sampleAt(world, x, y)
             val rain = when (climate.weather) {
                 WorldWeather.RAIN -> 0.035f
@@ -93,6 +94,10 @@ object SurfaceWaterSystems {
                 }
             }
             if (Tile.isWater(tile)) water[index] = maxOf(water[index], RESERVOIR_FLOOR)
+            if (kotlin.math.abs(water[index] - depthBefore) > 0.002f) {
+                // Cached terrain bitmaps redraw only dirty rows; water changes must invalidate them.
+                world.markDirty(y)
+            }
             cursor++
             if (cursor == count) cursor = 0
         }
