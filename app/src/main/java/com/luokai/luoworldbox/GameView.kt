@@ -2611,7 +2611,65 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
             val tower = TowerSystems.nearest(w, wx, wy, max(8f, reach))
             if (tower != null) {
-                ui.post { host.showInfo("Tower of 99 Trials", TowerSystems.describe(w, tower)) }
+                ui.post {
+                    val runs = TowerSystems.runs(w).filter { it.towerId == tower.id }
+                    val records = TowerSystems.records(w)
+                    val arcs = (0 until 11).map { arc ->
+                        val first = arc * 9 + 1
+                        val last = first + 8
+                        CanvasMenuEntry("Arc ${arc + 1}: ${TowerSystems.floor(first)?.arcName ?: "Unknown"}",
+                            "Floors ${first}–${last}",
+                            "Nine trials in this progression arc. Tap to inspect every floor and guardian.") {
+                            val floors = (first..last).mapNotNull { floorNumber ->
+                                val floor = TowerSystems.floor(floorNumber) ?: return@mapNotNull null
+                                CanvasMenuEntry("Floor ${floor.number}: ${floor.kind.name.replace('_', ' ')}",
+                                    floor.title,
+                                    "${floor.description}\n\nGuardian: ${floor.guardianName}\nElement: ${Content.ELEMENTS.getOrElse(floor.element) { "Unknown" }}\nThreat index: ${"%.1f".format(floor.threat)}") {
+                                    val patron = if (floor.number % 9 == 0) GodSystems.trialPatron(w, floor.number) else null
+                                    showPanel("Floor ${floor.number}", "TOWER FLOOR DOSSIER\n${floor.title}\n\nArc: ${floor.arcName}\nTrial type: ${floor.kind.name.replace('_', ' ')}\nGuardian: ${floor.guardianName}\nElement: ${Content.ELEMENTS.getOrElse(floor.element) { "Unknown" }}\nThreat index: ${"%.1f".format(floor.threat)}\n\n${floor.description}\n\nTrial sequence: ${(0 until TowerSystems.PHASES_PER_FLOOR).joinToString(" → ") { TowerSystems.phaseName(it) }}\n${if (patron != null) "Divine patron: ${patron.name} · ${patron.domain}" else if (floor.number % 9 == 0) "Divine trial: no living patron is currently available" else "No scheduled divine sponsor on this floor"}")
+                                }
+                            }
+                            showCanvasMenu("Arc ${arc + 1}", "Nine guardians · floors ${first}–${last}", floors)
+                        }
+                    }
+                    val entries = ArrayList<CanvasMenuEntry>()
+                    entries += CanvasMenuEntry("Tower overview", "${(tower.riseProgress * 100).toInt()}% emerged",
+                        "Floors conquered: ${tower.floorsCleared} · Deaths: ${tower.deaths} · Ascensions: ${tower.ascensions}") {
+                        showPanel("Tower of 99 Trials", TowerSystems.describe(w, tower) +
+                            "\n\nTower coordinates: ${tower.x.toInt()}, ${tower.y.toInt()}\nCreated at world year: ${tower.createdAt.toInt()}\nRecorded challengers: ${records.size}")
+                    }
+                    entries += CanvasMenuEntry("Eleven trial arcs", "99 floors · 99 guardians",
+                        "Browse all arcs, floor rules, elemental affinities and divine gates") {
+                        showCanvasMenu("Tower progression", "Eleven arcs · nine floors per arc", arcs)
+                    }
+                    entries += CanvasMenuEntry("Active challengers", "${runs.size} / ${TowerSystems.MAX_ACTIVE_PER_TOWER}",
+                        "Inspect every creature currently attempting this tower") {
+                        val cards = runs.mapNotNull { run ->
+                            val challenger = w.creatures.firstOrNull { it.id == run.creatureId }
+                            val floor = TowerSystems.floor(run.floor)
+                            if (challenger == null) null else CanvasMenuEntry(challenger.name.ifBlank { challenger.sp.name },
+                                "Floor ${run.floor} · ${TowerSystems.phaseName(run.phase)}",
+                                "${floor?.title ?: "Unknown trial"} · Attempt ${run.attempt}/${TowerSystems.MAX_ATTEMPTS}") {
+                                val patron = if (run.divinePatronId > 0) GodSystems.beings(w).firstOrNull { it.id == run.divinePatronId && it.alive }
+                                    else if (run.floor % 9 == 0) GodSystems.trialPatron(w, run.floor) else null
+                                showPanel(challenger.name.ifBlank { challenger.sp.name },
+                                    "TOWER CHALLENGER\nFloor: ${run.floor} / 99\nTrial: ${floor?.title ?: "Unknown"}\nPhase: ${TowerSystems.phaseName(run.phase)}\nAttempt: ${run.attempt} / ${TowerSystems.MAX_ATTEMPTS}\nElapsed: ${"%.1f".format(run.elapsed)} seconds\nRealm: ${Content.REALMS[challenger.realm.coerceIn(0, 10)].name}\nStage: ${challenger.stage}\nTower mastery: ${challenger.towerPower}\nBest floor: ${challenger.towerBestFloor}\nDivine patron: ${patron?.name ?: "None"}")
+                            }
+                        }.ifEmpty { listOf(CanvasMenuEntry("No active challengers", "Tower is quiet", "A creature will appear here when it begins a trial") { }) }
+                        showCanvasMenu("Active challengers", "${runs.size} active runs", cards)
+                    }
+                    entries += CanvasMenuEntry("Hall of records", "${records.size} recorded achievements",
+                        "Review completed ascensions, deaths and highest achieved floors") {
+                        val cards = records.takeLast(100).asReversed().map { record ->
+                            CanvasMenuEntry(record.creatureName, "Floor ${record.floor} · Year ${record.year}",
+                                "${record.speciesName} · ${if (record.ascended) "Ascended" else if (record.died) "Fallen" else "Trial ended"}") {
+                                showPanel(record.creatureName, "TOWER RECORD\nSpecies: ${record.speciesName}\nHighest floor reached: ${record.floor}\nWorld year: ${record.year}\nAscended: ${if (record.ascended) "Yes" else "No"}\nFell in trial: ${if (record.died) "Yes" else "No"}")
+                            }
+                        }.ifEmpty { listOf(CanvasMenuEntry("No records yet", "Awaiting first challenger", "Completed attempts will be recorded here") { }) }
+                        showCanvasMenu("Hall of records", "${records.size} historical records", cards)
+                    }
+                    showCanvasMenu("Tower of 99 Trials", "${runs.size} active · ${tower.floorsCleared} floors conquered", entries)
+                }
                 return@Runnable
             }
 
