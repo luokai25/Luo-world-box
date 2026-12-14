@@ -102,7 +102,13 @@ object GeologySystems {
      * lowerNeighbors is the number of adjacent cells with lower elevation.
      * This is a slow-tick landscape model, not a per-frame fluid solver.
      */
-    fun runoffPressure(tile: Int, adjacentWaterTiles: Int, lowerNeighbors: Int): Float {
+    fun runoffPressure(
+        tile: Int,
+        adjacentWaterTiles: Int,
+        lowerNeighbors: Int,
+        precipitation: Float = 0f,
+        snowmelt: Float = 0f
+    ): Float {
         val base = erosionPressure(tile, adjacentWaterTiles)
         val slope = lowerNeighbors.coerceIn(0, 8) / 8f
         val materialFactor = when (tile) {
@@ -112,7 +118,11 @@ object GeologySystems {
             Tile.SAND -> 0.22f
             else -> 0f
         }
-        return (base + slope * materialFactor * (0.35f + base * 0.65f)).coerceIn(0f, 1f)
+        val waterInput = (precipitation.coerceIn(0f, 1f) +
+            snowmelt.coerceIn(0f, 1f) * 0.7f).coerceIn(0f, 1f)
+        val rainRunoff = waterInput * slope * materialFactor
+        return (base + slope * materialFactor * (0.35f + base * 0.65f) +
+            rainRunoff * (0.45f + base * 0.55f)).coerceIn(0f, 1f)
     }
 
     /**
