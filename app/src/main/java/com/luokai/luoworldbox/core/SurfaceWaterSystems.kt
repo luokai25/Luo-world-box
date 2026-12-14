@@ -152,7 +152,7 @@ object SurfaceWaterSystems {
             if (Tile.isWater(tile)) water[index] = maxOf(water[index], RESERVOIR_FLOOR)
             if (kotlin.math.abs(water[index] - depthBefore) > 0.002f) {
                 // Cached terrain bitmaps redraw only dirty rows; water changes must invalidate them.
-                world.markDirty(y)
+                world.dirtyRow(y)
             }
             cursor++
             if (cursor == count) cursor = 0
