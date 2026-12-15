@@ -63,7 +63,7 @@ object MedicalSystems {
                     village.food >= 0.12f && village.wood >= 1) {
                     village.food -= 0.12f
                     village.wood -= 1
-                    s.herbal = (s.herbal + 0.45).coerceAtMost(MAX_STOCK)
+                    s.herbal = (s.herbal + 0.9).coerceAtMost(MAX_STOCK)
                 }
                 if ((apothecary || hospital) && advancedTech && s.advanced < MAX_STOCK &&
                     s.herbal >= 0.8 && MetallurgySystems.consumeRawOre(world, village.id, 16, 0.1)) {
