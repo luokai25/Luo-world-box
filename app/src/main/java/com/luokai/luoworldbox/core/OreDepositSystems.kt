@@ -27,7 +27,7 @@ data class OreDeposit(
  */
 object OreDepositSystems {
     private const val FORMAT_VERSION = 1
-    private val mineralElements = setOf(3, 12, 13, 15, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    private val mineralElements = setOf(3, 12, 13, 15, 16, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
         31, 32, 37, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49, 50, 55, 56, 57, 58,
         59, 60, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78,
         79, 80, 81, 82, 83, 90, 92)
