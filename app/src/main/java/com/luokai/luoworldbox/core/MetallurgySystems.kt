@@ -1,5 +1,6 @@
 package com.luokai.luoworldbox.core
 
+import com.luokai.luoworldbox.core.civ.Content
 import java.io.*
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -24,6 +25,18 @@ object MetallurgySystems {
     fun inventory(world: World, villageId: Int): MetallurgyInventory {
         val s = stock(world, villageId)
         return MetallurgyInventory(s.raw.toMap(), s.refined.toMap(), s.alloys.toMap(), s.charcoal)
+    }
+
+    fun consumeAlloyForCrafting(world: World, villageId: Int): String? {
+        val s = stock(world, villageId)
+        for (alloy in listOf("steel", "bronze")) {
+            val have = s.alloys[alloy] ?: 0.0
+            if (have >= 1.0) {
+                if (have <= 1.0) s.alloys.remove(alloy) else s.alloys[alloy] = have - 1.0
+                return alloy
+            }
+        }
+        return null
     }
 
     private fun building(village: Village, id: String): Boolean {
