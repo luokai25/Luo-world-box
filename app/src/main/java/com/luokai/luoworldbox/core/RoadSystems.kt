@@ -232,7 +232,10 @@ object RoadSystems {
 
     /** Store road materials separately so old World serialization layouts are untouched. */
     fun save(dir: File, slot: String, world: World) {
-        val data = synchronized(surfaces) { surfaces[world]?.copyOf() } ?: return
+        val data = synchronized(surfaces) { surfaces[world]?.copyOf() } ?: run {
+            File(dir, "$slot.roads-v1").delete()
+            return
+        }
         if (data.none { it.toInt() != NONE }) {
             File(dir, "$slot.roads-v1").delete()
             return

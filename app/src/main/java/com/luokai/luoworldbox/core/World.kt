@@ -86,7 +86,6 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private val maxMonsters: Int get() = 300
     private var accKingdom = 0f
     private var accGeology = 0f
-    private var accRoads = 0f
 
     // renderer bookkeeping (not saved)
     @Transient var dirtyMin = 0
@@ -291,9 +290,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         accSlow += dt
         if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
         accKingdom += dt
-        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this); GodSystems.tick(this, 8f) }
-        accRoads += dt
-        if (accRoads >= 8f) { accRoads %= 8f; RoadSystems.advance(this) }
+        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this); GodSystems.tick(this, 8f); RoadSystems.advance(this) }
         val f = fxs()
         var k = 0
         while (k < f.size) {
