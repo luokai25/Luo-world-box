@@ -76,7 +76,7 @@ object MedicalSystems {
         // Group in one pass: O(creatures + villages), with a strict per-settlement treatment cap.
         val patients = HashMap<Int, MutableList<Creature>>()
         for (creature in world.creatures) {
-            if (!creature.alive || creature.inside || creature.sp.kind != Kind.SAPIENT ||
+            if (!creature.alive || creature.sp.kind != Kind.SAPIENT ||
                 creature.villageId <= 0 || creature.infected >= 0f || creature.burning > 0f) continue
             if (creature.hp < creature.maxHp * 0.92f) {
                 patients.getOrPut(creature.villageId) { ArrayList() }.add(creature)
