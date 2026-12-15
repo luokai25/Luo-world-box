@@ -65,15 +65,13 @@ object WorldChemistry {
         val rotation = (hash(seed, x, y, tile) % profile.ids.size).toInt()
         val count = minOf(6, profile.ids.size)
         val selected = ArrayList<Int>(count)
-        for (offset in 0 until count) {
-            selected.add(profile.ids[(rotation + offset) % profile.ids.size])
-        }
-        // Keep the key mountain industry minerals represented in every sample; rotating
-        // the signature must not make iron/phosphate/potash deposits randomly disappear.
-        if (tile == Tile.MOUNTAIN) {
-            for (essential in intArrayOf(26, 15, 19)) {
-                if (essential !in selected) selected[selected.lastIndex] = essential
-            }
+        // Keep the key mountain industry minerals represented in every sample. Add them
+        // first, then fill remaining slots from the deterministic terrain rotation. This
+        // avoids replacing an essential mineral that was inserted earlier in the same loop.
+        if (tile == Tile.MOUNTAIN) selected.addAll(listOf(26, 15, 19))
+        for (offset in 0 until profile.ids.size) {
+            val id = profile.ids[(rotation + offset) % profile.ids.size]
+            if (id !in selected && selected.size < count) selected.add(id)
         }
         for (offset in selected.indices) {
             val atomicNumber = selected[offset]
