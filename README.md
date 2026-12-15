@@ -69,6 +69,13 @@ An anime-inspired god-simulator sandbox for **Android**. Shape a living world, s
 - **Minimap**, event toasts, world history, population graph, three save slots plus autosave.
 - **Synthesised sound effects** (no audio files shipped) and saved settings.
 
+## Maritime commerce
+
+Civilizations with researched **Boatbuilding** can use sea trade when the travelling merchant
+is close to a coastal dock and the destination settlement also has a dock. Sailing and
+Shipbuilding progressively improve the vessels used for ordinary travel. Merchants without
+the required coastal access continue to evaluate routes using their land-travel capabilities.
+
 ## Install
 
 1. Open the latest [release](../../releases/latest) on your phone.
