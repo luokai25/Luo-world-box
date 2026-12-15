@@ -39,6 +39,7 @@ class MedicalSystemsTest {
         val species = Sp.all.first { it.kind == Kind.SAPIENT }
         val patient = world.spawn(species, 10f, 10f)!!
         patient.villageId = village.id
+        patient.inside = true
         patient.hp = patient.maxHp * 0.4f
         MedicalSystems.addHerbalMedicine(world, village.id, 1.0)
         val infected = world.spawn(species, 11f, 10f)!!
