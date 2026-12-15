@@ -22,6 +22,17 @@ object MetallurgySystems {
         s.raw[atomicNumber] = (s.raw[atomicNumber] ?: 0.0) + quantity
     }
 
+    /** Consume elemental ore for another civilization industry without exposing player crafting. */
+    fun consumeRawOre(world: World, villageId: Int, atomicNumber: Int, quantity: Double): Boolean {
+        if (villageId <= 0 || atomicNumber !in 1..118 || !quantity.isFinite() || quantity <= 0.0) return false
+        val s = stock(world, villageId)
+        val have = s.raw[atomicNumber] ?: 0.0
+        if (have + 1e-9 < quantity) return false
+        val left = have - quantity
+        if (left <= 1e-9) s.raw.remove(atomicNumber) else s.raw[atomicNumber] = left
+        return true
+    }
+
     fun inventory(world: World, villageId: Int): MetallurgyInventory {
         val s = stock(world, villageId)
         return MetallurgyInventory(s.raw.toMap(), s.refined.toMap(), s.alloys.toMap(), s.charcoal)
