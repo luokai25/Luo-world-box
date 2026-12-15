@@ -565,6 +565,7 @@ oathforge|Oathforge|industry|star_forging|3|2|0|o10,c12,q4|forge:star|94
 celestial_gate|Celestial Gate|infra|dimensional_weaving|3|2|0|m8,q8,i4|celestial_gate:portal|96
 eternal_obelisk|Eternal Obelisk|magic|cosmic_dao|2|3|0|p8,m8,q8,i4|obelisk:eternal|100
 city_gate|City Gate|military|city_walls|1|1|0|d2|wall:gate|5
+fertilizer_plant|Fertilizer Plant|industry|industrial_chemistry|2|2|0|f3,o2,s1|factory:refinery|24
 """
 
     // ------------------------------------------------------------------ spells (element: 0 fire 1 water 2 earth 3 wind 4 lightning 5 ice 6 light 7 dark 8 nature)
