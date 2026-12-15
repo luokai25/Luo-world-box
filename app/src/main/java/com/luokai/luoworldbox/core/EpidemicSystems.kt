@@ -61,6 +61,22 @@ object EpidemicSystems {
     fun immunityRemaining(world: World, creatureId: Int): Float =
         synchronized(cases) { cases[world]?.get(creatureId)?.immunity ?: 0f }
 
+    fun healthStatus(world: World, creatureId: Int): String =
+        synchronized(cases) {
+            val c = cases[world]?.get(creatureId) ?: return@synchronized "Healthy"
+            when {
+                c.remaining > 0f && c.incubation > 0f ->
+                    "Incubating ${if (c.type == WATERBORNE) "waterborne" else "respiratory"} illness"
+                c.remaining > 0f ->
+                    "Infectious ${if (c.type == WATERBORNE) "waterborne" else "respiratory"} illness"
+                c.immunity > 0f -> "Recovered · temporary immunity"
+                else -> "Healthy"
+            }
+        }
+
+    fun activeCaseCount(world: World): Int =
+        synchronized(cases) { cases[world]?.values?.count { it.remaining > 0f } ?: 0 }
+
     internal fun seedCase(world: World, creature: Creature, waterborne: Boolean = false,
                           incubation: Float = 0f, duration: Float = 64f, severity: Float = 0.65f) {
         if (!creature.alive || creature.sp.kind != Kind.SAPIENT || creature.infected >= 0f) return
