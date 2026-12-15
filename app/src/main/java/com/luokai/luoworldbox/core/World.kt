@@ -1499,7 +1499,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             // A settlement is not deleted after a brief population dip: migration,
             // rescue, combat and seasonal hazards can temporarily leave it empty.
             // Keep its structures as a recoverable settlement for several in-game minutes.
-            if (v.emptyTime > 240f) {
+            if (!FireControlSystems.shouldProtectEmptySettlement(v.emptyTime)) {
                 for (b in ArrayList(v.buildings)) civDemolish(v, b)
                 vit.remove()
             }

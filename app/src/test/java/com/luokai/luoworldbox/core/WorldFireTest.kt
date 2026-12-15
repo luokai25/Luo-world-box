@@ -28,7 +28,6 @@ class WorldFireTest {
         world.ignite(index)
         assertEquals(1, world.burningTiles().count { it == index })
     }
-}
 
     @Test fun wildfireSpreadIsBoundedAndForestOnlyHasAModestFuelBonus() {
         val grass = FireControlSystems.spreadChance(Tile.GRASS, 1f)
@@ -48,3 +47,4 @@ class WorldFireTest {
         assertTrue(FireControlSystems.shouldProtectEmptySettlement(40f))
         assertTrue(!FireControlSystems.shouldProtectEmptySettlement(241f))
     }
+}
