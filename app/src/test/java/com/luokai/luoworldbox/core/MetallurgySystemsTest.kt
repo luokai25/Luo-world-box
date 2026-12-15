@@ -1,5 +1,6 @@
 package com.luokai.luoworldbox.core
 
+import com.luokai.luoworldbox.core.civ.Content
 import org.junit.Assert.*
 import org.junit.Test
 import java.nio.file.Files
