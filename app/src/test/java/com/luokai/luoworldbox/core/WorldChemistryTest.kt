@@ -12,6 +12,8 @@ class WorldChemistryTest {
         assertEquals(a, b)
         assertTrue(a.environment == "mountain_ore")
         assertTrue(a.concentrationOf("Fe") > 0f)
+        assertTrue(a.concentrationOf("P") > 0f)
+        assertTrue(a.concentrationOf("K") > 0f)
         assertTrue(WorldChemistry.sampleAt(42L, 128, 128, 40, 40, Tile.DEEP, geology).environment == "ocean")
     }
 
