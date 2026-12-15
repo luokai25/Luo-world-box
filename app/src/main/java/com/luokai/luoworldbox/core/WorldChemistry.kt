@@ -64,8 +64,19 @@ object WorldChemistry {
         val result = ArrayList<ElementConcentration>(6)
         val rotation = (hash(seed, x, y, tile) % profile.ids.size).toInt()
         val count = minOf(6, profile.ids.size)
+        val selected = ArrayList<Int>(count)
         for (offset in 0 until count) {
-            val atomicNumber = profile.ids[(rotation + offset) % profile.ids.size]
+            selected.add(profile.ids[(rotation + offset) % profile.ids.size])
+        }
+        // Keep the key mountain industry minerals represented in every sample; rotating
+        // the signature must not make iron/phosphate/potash deposits randomly disappear.
+        if (tile == Tile.MOUNTAIN) {
+            for (essential in intArrayOf(26, 15, 19)) {
+                if (essential !in selected) selected[selected.lastIndex] = essential
+            }
+        }
+        for (offset in selected.indices) {
+            val atomicNumber = selected[offset]
             val jitter = (hash(seed xor 0x51EDL, x + offset * 13, y - offset * 7, atomicNumber) % 1000L) / 1000f
             val mineral = atomicNumber in intArrayOf(13,14,22,24,26,28,29,30,50,58,60,64,79)
             val tectonic = if (mineral) tectonicMultiplier else 1f
