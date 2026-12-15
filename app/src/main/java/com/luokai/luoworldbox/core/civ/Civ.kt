@@ -592,7 +592,26 @@ fun World.civFinishWork(c: Creature, v: Village) {
         Job.FARM -> if (t >= 0 && tiles[t].toInt() == Tile.FIELD) { c.carry = 2; c.carryN = Items.yield(c.tool) }
         Job.MINE -> if (t >= 0) {
             c.carry = 3; c.carryN = Items.yield(c.tool)
-            if (ore[t].toInt() != 0) { ore[t] = 0; dirtyRow(t / w); v.metal += 2 }
+            // Mining now depletes real, persistent elemental deposits instead of
+            // treating every ore tile as an inexhaustible generic metal source.
+            val mx = t % w
+            val my = t / w
+            val deposits = OreDepositSystems.depositsAt(this, mx, my)
+            var refinedYield = 0.0
+            for (deposit in deposits) {
+                val extracted = OreDepositSystems.extract(
+                    this, mx, my, deposit.atomicNumber,
+                    (Items.yield(c.tool) * 1.5).coerceAtLeast(1.0)
+                )
+                refinedYield += extracted * deposit.grade
+            }
+            if (deposits.isNotEmpty()) {
+                v.metal += refinedYield.toInt().coerceAtLeast(1)
+            } else if (ore[t].toInt() != 0) {
+                ore[t] = 0
+                dirtyRow(t / w)
+                v.metal += 2
+            }
         }
         Job.BUILD -> if (v.site >= 0 && v.siteType >= 0) {
             val bt = Content.BUILDINGS[v.siteType]
