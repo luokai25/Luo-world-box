@@ -558,6 +558,73 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         else if (!c.inside) { val f = fxs(); if (f.size < 80) f.add(Fx(Fx.POOF, c.x, c.y, 0.8f, 1f, c.sp.color)) }
     }
 
+
+    /** Break out of a burning tile/building and seek the nearest safe patch of terrain. */
+    private fun tryEvacuateFromFire(c: Creature): Boolean {
+        if (c.flies) return false
+        val cx = c.x.toInt().coerceIn(0, w - 1)
+        val cy = c.y.toInt().coerceIn(0, h - 1)
+        val current = cy * w + cx
+        if (c.burning <= 0f && fire[current].toInt() == 0) return false
+
+        var flameX = c.x
+        var flameY = c.y
+        var nearest = Float.MAX_VALUE
+        for (oy in -5..5) for (ox in -5..5) {
+            val x = cx + ox
+            val y = cy + oy
+            if (!inBounds(x, y) || fire[y * w + x].toInt() == 0) continue
+            val dx = x + 0.5f - c.x
+            val dy = y + 0.5f - c.y
+            val d2 = dx * dx + dy * dy
+            if (d2 < nearest) { nearest = d2; flameX = x + 0.5f; flameY = y + 0.5f }
+        }
+
+        c.fleeing = true
+        c.chase = null
+        c.act = Act.IDLE
+        c.inside = false
+        c.sleeping = false
+        c.carry = 0
+        c.think = 0.45f
+
+        var bestX = -1
+        var bestY = -1
+        var bestScore = Float.MAX_VALUE
+        for (step in 0 until 16) {
+            val angle = step * (Math.PI.toFloat() * 2f / 16f)
+            val x = (c.x + kotlin.math.cos(angle) * 5f).toInt()
+            val y = (c.y + kotlin.math.sin(angle) * 5f).toInt()
+            if (!inBounds(x, y)) continue
+            val index = y * w + x
+            val terrain = tiles[index].toInt()
+            if (fire[index].toInt() != 0 ||
+                !FireControlSystems.isSafeEscapeTerrain(terrain, c.sp.swims, c.flies)) continue
+            val hazard = BiomeSystems.environmentalHazard(terrain)
+            if (hazard > 0.15f) continue
+            var nearbyFire = 0
+            for (oy in -2..2) for (ox in -2..2) {
+                val nx = x + ox
+                val ny = y + oy
+                if (inBounds(nx, ny) && fire[ny * w + nx].toInt() != 0) nearbyFire++
+            }
+            val dx = x + 0.5f - c.x
+            val dy = y + 0.5f - c.y
+            val distance = kotlin.math.sqrt(dx * dx + dy * dy)
+            val score = FireControlSystems.escapeTileScore(
+                nearbyFire, hazard, distance, terrain == Tile.SHALLOW
+            )
+            if (score < bestScore) { bestScore = score; bestX = x; bestY = y }
+        }
+        if (bestX >= 0) {
+            setTarget(c, bestX + 0.5f, bestY + 0.5f)
+        } else {
+            val angle = kotlin.math.atan2(c.y - flameY, c.x - flameX)
+            setTarget(c, c.x + kotlin.math.cos(angle) * 7f, c.y + kotlin.math.sin(angle) * 7f)
+        }
+        return true
+    }
+
     private fun stepCreatures(dt: Float) {
         val ageFx = age
         val towerChallengers = TowerSystems.activeCreatureIds(this)
@@ -615,6 +682,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 if (!c.alive) continue
                 if (Tile.isFlammable(t) || bld[ti] > 0) ignite(ti)
             }
+            // Fire overrides work, combat and sleep priorities, including burning homes.
+            if (tryEvacuateFromFire(c)) c.think = 0.45f
 
             // infection
             if (c.infected >= 0f) {
@@ -1303,15 +1372,19 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val familyAdultCounts = familyGroups.mapValues { (_, members) -> members.count { it.isAdult } }
             val familyResidentCounts = familyGroups.mapValues { (_, members) -> members.size }
             val migrationLimit = hardCap.coerceAtMost(24)
+            // Never let a daughter settlement take every adult from its parent.
+            val adultMigrationLimit = SettlementSystems.maximumColonyMigrants(adults, migrationLimit)
+            if (adultMigrationLimit < minimumColonyAdults) { v.expansionCd = 18f; continue }
+            val residentMigrationLimit = (residents.size - 4).coerceAtLeast(0).coerceAtMost(migrationLimit)
             val chosenFamilies = SettlementSystems.selectMigrationFamilies(
                 familyAdultCounts, familyResidentCounts,
                 minimumAdults = minimumColonyAdults,
-                maximumAdults = migrationLimit,
-                maximumResidents = migrationLimit
+                maximumAdults = adultMigrationLimit,
+                maximumResidents = residentMigrationLimit
             )
             if (chosenFamilies.isEmpty()) { v.expansionCd = 12f; continue }
             val migrants = chosenFamilies.flatMap { familyGroups[it].orEmpty() }
-            if (migrants.count { it.isAdult } < minimumColonyAdults || migrants.size > migrationLimit) {
+            if (migrants.count { it.isAdult } < minimumColonyAdults || migrants.count { it.isAdult } > adultMigrationLimit || migrants.size > residentMigrationLimit) {
                 v.expansionCd = 12f
                 continue
             }

@@ -129,6 +129,11 @@ object SettlementSystems {
     /** Each household is capped by the design capacity of its home, with a safe global ceiling. */
     fun householdCapacity(buildingCapacity: Int): Int = buildingCapacity.coerceIn(1, 24)
 
+    /** Keep a viable founding population in the parent instead of moving an entire village. */
+    fun maximumColonyMigrants(totalAdults: Int, migrationCapacity: Int, minimumAdultsToRemain: Int = 4): Int =
+        minOf(migrationCapacity.coerceAtLeast(0),
+            (totalAdults - minimumAdultsToRemain.coerceAtLeast(0)).coerceAtLeast(0))
+
     /**
      * Select whole family groups for migration. Preserve the original greedy preference whenever
      * it succeeds. If that choice gets trapped by one unusually large family, use a bounded

@@ -163,15 +163,15 @@ private fun World.defensiveStructureSpot(v: Village, bt: BType): Int {
     if (!isGate && !isWall) return -1
     // A compact, persistent perimeter grows with the settlement but does not chase
     // every new house. Leave one southern entrance for a gate instead of sealing it.
-    val radius = (v.radius + 3.5f).coerceIn(8f, 18f)
+    val radius = SettlementSystems.defensivePerimeterRadius(v.radius)
     val segments = 32
     val gateAngle = Math.PI.toFloat() / 2f
     if (isGate && v.buildings.any { it.bt.id == "city_gate" }) return -1
     for (step in 0 until segments) {
         val angle = step * (2f * Math.PI.toFloat() / segments)
         val angleDelta = kotlin.math.abs(angle - gateAngle).let { minOf(it, 2f * Math.PI.toFloat() - it) }
-        if (isWall && angleDelta < 0.20f) continue
-        if (isGate && angleDelta > 0.11f) continue
+        if (isWall && SettlementSystems.isGateApproach(angle)) continue
+        if (isGate && !SettlementSystems.isGateApproach(angle)) continue
         val x = kotlin.math.round(v.cx + kotlin.math.cos(angle) * radius).toInt()
         val y = kotlin.math.round(v.cy + kotlin.math.sin(angle) * radius).toInt()
         if (!inBounds(x, y)) continue

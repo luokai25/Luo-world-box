@@ -460,7 +460,6 @@ barracks|Barracks|military|bronze_working|2|1|0|d2,c1|hall:barracks|12
 archery_range|Archery Range|military|archery|2|1|0|d1|range:wood|8
 stable|Stable|military|horseback|2|1|0|d1|barn:stable|10
 stone_wall|Stone Wall|military|city_walls|1|1|0|d3|wall:stone|6
-city_gate|City Gate|military|city_walls|1|1|0|d2|wall:gate|5
 castle_keep|Castle Keep|military|castles|3|3|0|d6,h1|castle:stone|44
 fortress|Fortress|military|siegecraft|3|2|0|d5|castle:fort|34
 bunker|Bunker|military|armored_vehicles|2|1|0|d5|bunker:concrete|22
@@ -630,6 +629,7 @@ dawn_aegis|Dawn Aegis|6|ward|42|115|cosmic_archives
 soul_siphon|Soul Siphon|7|drain|44|68|soul_lore
 verdant_rebirth|Verdant Rebirth|8|heal|48|120|universal_synthesis
 astral_convergence|Astral Convergence|6|aoe|68|150|universal_synthesis
+city_gate|City Gate|military|city_walls|1|1|0|d2|wall:gate|5
 """
 
     // ------------------------------------------------------------------ cultivation realms (9 stages each)

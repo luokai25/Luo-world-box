@@ -19,6 +19,13 @@ class SettlementSystemsTest {
         assertEquals(22f, SettlementSystems.minimumSettlementSpacing(2f, 3f), 0.001f)
     }
 
+    @Test fun colonyMigrationAlwaysLeavesAdultsInTheParentVillage() {
+        assertEquals(0, SettlementSystems.maximumColonyMigrants(4, 24))
+        assertEquals(2, SettlementSystems.maximumColonyMigrants(6, 24))
+        assertEquals(6, SettlementSystems.maximumColonyMigrants(10, 24))
+        assertEquals(3, SettlementSystems.maximumColonyMigrants(20, 3))
+    }
+
     @Test fun settlementTiersGrowWithInfrastructureAndEra() {
         assertEquals("Hamlet", SettlementSystems.tier(0, 2).name)
         assertEquals(96, SettlementSystems.populationLimit(0, 4))

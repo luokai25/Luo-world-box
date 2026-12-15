@@ -15,4 +15,20 @@ object FireControlSystems {
     }
 
     fun shouldProtectEmptySettlement(emptySeconds: Float): Boolean = emptySeconds <= 240f
+    /** A fleeing creature may cross shallow water, but must avoid lethal terrain. */
+    fun isSafeEscapeTerrain(tile: Int, swims: Boolean, flies: Boolean): Boolean =
+        flies || (tile != Tile.LAVA && (tile != Tile.DEEP || swims))
+
+    /** Lower scores are safer; nearby flames dominate distance and minor terrain preferences. */
+    fun escapeTileScore(
+        nearbyFireCount: Int,
+        environmentalHazard: Float,
+        distance: Float,
+        shallowWater: Boolean
+    ): Float =
+        nearbyFireCount.coerceAtLeast(0) * 12f +
+            environmentalHazard.coerceAtLeast(0f) * 18f +
+            distance.coerceAtLeast(0f) * 0.08f -
+            if (shallowWater) 2.5f else 0f
+
 }
