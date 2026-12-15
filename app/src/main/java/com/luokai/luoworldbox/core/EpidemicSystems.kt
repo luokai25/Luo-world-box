@@ -128,10 +128,7 @@ object EpidemicSystems {
                         val damage = creature.maxHp * 0.0032f * c.severity * vulnerability *
                             (0.82f + sanitation * 0.18f) * dt
                         creature.hp = (creature.hp - damage).coerceAtLeast(0f)
-                        if (creature.hp <= 0f) {
-                            creature.alive = false
-                            world.totalDeaths++
-                        }
+                        if (creature.hp <= 0f) world.kill(creature)
                     }
                     c.remaining = (c.remaining - dt).coerceAtLeast(0f)
                     if (c.remaining <= 0f && c.immunity <= 0f) c.immunity = 96f
