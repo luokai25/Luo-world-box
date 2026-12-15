@@ -29,3 +29,22 @@ class WorldFireTest {
         assertEquals(1, world.burningTiles().count { it == index })
     }
 }
+
+    @Test fun wildfireSpreadIsBoundedAndForestOnlyHasAModestFuelBonus() {
+        val grass = FireControlSystems.spreadChance(Tile.GRASS, 1f)
+        val forest = FireControlSystems.spreadChance(Tile.FOREST, 1f)
+        assertTrue(grass in 0.001f..0.01f)
+        assertTrue(forest > grass)
+        assertTrue(FireControlSystems.spreadChance(Tile.FOREST, 1.7f) <= 0.024f)
+    }
+
+    @Test fun organizedVillagersCanExtinguishFireAndWaterImprovesResponse() {
+        assertEquals(0f, FireControlSystems.extinguishChance(0, true), 0.0001f)
+        assertTrue(FireControlSystems.extinguishChance(4, true) >
+            FireControlSystems.extinguishChance(4, false))
+    }
+
+    @Test fun anEmptySettlementIsNotImmediatelyDeleted() {
+        assertTrue(FireControlSystems.shouldProtectEmptySettlement(40f))
+        assertTrue(!FireControlSystems.shouldProtectEmptySettlement(241f))
+    }

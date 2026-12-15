@@ -1496,7 +1496,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 v.site = -1; v.siteType = -1; v.siteProgress = 0
             }
             if (v.pop == 0) v.emptyTime += dt else v.emptyTime = 0f
-            if (v.emptyTime > 40f) {
+            // A settlement is not deleted after a brief population dip: migration,
+            // rescue, combat and seasonal hazards can temporarily leave it empty.
+            // Keep its structures as a recoverable settlement for several in-game minutes.
+            if (v.emptyTime > 240f) {
                 for (b in ArrayList(v.buildings)) civDemolish(v, b)
                 vit.remove()
             }
@@ -1715,8 +1718,57 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         dirtyRow(i / w)
     }
 
+    private var lastFireResponseTime = 0.0
+
+    /** Villagers organize bucket lines and smother nearby flames instead of ignoring disasters. */
+    private fun stepCivilianFireResponse() {
+        if (time - lastFireResponseTime < 1.0) return
+        lastFireResponseTime = time
+        if (burning.isEmpty()) return
+        val limit = minOf(burning.size, 1600)
+        for (k in 0 until limit) {
+            val index = burning[k]
+            if (index !in fire.indices || fire[index].toInt() == 0) continue
+            val x = index % w
+            val y = index / w
+            var responders = 0
+            var waterAccess = false
+            for (oy in -5..5 step 2) for (ox in -5..5 step 2) {
+                val nx = x + ox
+                val ny = y + oy
+                if (inBounds(nx, ny) && Tile.isWater(tileAt(nx, ny))) waterAccess = true
+            }
+            forEachNear(x + 0.5f, y + 0.5f, 3.2f) { c ->
+                if (c.alive && !c.inside && c.sp.kind == Kind.SAPIENT && c.isAdult &&
+                    c.villageId >= 0 && villageById(c.villageId) != null) {
+                    responders++
+                    // People caught near the fire drop what they are carrying and help.
+                    if (c.burning > 0f && waterAccess) c.burning = 0f
+                }
+            }
+            if (responders == 0) continue
+            val chance = FireControlSystems.extinguishChance(responders, waterAccess)
+            if (rnd.nextFloat() < chance) {
+                fire[index] = 0
+                dirtyRow(y)
+                // A successful bucket line also cools one adjacent burning tile.
+                val neighbor = when (rnd.nextInt(4)) {
+                    0 -> if (x > 0) index - 1 else -1
+                    1 -> if (x < w - 1) index + 1 else -1
+                    2 -> if (y > 0) index - w else -1
+                    else -> if (y < h - 1) index + w else -1
+                }
+                if (neighbor >= 0 && fire[neighbor].toInt() != 0 && rnd.nextFloat() < 0.35f) {
+                    fire[neighbor] = 0
+                    dirtyRow(neighbor / w)
+                }
+            }
+        }
+    }
+
     private fun stepFire() {
         if (burning.isEmpty()) return
+        stepCivilianFireResponse()
         val flags = burningFlags()
         val n = burning.size
         val mult = age.fire
@@ -1728,7 +1780,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             val t = tiles[i].toInt()
             if (Tile.isWater(t)) f = 0
             if (laws.fireSpread && f > 0) {
-                val p = (if (t == Tile.FOREST) 0.07f else 0.05f) * mult
+                // Fire advances as a local hazard, not a world-wide chain reaction.
+                // A low per-step ignition chance still allows dangerous wildfires in dry forests,
+                // while giving rain, firebreaks and civilian response time to matter.
+                val p = FireControlSystems.spreadChance(t, mult)
                 val x = i % w; val y = i / w
                 val wind = WindSystems.sampleAt(this, x, y)
                 if (x > 0 && rnd.nextFloat() < p * WindSystems.fireSpreadMultiplier(wind, -1, 0)) ignite(i - 1)
