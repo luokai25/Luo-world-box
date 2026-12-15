@@ -492,12 +492,26 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val t = tiles[y.toInt() * w + x.toInt()].toInt()
         val sp = c.sp
         return when (t) {
-            Tile.DEEP -> sp.swims || SubspeciesSystems.canTraverse(this, c.id, Tile.DEEP)
+            Tile.DEEP -> TransportSystems.canNavigateDeepWater(c.flies, sp.swims, c.vesselType, availableVesselTier(c)) || SubspeciesSystems.canTraverse(this, c.id, Tile.DEEP)
             Tile.MOUNTAIN -> sp.climbs || SubspeciesSystems.canTraverse(this, c.id, Tile.MOUNTAIN)
             Tile.CRYSTAL -> SubspeciesSystems.canTraverse(this, c.id, Tile.CRYSTAL)
             Tile.LAVA -> SubspeciesSystems.canTraverse(this, c.id, Tile.LAVA)
             else -> true
         }
+    }
+
+    /** The settlement must have a working dock and the relevant researched technology. */
+    private fun availableVesselTier(c: Creature): Int {
+        if (c.sp.kind != Kind.SAPIENT) return 0
+        val village = villageById(c.villageId) ?: return 0
+        val dock = Content.buildingById["dock"] ?: return 0
+        val hasDock = village.buildings.any { it.type == dock.index }
+        return TransportSystems.vesselTier(
+            hasDock = hasDock,
+            boatbuilding = village.knows("boatbuilding"),
+            sailing = village.knows("sailing"),
+            shipbuilding = village.knows("shipbuilding")
+        )
     }
 
     private fun terrainSlow(t: Int): Float = when (t) {
@@ -1191,6 +1205,12 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val dy = ty - c.y
         val d = sqrt(dx * dx + dy * dy)
         val t = tiles[c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)].toInt()
+        // Embark only while over water; disembark automatically on reaching land.
+        if (Tile.isWater(t)) {
+            if (c.vesselType == 0) c.vesselType = availableVesselTier(c)
+        } else if (c.vesselType != 0) {
+            c.vesselType = 0
+        }
         val floodSlow = floodMultiplier ?: if (c.flies) 1f else
             SurfaceWaterSystems.movementMultiplier(SurfaceWaterSystems.depthAt(this,
                 c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
@@ -1198,6 +1218,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         var speed = c.sp.speed * terrainSlow(t) * floodSlow * (1f + 0.06f * c.realm) * adaptation
         if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f * adaptation
         if (c.fleeing || c.burning > 0f) speed *= 1.4f
+        if (c.vesselType > 0) speed *= TransportSystems.speedMultiplier(c.vesselType)
         val rangedHold = targetAlive && c.weapon != 0 &&
             Items.kindOf(c.weapon).cls == 'R' && d < 5.5f
         val magicHold = c.spells != 0L && targetAlive && d < 6f && c.mana > 8f

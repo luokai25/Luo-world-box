@@ -46,6 +46,8 @@ class Creature(
     var sleeping: Boolean = false
     var carry: Int = 0
     var carryN: Int = 1
+    // 0 = on foot, 1 = early raft, 2 = sailing boat, 3 = advanced ship; old saves default to 0.
+    var vesselType: Int = 0
     // civilization: skills grow from what a creature actually does
     var skill: FloatArray = FloatArray(16)
     var tool: Int = 0

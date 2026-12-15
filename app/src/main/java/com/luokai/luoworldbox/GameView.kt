@@ -3475,6 +3475,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val fly = c.flies && !sp.flies
             val flyLift = if (sp.flies) -sz * 0.35f - sin(w.time * 4.0 + c.id).toFloat() * sz * 0.05f else if (fly) -sz * 0.55f - sin(w.time * 3.0 + c.id).toFloat() * sz * 0.04f else 0f
             val px = cx + lunge
+            // Small animated-world boat silhouette, drawn beneath the passenger.
+            if (c.vesselType > 0 && spriteBlend >= 0.35f) {
+                fill.color = when (c.vesselType) {
+                    1 -> 0xFF8A603B.toInt()
+                    2 -> 0xFF79513A.toInt()
+                    else -> 0xFF536C7D.toInt()
+                }
+                oval.set(cx - sz * 0.62f, cy + sz * 0.02f, cx + sz * 0.62f, cy + sz * 0.30f)
+                canvas.drawOval(oval, fill)
+                fill.color = 0xFFB9D5E2.toInt()
+                oval.set(cx - sz * 0.06f, cy - sz * 0.30f, cx + sz * 0.06f, cy + sz * 0.08f)
+                canvas.drawOval(oval, fill)
+            }
             if (s >= 3f) {
                 val shw = sz * 0.34f * (if (sp.flies) 0.7f else 1f)
                 oval.set(cx - shw, cy - sz * 0.03f, cx + shw, cy + sz * 0.10f)
