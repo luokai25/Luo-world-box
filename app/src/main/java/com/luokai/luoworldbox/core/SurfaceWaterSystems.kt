@@ -49,6 +49,12 @@ object SurfaceWaterSystems {
         return values[index]
     }
 
+    /** Water quenches exposed lava into new rock; deeper contact creates harder rock. */
+    fun lavaCoolingTarget(tile: Int, waterDepth: Float): Int =
+        if (tile == Tile.LAVA && waterDepth.isFinite() && waterDepth >= 0.35f) {
+            if (waterDepth >= 1.1f) Tile.ROCKLANDS else Tile.HILLS
+        } else tile
+
     /** Gradually turns persistently flooded soft ground into wetland terrain. */
     fun wetlandConversionTarget(tile: Int, depth: Float, moisture: Float): Int =
         if ((tile == Tile.SOIL || tile == Tile.GRASS || tile == Tile.SAVANNA ||
@@ -184,8 +190,14 @@ object SurfaceWaterSystems {
                 }
             }
             if (Tile.isWater(tile)) water[index] = maxOf(water[index], RESERVOIR_FLOOR)
-            val wetland = wetlandConversionTarget(tile, water[index], moisture[index])
-            if (wetland != tile) world.setTile(index, wetland)
+            var evolvedTile = lavaCoolingTarget(tile, water[index])
+            if (evolvedTile != tile) {
+                water[index] = (water[index] - if (evolvedTile == Tile.ROCKLANDS) 0.8f else 0.4f)
+                    .coerceAtLeast(0f)
+            }
+            val wetland = wetlandConversionTarget(evolvedTile, water[index], moisture[index])
+            if (wetland != evolvedTile) evolvedTile = wetland
+            if (evolvedTile != tile) world.setTile(index, evolvedTile)
             if (kotlin.math.abs(water[index] - depthBefore) > 0.002f) {
                 // Cached terrain bitmaps redraw only dirty rows; water changes must invalidate them.
                 world.dirtyRow(y)

@@ -104,6 +104,15 @@ class SurfaceWaterSystemsTest {
     }
 
     @Test
+    fun surfaceWaterCoolsLavaIntoRock() {
+        assertEquals(Tile.LAVA, SurfaceWaterSystems.lavaCoolingTarget(Tile.LAVA, 0.2f))
+        assertEquals(Tile.HILLS, SurfaceWaterSystems.lavaCoolingTarget(Tile.LAVA, 0.6f))
+        assertEquals(Tile.ROCKLANDS, SurfaceWaterSystems.lavaCoolingTarget(Tile.LAVA, 1.2f))
+        assertEquals(Tile.LAVA, SurfaceWaterSystems.lavaCoolingTarget(Tile.LAVA, Float.NaN))
+        assertEquals(Tile.GRASS, SurfaceWaterSystems.lavaCoolingTarget(Tile.GRASS, 2f))
+    }
+
+    @Test
     fun persistentFloodingCreatesWetlandsOnlyOnSuitableGround() {
         assertEquals(Tile.SWAMP, SurfaceWaterSystems.wetlandConversionTarget(Tile.GRASS, 1.8f, 0.9f))
         assertEquals(Tile.SWAMP, SurfaceWaterSystems.wetlandConversionTarget(Tile.SOIL, 1.6f, 0.85f))
