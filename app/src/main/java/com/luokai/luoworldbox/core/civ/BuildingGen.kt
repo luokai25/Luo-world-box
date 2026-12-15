@@ -124,7 +124,7 @@ object BuildingGen {
         }
     }
 
-    fun sprite(bt: BType, style: Int, roofColor: Int): BSprite {
+    fun sprite(bt: BType, style: Int, roofColor: Int, variant: Int = 0): BSprite {
         val era = Content.techById[bt.tech]?.era ?: 0
         val p = palette(era, style, roofColor)
         val W = 16 * bt.w; val H = 16 * bt.h
@@ -182,11 +182,87 @@ object BuildingGen {
             "sanctuary" -> sanctuary(b, v)
             else -> { b.wall(2, H - 10, W - 4, 10); b.gable(1, H - 15, W - 2, 6) }
         }
+        // Deterministic instance-level ornamentation creates distinct regional buildings
+        // without storing thousands of hand-authored duplicate sprites.
+        proceduralFinish(b, bt.arch, variant)
         // Culture-specific finishing makes the same civic purpose read differently
         // across peoples, without replacing the authored archetype or its era palette.
         culturalFinish(b, bt.arch)
         b.outline()
         return BSprite(W, H, b.a)
+    }
+
+    /**
+     * Adds a reproducible architectural identity per placed building. The variant is
+     * an instance seed, not a catalogue index: the same building can have many distinct
+     * facades while retaining its authored silhouette, footprint and cultural language.
+     */
+    private fun proceduralFinish(b: B, arch: String, variant: Int) {
+        val v = variant and 0x7fffffff
+        val w = b.w
+        val h = b.h
+        val center = w / 2
+        val facadeY = (h * 0.62f).toInt().coerceIn(5, h - 2)
+        val accent = b.p.accent
+        val trim = b.p.trim
+        val glass = b.p.glass
+        when (v % 8) {
+            0 -> {
+                // Carved lintel and a small heraldic crest.
+                b.rect(max(1, center - 3), facadeY, 7.coerceAtMost(w - 2), 1, trim)
+                b.set(center, max(0, facadeY - 2), accent)
+            }
+            1 -> {
+                // Paired vertical timber/stone ribs.
+                if (w >= 16) {
+                    b.rect(2, facadeY - 3, 1, min(5, h - facadeY + 2), trim)
+                    b.rect(w - 3, facadeY - 3, 1, min(5, h - facadeY + 2), trim)
+                }
+            }
+            2 -> {
+                // Coloured upper windows; lit at night by the renderer's palette.
+                b.set(max(1, center - 3), max(2, facadeY - 3), glass)
+                b.set(min(w - 2, center + 3), max(2, facadeY - 3), glass)
+                b.set(center, max(1, facadeY - 5), accent)
+            }
+            3 -> {
+                // Small roof pennant, scaled to avoid overhanging the sprite.
+                if (h >= 16) {
+                    b.rect(center, 1, 1, 4, trim)
+                    b.rect(min(w - 2, center + 1), 1, 3.coerceAtMost(w - center - 2), 2, accent)
+                }
+            }
+            4 -> {
+                // Stone course and corner quoins.
+                b.rect(1, facadeY, w - 2, 1, lt(b.p.wall, 0.78f))
+                b.rect(1, facadeY - 2, 2, 2, b.p.wallLight)
+                b.rect(w - 3, facadeY - 2, 2, 2, b.p.wallLight)
+            }
+            5 -> {
+                // Arcane/royal inlay, kept subtle on ordinary homes.
+                if (arch.startsWith("temple") || arch.startsWith("tower") || arch.startsWith("hall") ||
+                    arch.startsWith("shrine") || arch.startsWith("portal") || arch.startsWith("sanctuary")) {
+                    b.glow(center, max(1, facadeY - 4), accent)
+                    b.set(center, max(1, facadeY - 6), 0xFFFFFF)
+                } else {
+                    b.rect(max(1, center - 2), facadeY - 1, 5.coerceAtMost(w - 2), 1, trim)
+                }
+            }
+            6 -> {
+                // Decorative roof-edge pattern.
+                val roofY = max(0, facadeY - 6)
+                for (x in 2 until w - 2 step 4) b.set(x, roofY, if ((x / 4) % 2 == 0) accent else trim)
+            }
+            else -> {
+                // Twin entrance lamps or carved posts.
+                b.set(max(1, center - 4), facadeY, accent)
+                b.set(min(w - 2, center + 4), facadeY, accent)
+                if (h >= 24) {
+                    b.rect(max(1, center - 5), facadeY + 1, 1, 2, trim)
+                    b.rect(min(w - 2, center + 5), facadeY + 1, 1, 2, trim)
+                }
+            }
+        }
     }
 
     /**
