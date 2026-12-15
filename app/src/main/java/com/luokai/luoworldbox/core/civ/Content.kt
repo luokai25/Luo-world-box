@@ -407,7 +407,9 @@ holy_seal|Sanctified Seal|X|12|theology|holy_seal|silver,mithril,star_metal|7.0
     // ------------------------------------------------------------------ buildings
     // id|name|category|tech|w|h|capacity|effects|archetype|cost
     // effects: s science, f food, w wood, o ore/metal, d defense, p faith, t trade, q qi, m mana, h happiness, c crafting, i insight
-    private const val BUILDING_TABLE = """
+    private const val BUILDING_TABLE =
+city_gate|City Gate|military|city_walls|1|1|0|d2|wall:gate|5
+"""
 lean_to|Lean-to|housing|shelter|1|1|2||hut:hide|2
 hut|Hut|housing|clothing|1|1|3||hut:thatch|3
 longhouse|Longhouse|housing|agriculture|2|1|6|h1|long:wood|6
@@ -629,7 +631,6 @@ dawn_aegis|Dawn Aegis|6|ward|42|115|cosmic_archives
 soul_siphon|Soul Siphon|7|drain|44|68|soul_lore
 verdant_rebirth|Verdant Rebirth|8|heal|48|120|universal_synthesis
 astral_convergence|Astral Convergence|6|aoe|68|150|universal_synthesis
-city_gate|City Gate|military|city_walls|1|1|0|d2|wall:gate|5
 """
 
     // ------------------------------------------------------------------ cultivation realms (9 stages each)
