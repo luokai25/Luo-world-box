@@ -90,6 +90,7 @@ object EpidemicSystems {
         val records = state(world)
         val aliveIds = HashSet<Int>(world.creatures.size)
         val villagePopulation = HashMap<Int, Int>()
+        val villageById = world.villages.associateBy { it.id }
         val sapientsByVillage = HashMap<Int, MutableList<Creature>>()
         val creatureById = HashMap<Int, Creature>()
         val sapients = ArrayList<Creature>()
@@ -122,7 +123,7 @@ object EpidemicSystems {
                     if (creature != null) {
                         val vulnerability = (1.15f - creature.hp / creature.maxHp.coerceAtLeast(1f) * 0.3f)
                             .coerceIn(0.8f, 1.15f)
-                        val sanitation = world.villageById(creature.villageId)?.let {
+                        val sanitation = villageById[creature.villageId]?.let {
                             sanitationRisk(world, it, c.type == WATERBORNE)
                         } ?: 1f
                         val damage = creature.maxHp * 0.0032f * c.severity * vulnerability *
@@ -162,7 +163,7 @@ object EpidemicSystems {
                     if (dx * dx + dy * dy > 16f) continue
                     val existing = records[target.id]
                     if (existing != null && (existing.remaining > 0f || existing.immunity > 0f)) continue
-                    val village = world.villageById(target.villageId)
+                    val village = villageById[target.villageId]
                     val risk = village?.let { sanitationRisk(world, it, infection.type == WATERBORNE) } ?: 1f
                     val diseaseFactor = if (infection.type == WATERBORNE) 0.72f else 1f
                     val chance = (0.045f * (dt / 8f).coerceIn(0f, 2f) * risk * diseaseFactor)
@@ -196,6 +197,11 @@ object EpidemicSystems {
             if (roll(world, village.id, candidate.id, tickIndex xor 0x5A5AL) < chance) {
                 val waterborne = !village.knows("sanitation") && !building(village, "well")
                 seedCase(world, candidate, waterborne, 12f, 64f, 0.55f)
+                world.log(if (waterborne) {
+                    "${village.name} is facing a waterborne illness. Clean water and sanitation can limit its spread."
+                } else {
+                    "${village.name} is facing a respiratory illness. Clinics and public health measures can help."
+                })
             }
         }
     }
