@@ -90,13 +90,18 @@ object EpidemicSystems {
         val records = state(world)
         val aliveIds = HashSet<Int>(world.creatures.size)
         val villagePopulation = HashMap<Int, Int>()
+        val sapientsByVillage = HashMap<Int, MutableList<Creature>>()
+        val creatureById = HashMap<Int, Creature>()
         val sapients = ArrayList<Creature>()
         for (creature in world.creatures) {
             if (!creature.alive || creature.sp.kind != Kind.SAPIENT || creature.infected >= 0f) continue
             aliveIds.add(creature.id)
             sapients.add(creature)
-            if (creature.villageId > 0) villagePopulation[creature.villageId] =
-                (villagePopulation[creature.villageId] ?: 0) + 1
+            creatureById[creature.id] = creature
+            if (creature.villageId > 0) {
+                villagePopulation[creature.villageId] = (villagePopulation[creature.villageId] ?: 0) + 1
+                sapientsByVillage.getOrPut(creature.villageId) { ArrayList() }.add(creature)
+            }
         }
 
         // Expire old records and progress existing illnesses. Immunity remains after recovery.
@@ -113,7 +118,7 @@ object EpidemicSystems {
                 if (c.incubation > 0f) {
                     c.incubation = (c.incubation - dt).coerceAtLeast(0f)
                 } else {
-                    val creature = sapients.firstOrNull { it.id == entry.key }
+                    val creature = creatureById[entry.key]
                     if (creature != null) {
                         val vulnerability = (1.15f - creature.hp / creature.maxHp.coerceAtLeast(1f) * 0.3f)
                             .coerceIn(0.8f, 1.15f)
@@ -129,6 +134,7 @@ object EpidemicSystems {
                         }
                     }
                     c.remaining = (c.remaining - dt).coerceAtLeast(0f)
+                    if (c.remaining <= 0f && c.immunity <= 0f) c.immunity = 96f
                 }
             } else if (c.immunity <= 0f) {
                 iterator.remove()
@@ -180,14 +186,15 @@ object EpidemicSystems {
         for (village in world.villages) {
             val population = villagePopulation[village.id] ?: 0
             if (population < 12) continue
-            val hasActiveCase = sapients.any { c ->
-                c.villageId == village.id && records[c.id]?.let { it.remaining > 0f } == true
+            val residents = sapientsByVillage[village.id] ?: continue
+            val hasActiveCase = residents.any { c ->
+                records[c.id]?.let { it.remaining > 0f } == true
             }
             if (hasActiveCase) continue
             val risk = sanitationRisk(world, village, waterborne = true)
             val chance = (0.000018f * dt * (population / 12f).coerceAtMost(8f) * risk)
                 .coerceAtMost(0.002f)
-            val candidate = sapients.firstOrNull { it.villageId == village.id && records[it.id]?.immunity?.let { v -> v > 0f } != true }
+            val candidate = residents.firstOrNull { records[it.id]?.immunity?.let { v -> v > 0f } != true }
                 ?: continue
             if (roll(world, village.id, candidate.id, tickIndex xor 0x5A5AL) < chance) {
                 val waterborne = !village.knows("sanitation") && !building(village, "well")
