@@ -629,6 +629,25 @@ fun World.civTrade(c: Creature, v: Village) {
     if (dest == null) return
     val gain = 2 + (v.effects[FX_TRADE] + dest.effects[FX_TRADE]).toInt() / 2 + c.skill[Job.MERCHANT].toInt() / 20
     v.gold += gain; dest.gold += gain
+
+    // Merchants move real crafted goods between settlements. Export only a job category
+    // where the source has a surplus compared with the destination, and respect stock caps.
+    if (v.stock.size < 60 && dest.stock.size < 60) {
+        val outbound = TradeSystems.chooseExportIndex(
+            v.stock, dest.stock, 60,
+            jobOf = { Items.kindOf(it).job },
+            powerOf = { Items.power(it) }
+        )
+        if (outbound >= 0) dest.stock.add(v.stock.removeAt(outbound))
+
+        val inbound = TradeSystems.chooseExportIndex(
+            dest.stock, v.stock, 60,
+            jobOf = { Items.kindOf(it).job },
+            powerOf = { Items.power(it) }
+        )
+        if (inbound >= 0) v.stock.add(dest.stock.removeAt(inbound))
+    }
+
     // knowledge travels with traders
     for (t in Content.TECHS) {
         if (rnd.nextFloat() > 0.5f) break
