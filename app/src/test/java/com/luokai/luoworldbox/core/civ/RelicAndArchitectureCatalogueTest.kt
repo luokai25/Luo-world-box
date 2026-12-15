@@ -59,8 +59,8 @@ class RelicAndArchitectureCatalogueTest {
         val repeat = BuildingGen.sprite(building, 0, 0xC9A227, 0)
         assertTrue("same instance seed must produce identical pixels", first.px.contentEquals(repeat.px))
 
-        val variants = (0..7).map { BuildingGen.sprite(building, 0, 0xC9A227, it).px.toList() }.toSet()
-        assertTrue("procedural facade variants should visibly differ", variants.size > 1)
+        val variants = (0..127).map { BuildingGen.sprite(building, 0, 0xC9A227, it).px.toList() }.toSet()
+        assertTrue("independent facade/roof/window/entry motifs should create broad visual variety", variants.size >= 80)
     }
 
 }

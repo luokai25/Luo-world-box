@@ -3453,11 +3453,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 canvas.drawCircle(cx, cy, markerRadius, fill)
                 if (spriteBlend <= 0f) continue
             }
-            val moving = c.hasTarget || c.chase != null
-            val speedUp = if (c.fleeing || c.chase != null) 14 else 9
-            val frame = if (moving) ((w.time * speedUp).toInt() + c.id) and 3 else 0
-            val breathe = if (!moving) sin(w.time * 2.0 + c.id).toFloat() * 0.012f else 0f
-            val bob = if (moving && (frame == 1 || frame == 3)) -size * 0.03f else 0f
+            val moving = c.hasTarget || c.chase != null || hypot(c.velocityX, c.velocityY) > 0.12f
+            val working = c.act == Act.WORK
+            val speedUp = when {
+                c.fleeing -> 16
+                c.chase != null -> 14
+                working -> 8
+                else -> 9
+            }
+            val animated = moving || working
+            val frame = if (animated) ((w.time * speedUp).toInt() + c.id) and 3 else 0
+            val breathe = if (!animated) sin(w.time * 2.0 + c.id).toFloat() * 0.012f else 0f
+            val walkBob = if (moving && (frame == 1 || frame == 3)) -size * 0.03f else 0f
+            val workBob = if (working) sin(w.time * 5.0 + c.id).toFloat() * size * 0.018f else 0f
+            val bob = walkBob + workBob
             val kid = if (!c.isAdult && sp.kind != Kind.MONSTER) 0.68f else 1f
             val sz = size * kid * sp.scale
             // lunge when attacking
@@ -3491,9 +3500,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             dst.set(px - sz / 2, cy - sz * 0.88f + bob + flyLift - sz * breathe, px + sz / 2, cy + sz * 0.12f + bob + flyLift)
             val previousBitmapAlpha = bmpPaint.alpha
             bmpPaint.alpha = (spriteBlend * 255f).toInt().coerceIn(0, 255)
+            val workLean = if (working && !moving) sin(w.time * 5.0 + c.id).toFloat() * 2.2f else 0f
+            canvas.save()
+            if (workLean != 0f) canvas.rotate(workLean, px, cy + flyLift)
             canvas.drawBitmap(sprites.creature(sp, frame, c.faceRight, if (sp.kind == Kind.MONSTER) 0 else c.id), null, dst, bmpPaint)
+            canvas.restore()
             bmpPaint.alpha = previousBitmapAlpha
-            if (sp.kind == Kind.SAPIENT && s >= 5f) { drawCarry(canvas, c, px, cy + flyLift, sz); drawTool(canvas, w, c, px, cy + flyLift, sz) }
+            if (sp.kind == Kind.SAPIENT && s >= 5f) {
+                drawCarry(canvas, w, c, px, cy + flyLift, sz)
+                drawTool(canvas, w, c, px, cy + flyLift, sz)
+            }
             if (sp.kind == Kind.SAPIENT && spriteBlend >= 0.8f) {
                 val k = w.kingdomById(c.kingdomId)
                 if (k != null) {
@@ -3550,12 +3566,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
     }
 
-    private fun drawCarry(canvas: Canvas, c: Creature, cx: Float, cy: Float, sz: Float) {
+    private fun drawCarry(canvas: Canvas, w: World, c: Creature, cx: Float, cy: Float, sz: Float) {
         if (c.carry == 0) return
         val u = sz / 16f
         val dir = if (c.faceRight) 1f else -1f
-        val bx = cx - dir * sz * 0.2f
-        val by = cy - sz * 0.5f
+        val sway = sin(w.time * 5.0 + c.id).toFloat() * if (c.act == Act.WORK) 0.055f else 0.025f
+        val bx = cx - dir * sz * 0.2f + sway * sz
+        val by = cy - sz * 0.5f + abs(sway) * sz * 0.22f
         fill.color = when (c.carry) { 1 -> 0xFF8A5A2AL.toInt(); 2 -> 0xFFE0C040L.toInt(); 3 -> 0xFF8A9AAAL.toInt(); else -> 0xFFC0443AL.toInt() }
         canvas.drawRect(bx - 2.4f * u, by - 1.4f * u, bx + 2.4f * u, by + 1.4f * u, fill)
         fill.color = 0x55FFFFFF

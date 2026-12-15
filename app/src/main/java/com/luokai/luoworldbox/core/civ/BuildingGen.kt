@@ -263,6 +263,87 @@ object BuildingGen {
                 }
             }
         }
+
+        // Four independently selected 4-bit motif channels multiply the original
+        // eight crest styles into a large, deterministic family of regional designs.
+        // Every primitive clips to the sprite bounds, so tiny huts remain safe.
+        val facadePattern = (v ushr 3) and 15
+        val roofPattern = (v ushr 7) and 15
+        val windowPattern = (v ushr 11) and 15
+        val entryPattern = (v ushr 15) and 15
+        val left = 2.coerceAtMost(w - 1)
+        val right = (w - 3).coerceAtLeast(left)
+        val top = (facadeY - 5).coerceAtLeast(1)
+        val span = (right - left + 1).coerceAtLeast(1)
+
+        when (facadePattern) {
+            1 -> for (x in left until w - 2 step 3) b.rect(x, facadeY - 1, 1, 3.coerceAtMost(h - facadeY), trim)
+            2 -> { b.rect(left, top, span, 1, trim); b.rect(left, facadeY - 2, span, 1, trim) }
+            3 -> { b.line(left, facadeY - 3, w / 2, top, accent); b.line(right, facadeY - 3, w / 2, top, accent) }
+            4 -> for (y in top..facadeY step 3) b.rect(left, y, span, 1, lt(b.p.wall, 0.82f))
+            5 -> { b.rect(left, top, 2, facadeY - top, b.p.wallLight); b.rect(right - 1, top, 2, facadeY - top, b.p.wallLight) }
+            6 -> { b.set(w / 2, top, accent); b.set(w / 2 - 1, top + 1, accent); b.set(w / 2 + 1, top + 1, accent) }
+            7 -> for (x in left until w - 2 step 4) b.set(x, facadeY - 2, if ((x / 4) % 2 == 0) trim else accent)
+            8 -> { b.line(left, facadeY - 1, w / 2, top, trim); b.line(right, facadeY - 1, w / 2, top, trim) }
+            9 -> { b.rect(left, facadeY - 3, span, 1, accent); b.rect(left, facadeY - 1, span, 1, trim) }
+            10 -> for (x in left..right step 2) b.set(x, top + ((x - left) % 3), accent)
+            11 -> { b.rect(w / 2 - 1, top, 3, 2, trim); b.rect(w / 2 - 2, top + 2, 5, 1, accent) }
+            12 -> { b.rect(left, top, 1, facadeY - top, accent); b.rect(right, top, 1, facadeY - top, accent) }
+            13 -> for (y in top..facadeY step 2) b.set(w / 2, y, accent)
+            14 -> { b.line(left, facadeY - 2, w / 2, top, trim); b.line(w / 2, top, right, facadeY - 2, trim) }
+            15 -> { b.rect(left, top, span, 1, accent); b.set(w / 2, top + 1, 0xFFFFFF) }
+        }
+        when (roofPattern) {
+            1 -> for (x in 1 until w - 1 step 3) b.set(x, 1, accent)
+            2 -> { b.rect(left, 2, span, 1, trim); b.rect(left + 2, 3, (span - 4).coerceAtLeast(1), 1, accent) }
+            3 -> { b.set(w / 2, 0, accent); b.set(w / 2 - 1, 1, trim); b.set(w / 2 + 1, 1, trim) }
+            4 -> for (x in 2 until w - 2 step 4) b.rect(x, 0, 2, 2, trim)
+            5 -> { b.line(1, 4, w / 2, 0, accent); b.line(w / 2, 0, w - 2, 4, accent) }
+            6 -> b.rect(left, 0, span, 1, accent)
+            7 -> for (x in 2 until w - 2 step 3) b.set(x, 3, if (x % 2 == 0) accent else trim)
+            8 -> { b.set(1, 2, accent); b.set(w - 2, 2, accent); b.set(w / 2, 0, accent) }
+            9 -> { b.rect(w / 2 - 2, 1, 5, 1, accent); b.set(w / 2, 0, 0xFFFFFF) }
+            10 -> for (x in 1 until w - 1 step 5) b.rect(x, 1, 1, 3, trim)
+            11 -> { b.line(2, 2, w / 2, 0, trim); b.line(w / 2, 0, w - 3, 2, trim) }
+            12 -> for (x in 2 until w - 2 step 2) b.set(x, 0, if (x % 4 == 0) accent else trim)
+            13 -> { b.rect(1, 1, 3, 1, accent); b.rect(w - 4, 1, 3, 1, accent) }
+            14 -> { b.set(w / 2 - 1, 0, accent); b.set(w / 2, 0, 0xFFFFFF); b.set(w / 2 + 1, 0, accent) }
+            15 -> { b.rect(left, 3, span, 1, accent); b.rect(left + 2, 1, (span - 4).coerceAtLeast(1), 1, trim) }
+        }
+        when (windowPattern) {
+            1 -> for (x in left..right step 4) b.rect(x, top + 1, 2, 2, glass)
+            2 -> { b.rect(left, top + 1, 2, 3, glass); b.rect(right - 1, top + 1, 2, 3, glass) }
+            3 -> { b.set(w / 2 - 2, top + 1, glass); b.set(w / 2, top, accent); b.set(w / 2 + 2, top + 1, glass) }
+            4 -> for (x in left..right step 3) b.set(x, top + 2, glass)
+            5 -> { b.rect(w / 2 - 1, top + 1, 3, 2, glass); b.rect(w / 2, top + 1, 1, 2, trim) }
+            6 -> { b.rect(left, top + 1, 1, 3, accent); b.rect(right, top + 1, 1, 3, accent) }
+            7 -> for (x in left..right step 4) { b.set(x, top + 1, glass); b.set(x + 1, top + 2, glass) }
+            8 -> { b.rect(left, top + 1, span, 1, glass); b.rect(left, top + 3, span, 1, trim) }
+            9 -> for (x in left..right step 5) b.rect(x, top + 1, 2, 3, accent)
+            10 -> { b.set(w / 2 - 1, top + 1, glass); b.set(w / 2 + 1, top + 1, glass); b.set(w / 2, top + 2, accent) }
+            11 -> for (x in left..right step 3) b.rect(x, top + 1, 1, 3, glass)
+            12 -> { b.rect(left, top + 1, 2, 2, glass); b.rect(right - 1, top + 1, 2, 2, glass); b.set(w / 2, top + 2, accent) }
+            13 -> for (x in left..right step 4) b.set(x, top + 1, if (x % 2 == 0) glass else accent)
+            14 -> { b.rect(w / 2 - 2, top + 1, 5, 1, glass); b.rect(w / 2 - 1, top + 2, 3, 1, trim) }
+            15 -> { b.set(left, top + 1, accent); b.set(w / 2, top + 1, glass); b.set(right, top + 1, accent) }
+        }
+        when (entryPattern) {
+            1 -> { b.rect(w / 2 - 2, facadeY - 2, 1, 4, trim); b.rect(w / 2 + 2, facadeY - 2, 1, 4, trim) }
+            2 -> { b.rect(w / 2 - 2, facadeY - 1, 5, 1, accent); b.set(w / 2, facadeY - 2, accent) }
+            3 -> { b.set(w / 2 - 3, facadeY, accent); b.set(w / 2 + 3, facadeY, accent) }
+            4 -> { b.rect(w / 2 - 1, facadeY - 3, 3, 1, trim); b.rect(w / 2 - 2, facadeY - 2, 5, 1, trim) }
+            5 -> { b.line(w / 2 - 3, facadeY, w / 2, facadeY - 3, accent); b.line(w / 2 + 3, facadeY, w / 2, facadeY - 3, accent) }
+            6 -> { b.rect(w / 2 - 3, facadeY + 1, 1, 2, trim); b.rect(w / 2 + 3, facadeY + 1, 1, 2, trim) }
+            7 -> { b.set(w / 2, facadeY - 3, 0xFFFFFF); b.set(w / 2, facadeY - 2, accent) }
+            8 -> { b.rect(w / 2 - 2, facadeY, 5, 1, trim); b.set(w / 2, facadeY - 1, accent) }
+            9 -> { b.set(w / 2 - 2, facadeY - 1, accent); b.set(w / 2 + 2, facadeY - 1, accent) }
+            10 -> { b.rect(w / 2 - 1, facadeY - 2, 3, 3, accent); b.set(w / 2, facadeY - 1, 0xFFFFFF) }
+            11 -> { b.rect(w / 2 - 3, facadeY - 1, 1, 3, trim); b.rect(w / 2 + 3, facadeY - 1, 1, 3, trim) }
+            12 -> { b.line(w / 2 - 2, facadeY - 2, w / 2, facadeY - 4, trim); b.line(w / 2, facadeY - 4, w / 2 + 2, facadeY - 2, trim) }
+            13 -> { b.set(w / 2, facadeY - 4, accent); b.set(w / 2 - 1, facadeY - 3, trim); b.set(w / 2 + 1, facadeY - 3, trim) }
+            14 -> { b.rect(w / 2 - 2, facadeY + 1, 1, 2, accent); b.rect(w / 2 + 2, facadeY + 1, 1, 2, accent) }
+            15 -> { b.rect(w / 2 - 1, facadeY - 1, 3, 1, 0xFFFFFF); b.set(w / 2, facadeY - 2, accent) }
+        }
     }
 
     /**
