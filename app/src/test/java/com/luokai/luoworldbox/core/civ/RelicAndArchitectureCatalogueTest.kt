@@ -52,4 +52,15 @@ class RelicAndArchitectureCatalogueTest {
             assertTrue("$id should render visible pixels", sprite.px.any { it != 0 })
         }
     }
+    @Test
+    fun placedBuildingVariantsAreDeterministicAndVisuallyDistinct() {
+        val building = Content.buildingById.getValue("sunspire_sanctuary")
+        val first = BuildingGen.sprite(building, 0, 0xC9A227, 0)
+        val repeat = BuildingGen.sprite(building, 0, 0xC9A227, 0)
+        assertTrue("same instance seed must produce identical pixels", first.px.contentEquals(repeat.px))
+
+        val variants = (0..7).map { BuildingGen.sprite(building, 0, 0xC9A227, it).px.toList() }.toSet()
+        assertTrue("procedural facade variants should visibly differ", variants.size > 1)
+    }
+
 }
