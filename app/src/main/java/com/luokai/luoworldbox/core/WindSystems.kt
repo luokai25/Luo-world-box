@@ -21,8 +21,8 @@ object WindSystems {
         val epoch = (world.time / 12.0).toInt()
         val chunkX = cx / 32
         val chunkY = cy / 32
-        val prevailing = random01(world.seed, 0, 0, epoch) * (2.0 * PI)
-        val local = (random01(world.seed xor -3335678366873096957L, chunkX, chunkY, epoch) - 0.5f) * 0.7
+        val prevailing = random01(world.seed, 0, 0, epoch).toDouble() * (2.0 * PI)
+        val local = (random01(world.seed xor -3335678366873096957L, chunkX, chunkY, epoch).toDouble() - 0.5) * 0.7
         val angle = prevailing + local
         val climate = WorldClimateSystems.sampleAt(world, cx, cy)
         val tile = world.tiles[cy * world.w + cx].toInt()
@@ -42,7 +42,10 @@ object WindSystems {
         }
         val gust = 0.75f + random01(world.seed xor 0x4F1BBCDCBFA54001L, chunkX, chunkY, epoch) * 0.5f
         val magnitude = (base * shelter * gust).coerceIn(0f, 1.15f)
-        return WindSample((cos(angle) * magnitude).toFloat(), (sin(angle) * magnitude).toFloat())
+        return WindSample(
+            (cos(angle) * magnitude.toDouble()).toFloat(),
+            (sin(angle) * magnitude.toDouble()).toFloat()
+        )
     }
 
     /** Downwind fire spread rises; upwind spread is suppressed without being impossible. */
