@@ -1420,7 +1420,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             for (other in villages) {
                 val dx = other.cx - (x + 0.5f)
                 val dy = other.cy - (y + 0.5f)
-                val minimumSpacing = max(22f, other.radius + 10f)
+                val minimumSpacing = SettlementSystems.minimumSettlementSpacing(origin.radius, other.radius)
                 if (dx * dx + dy * dy < minimumSpacing * minimumSpacing) return@repeat
             }
 

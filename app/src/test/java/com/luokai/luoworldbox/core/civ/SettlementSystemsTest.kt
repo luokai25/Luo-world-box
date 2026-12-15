@@ -6,6 +6,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettlementSystemsTest {
+    @Test fun defensivePerimeterHasStableRadiusAndReservedGateApproach() {
+        assertEquals(11.5f, SettlementSystems.defensivePerimeterRadius(8f), 0.001f)
+        assertEquals(18f, SettlementSystems.defensivePerimeterRadius(30f), 0.001f)
+        assertTrue(SettlementSystems.isGateApproach((Math.PI / 2.0).toFloat()))
+        assertTrue(!SettlementSystems.isGateApproach(0f))
+    }
+
+    @Test fun settlementSpacingAccountsForBothVillageFootprints() {
+        assertEquals(30f, SettlementSystems.minimumSettlementSpacing(20f, 12f), 0.001f)
+        assertEquals(42f, SettlementSystems.minimumSettlementSpacing(10f, 32f), 0.001f)
+        assertEquals(22f, SettlementSystems.minimumSettlementSpacing(2f, 3f), 0.001f)
+    }
+
     @Test fun settlementTiersGrowWithInfrastructureAndEra() {
         assertEquals("Hamlet", SettlementSystems.tier(0, 2).name)
         assertEquals(96, SettlementSystems.populationLimit(0, 4))

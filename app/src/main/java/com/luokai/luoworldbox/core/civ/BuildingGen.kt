@@ -897,6 +897,14 @@ object BuildingGen {
         when (v) {
             "wood" -> { for (i in 0 until 8) { b.rect(i * 2, 6 + (i % 2), 2, 10 - (i % 2), 0x8A5A2A); b.set(i * 2, 6 + (i % 2), 0xE8C080); b.rect(i * 2, 6 + (i % 2), 1, 10, 0xB07C44) } }
             "stone" -> { b.wall(0, 7, 16, 9, 0x9A9A92); b.crenel(0, 5, 16); b.rect(0, 7, 16, 1, 0xC0C0B8) }
+            "gate" -> {
+                b.wall(0, 5, 16, 11, 0xA8A89E)
+                b.rect(3, 5, 3, 11, 0x6A5540)
+                b.rect(10, 5, 3, 11, 0x6A5540)
+                b.rect(6, 8, 4, 8, 0x241C18)
+                b.rect(2, 4, 12, 2, 0xD0C0A0)
+                b.rect(7, 9, 2, 1, 0xD8B86A)
+            }
             else -> { b.wall(0, 4, 16, 4, 0xB8A888); for (i in 0 until 3) { b.rect(i * 6, 8, 4, 8, 0xB8A888); b.rect(i * 6 + 1, 11, 2, 5, 0x1A1410) }; b.rect(0, 3, 16, 1, 0x8A7A5A) }
         }
     }

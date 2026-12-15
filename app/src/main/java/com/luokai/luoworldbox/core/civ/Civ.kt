@@ -157,7 +157,37 @@ private fun World.footprintFree(x0: Int, y0: Int, bw: Int, bh: Int, allowRock: B
     return true
 }
 
+private fun World.defensiveStructureSpot(v: Village, bt: BType): Int {
+    val isGate = bt.id == "city_gate"
+    val isWall = bt.id == "palisade" || bt.id == "stone_wall"
+    if (!isGate && !isWall) return -1
+    // A compact, persistent perimeter grows with the settlement but does not chase
+    // every new house. Leave one southern entrance for a gate instead of sealing it.
+    val radius = (v.radius + 3.5f).coerceIn(8f, 18f)
+    val segments = 32
+    val gateAngle = Math.PI.toFloat() / 2f
+    if (isGate && v.buildings.any { it.bt.id == "city_gate" }) return -1
+    for (step in 0 until segments) {
+        val angle = step * (2f * Math.PI.toFloat() / segments)
+        val angleDelta = kotlin.math.abs(angle - gateAngle).let { minOf(it, 2f * Math.PI.toFloat() - it) }
+        if (isWall && angleDelta < 0.20f) continue
+        if (isGate && angleDelta > 0.11f) continue
+        val x = kotlin.math.round(v.cx + kotlin.math.cos(angle) * radius).toInt()
+        val y = kotlin.math.round(v.cy + kotlin.math.sin(angle) * radius).toInt()
+        if (!inBounds(x, y)) continue
+        val index = y * w + x
+        if (bld[index] != 0 || fire[index].toInt() != 0) continue
+        val terrain = tiles[index].toInt()
+        if (terrain !in BUILDABLE) continue
+        return index
+    }
+    return -1
+}
+
 fun World.civFindSpot(v: Village, bt: BType): Int {
+    if (bt.id == "palisade" || bt.id == "stone_wall" || bt.id == "city_gate") {
+        return defensiveStructureSpot(v, bt)
+    }
     val coastal = bt.arch.startsWith("dock")
     val rocky = bt.arch.startsWith("mine") || bt.id == "quarry"
     val tries = if (coastal || rocky) 120 else 40
@@ -194,7 +224,10 @@ private fun World.countOf(v: Village, type: Int): Int { var n = 0; for (b in v.b
 
 private fun maxCount(bt: BType): Int = when {
     bt.cat == "housing" -> 999
-    bt.id == "market_stall" || bt.id == "palisade" || bt.id == "stone_wall" || bt.id == "farm_barn" || bt.id == "lumber_camp" -> 3
+    bt.id == "palisade" || bt.id == "stone_wall" -> 31
+    bt.id == "city_gate" -> 1
+    bt.id == "watchtower" -> 4
+    bt.id == "market_stall" || bt.id == "farm_barn" || bt.id == "lumber_camp" -> 3
     bt.cost >= 30 -> 1
     bt.cost >= 12 -> 2
     else -> 3
@@ -228,6 +261,18 @@ fun World.civPlan(v: Village) {
             }
             wgt *= 1f / (1f + n)
             wgt *= (1.3f - min(1f, bt.cost / 90f))
+            // Defensive planning is driven by settlement size, military pressure and
+            // available technology; wall segments are deliberately built one by one.
+            val palisades = countOf(v, Content.buildingById["palisade"]?.index ?: -1)
+            val stoneWalls = countOf(v, Content.buildingById["stone_wall"]?.index ?: -1)
+            val gates = countOf(v, Content.buildingById["city_gate"]?.index ?: -1)
+            val towers = countOf(v, Content.buildingById["watchtower"]?.index ?: -1)
+            when (bt.id) {
+                "palisade" -> if (v.pop >= 8 && palisades < 31) wgt += 1.15f + v.warlike * 0.45f
+                "stone_wall" -> if (v.pop >= 14 && stoneWalls < 31) wgt += 1.35f + v.warlike * 0.55f
+                "city_gate" -> if (v.pop >= 10 && stoneWalls >= 4 && gates == 0) wgt += 2.0f
+                "watchtower" -> if (v.pop >= 12 && towers < 4) wgt += 0.65f + v.warlike * 0.35f
+            }
             wgt *= 0.7f + rnd.nextFloat() * 0.6f
             ranked.add(Pair(wgt, bt))
         }

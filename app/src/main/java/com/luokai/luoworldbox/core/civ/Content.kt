@@ -460,6 +460,7 @@ barracks|Barracks|military|bronze_working|2|1|0|d2,c1|hall:barracks|12
 archery_range|Archery Range|military|archery|2|1|0|d1|range:wood|8
 stable|Stable|military|horseback|2|1|0|d1|barn:stable|10
 stone_wall|Stone Wall|military|city_walls|1|1|0|d3|wall:stone|6
+city_gate|City Gate|military|city_walls|1|1|0|d2|wall:gate|5
 castle_keep|Castle Keep|military|castles|3|3|0|d6,h1|castle:stone|44
 fortress|Fortress|military|siegecraft|3|2|0|d5|castle:fort|34
 bunker|Bunker|military|armored_vehicles|2|1|0|d5|bunker:concrete|22

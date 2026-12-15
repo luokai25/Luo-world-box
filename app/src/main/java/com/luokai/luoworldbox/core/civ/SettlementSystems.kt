@@ -60,6 +60,23 @@ object SettlementSystems {
     fun canGrowKingdom(population: Int, kingdomLimit: Int): Boolean =
         population.coerceAtLeast(0) < kingdomLimit.coerceAtLeast(0)
 
+    /** Perimeter spacing is independent of building count so new homes do not move the wall. */
+    fun defensivePerimeterRadius(settlementRadius: Float): Float =
+        (settlementRadius + 3.5f).coerceIn(8f, 18f)
+
+    /** The southern opening is reserved for one gate; walls must not occupy its approach. */
+    fun isGateApproach(angleRadians: Float): Boolean {
+        val twoPi = (Math.PI * 2.0).toFloat()
+        val angle = ((angleRadians % twoPi) + twoPi) % twoPi
+        val south = (Math.PI / 2.0).toFloat()
+        val delta = kotlin.math.abs(angle - south)
+        return minOf(delta, twoPi - delta) < 0.20f
+    }
+
+    /** Distance floor for a daughter settlement: neither overlaps its parent nor crowds a town. */
+    fun minimumSettlementSpacing(originRadius: Float, otherRadius: Float): Float =
+        maxOf(22f, originRadius.coerceAtLeast(0f) + 10f, otherRadius.coerceAtLeast(0f) + 10f)
+
     /** Scores a potential settlement catchment: fertile land and woodland matter, while
      * nearby water is valuable but excessive water means flood-prone or fragmented terrain. */
     fun siteSuitabilityScore(
