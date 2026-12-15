@@ -110,6 +110,9 @@ object TileRender {
             c = surfaceWaterTint(c, surfaceDepth, x * 3 + y * 5 + frame / 3)
         }
 
+        val road = RoadSystems.surfaceAt(w, i)
+        if (road != RoadSystems.NONE) c = RoadSystems.groundColor(c, road, x, y)
+
         val fire = w.fire[i].toInt() and 0xFF
         if (fire != 0) {
             c = if (((hsh + frame) and 3) < 2) 0xFFFF8A1F.toInt() else 0xFFE03A0A.toInt()

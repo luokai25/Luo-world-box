@@ -86,6 +86,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private val maxMonsters: Int get() = 300
     private var accKingdom = 0f
     private var accGeology = 0f
+    private var accRoads = 0f
 
     // renderer bookkeeping (not saved)
     @Transient var dirtyMin = 0
@@ -173,6 +174,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     fun setTile(i: Int, t: Int) {
         if (tiles[i].toInt() == t) return
         tiles[i] = t.toByte()
+        RoadSystems.onTerrainChanged(this, i, t)
         val x = i % w
         val y = i / w
         if (qi.isNotEmpty()) refreshQiAt(x, y)
@@ -290,6 +292,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
         accKingdom += dt
         if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this); GodSystems.tick(this, 8f) }
+        accRoads += dt
+        if (accRoads >= 8f) { accRoads %= 8f; RoadSystems.advance(this) }
         val f = fxs()
         var k = 0
         while (k < f.size) {
@@ -1220,7 +1224,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             SurfaceWaterSystems.movementMultiplier(SurfaceWaterSystems.depthAt(this,
                 c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
         val adaptation = adaptationMultiplier ?: SubspeciesSystems.movementMultiplier(this, c.id, t)
-        var speed = c.sp.speed * terrainSlow(t) * floodSlow * (1f + 0.06f * c.realm) * adaptation
+        val roadMultiplier = RoadSystems.speedMultiplier(RoadSystems.surfaceAt(this, c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
+        var speed = c.sp.speed * terrainSlow(t) * floodSlow * roadMultiplier * (1f + 0.06f * c.realm) * adaptation
         if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f * adaptation
         if (c.fleeing || c.burning > 0f) speed *= 1.4f
         if (c.vesselType > 0) speed *= TransportSystems.speedMultiplier(c.vesselType)
