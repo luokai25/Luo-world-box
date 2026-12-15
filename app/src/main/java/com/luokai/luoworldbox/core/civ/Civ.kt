@@ -314,7 +314,7 @@ fun World.civPickJob(c: Creature, v: Village): Int {
     if (v.site >= 0 && v.siteType >= 0) {
         val m = matFor(Content.BUILDINGS[v.siteType])
         val have = if (m == 0) v.wood else if (m == 1) v.stone else v.metal
-        if (c.id % 4 == 0 && v.jobCount[Job.BUILD] < 2 + v.pop / 25) return if (have >= 1) Job.BUILD else (if (m == 0) Job.WOOD else Job.MINE)
+        if (SettlementSystems.shouldAssignHousingBuilder(c.id, v.pop, v.jobCount[Job.BUILD])) return if (have >= 1) Job.BUILD else (if (m == 0) Job.WOOD else Job.MINE)
     }
     if (c.job != 0 && c.job != Job.BUILD && rnd.nextFloat() < 0.65f && jobAvailable(v, c, c.job)) return c.job
     val wts = FloatArray(13)

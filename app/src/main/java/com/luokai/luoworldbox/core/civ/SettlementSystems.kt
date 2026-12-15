@@ -17,6 +17,13 @@ object SettlementSystems {
 
     fun isCity(tier: Tier): Boolean = tier.populationLimit >= 600
 
+    /** Prevents founding settlements from stalling when neither of two founders passes id%4. */
+    fun shouldAssignHousingBuilder(creatureId: Int, population: Int, activeBuilders: Int): Boolean {
+        val earlyBuilder = population in 1..4 && creatureId % 2 == 0
+        val eligible = creatureId % 4 == 0 || earlyBuilder
+        return eligible && activeBuilders < maxOf(1, 2 + population.coerceAtLeast(0) / 25)
+    }
+
     /** A settlement cannot exceed either its developed housing or its era/infrastructure tier. */
     fun villagePopulationLimit(housingCapacity: Int, settlementLimit: Int): Int =
         minOf(housingCapacity.coerceAtLeast(0), settlementLimit.coerceAtLeast(0))

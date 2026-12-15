@@ -22,9 +22,9 @@ class Species(
 ) {
     val hungerRate: Float
         get() = when (kind) {
-            Kind.SAPIENT -> 0.006f
-            Kind.HERBIVORE -> 0.010f
-            Kind.CARNIVORE -> 0.012f
+            Kind.SAPIENT -> 0.0045f
+            Kind.HERBIVORE -> 0.0075f
+            Kind.CARNIVORE -> 0.009f
             Kind.MONSTER -> 0.003f
         }
 }

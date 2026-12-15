@@ -16,6 +16,14 @@ class SettlementSystemsTest {
         assertFalse(SettlementSystems.isCity(SettlementSystems.tier(2, 9)))
     }
 
+    @Test fun foundingVillageAlwaysHasAnEligibleHousingBuilder() {
+        assertFalse(SettlementSystems.shouldAssignHousingBuilder(1, 2, 0))
+        assertTrue(SettlementSystems.shouldAssignHousingBuilder(2, 2, 0))
+        assertTrue(SettlementSystems.shouldAssignHousingBuilder(4, 2, 0))
+        assertFalse(SettlementSystems.shouldAssignHousingBuilder(4, 2, 2))
+        assertTrue(SettlementSystems.shouldAssignHousingBuilder(8, 25, 0))
+    }
+
     @Test fun footprintLimitsGrowButRemainFinite() {
         assertTrue(SettlementSystems.footprintLimit(0, 2) < SettlementSystems.footprintLimit(5, 18))
         assertTrue(SettlementSystems.footprintLimit(8, 30) <= 42f)

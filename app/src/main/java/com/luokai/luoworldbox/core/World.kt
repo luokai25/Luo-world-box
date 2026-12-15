@@ -70,6 +70,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     @Transient private var movementSnapshotAlive: BooleanArray? = null
     @Transient private var movementAdaptation: FloatArray? = null
     @Transient private var movementFlood: FloatArray? = null
+    @Transient private var kindCountCache: IntArray? = null
     val rnd = Random(seed xor 0x5DEECE66DL)
 
     var time = 0.0
@@ -79,8 +80,9 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     private var nextKingdomId = 1
     private var accSlow = 0f
     @Transient var night = false
-    private val maxSapients: Int get() = (w * h / 200).coerceIn(900, 4500)
-    private val maxAnimals: Int get() = (w * h / 250).coerceIn(1000, 4000)
+    // Scale population headroom with map area rather than a low fixed ceiling.
+    private val maxSapients: Int get() = (w.toLong() * h / 64L).coerceIn(1200L, 16000L).toInt()
+    private val maxAnimals: Int get() = (w.toLong() * h / 90L).coerceIn(1800L, 20000L).toInt()
     private val maxMonsters: Int get() = 300
     private var accKingdom = 0f
     private var accGeology = 0f
@@ -447,10 +449,15 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     // ---------------------------------------------------------------- creatures
+    /** Cached living counts keep repeated mass spawning from rescanning the full population. */
     private fun countKind(): IntArray {
-        val n = IntArray(4)
-        for (c in creatures) if (c.alive) n[c.sp.kind.ordinal]++
-        return n
+        var counts = kindCountCache
+        if (counts == null) {
+            counts = IntArray(4)
+            for (creature in creatures) if (creature.alive) counts[creature.sp.kind.ordinal]++
+            kindCountCache = counts
+        }
+        return counts
     }
 
     fun population(): Int = creatures.count { it.alive && it.sp.kind == Kind.SAPIENT }
@@ -472,6 +479,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         c.breedCd = 5f + rnd.nextFloat() * 10f
         civInitCreature(c)
         creatures.add(c)
+        kindCountCache?.let { it[sp.kind.ordinal]++ }
         MetaSystems.onSpawn(this, c)
         IdentitySystems.onSpawn(this, c)
         SubspeciesSystems.onSpawn(this, c)
@@ -540,6 +548,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     fun kill(c: Creature) {
         if (!c.alive) return
         c.alive = false
+        kindCountCache?.let { counts ->
+            val kind = c.sp.kind.ordinal
+            if (kind in counts.indices) counts[kind] = (counts[kind] - 1).coerceAtLeast(0)
+        }
         MetaSystems.onDeath(this, c)
         totalDeaths++
         if (laws.exploding) explode(c.x, c.y, 3f, 0.3f, true, 60f)
@@ -608,7 +620,12 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (c.infected >= 0f) {
                 c.infected -= dt
                 if (c.infected <= 0f) {
+                    val previousKind = c.sp.kind.ordinal
                     c.spId = Sp.ZOMBIE.id
+                    kindCountCache?.let { counts ->
+                        if (previousKind in counts.indices) counts[previousKind] = (counts[previousKind] - 1).coerceAtLeast(0)
+                        counts[Kind.MONSTER.ordinal]++
+                    }
                     SubspeciesSystems.onSpeciesChanged(this, c)
                     c.hp = Sp.ZOMBIE.hp
                     c.infected = -1f
@@ -1000,10 +1017,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     private fun tryBreed(c: Creature, ageFx: AgeDef) {
-        if (!laws.reproduction || c.male || !c.isAdult || c.breedCd > 0f || c.hunger < 0.5f) return
+        if (!laws.reproduction || c.male || !c.isAdult || c.breedCd > 0f || c.hunger < 0.35f) return
         val sp = c.sp
         if (sp === Sp.ZOMBIE || sp === Sp.DRAGON) return
-        val mate = nearest(c.x, c.y, 3f, c) { it.spId == c.spId && it.male && it.isAdult }
+        val mate = nearest(c.x, c.y, 4.5f, c) { it.spId == c.spId && it.male && it.isAdult }
         if (mate == null) return
         if (sp.kind == Kind.SAPIENT) {
             val v = villageById(c.villageId) ?: return
@@ -1025,8 +1042,8 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 if (!hasHouseholdRoom(v, c.homeIdx)) return
             }
         }
-        val chance = 0.5f * ageFx.birth
-        c.breedCd = (if (sp.kind == Kind.SAPIENT) 22f else 32f) / ageFx.birth
+        val chance = (0.72f * ageFx.birth).coerceIn(0.1f, 0.9f)
+        c.breedCd = (if (sp.kind == Kind.SAPIENT) 12f else 18f) / ageFx.birth.coerceAtLeast(0.25f)
         if (rnd.nextFloat() > chance) return
         val b = spawn(sp, c.x, c.y, false) ?: return
         b.villageId = c.villageId
