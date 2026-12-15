@@ -31,6 +31,13 @@ object TransportSystems {
         availableVesselType: Int
     ): Boolean = flies || swims || vesselType in RAFT..SHIP || availableVesselType in RAFT..SHIP
 
+    /** Embarkation is only allowed beside a real coastal dock, not anywhere on the map. */
+    fun canEmbarkAt(x: Float, y: Float, dockX: Float, dockY: Float, range: Float = 8f): Boolean {
+        val dx = x - dockX
+        val dy = y - dockY
+        return dx * dx + dy * dy <= range * range
+    }
+
     fun speedMultiplier(vesselType: Int): Float = when (vesselType) {
         RAFT -> 0.82f
         SAILING_BOAT -> 1.08f

@@ -15,6 +15,10 @@ object FireControlSystems {
     }
 
     fun shouldProtectEmptySettlement(emptySeconds: Float): Boolean = emptySeconds <= 240f
+    /** Start moving before a nearby flame ignites the creature; burning always overrides distance. */
+    fun shouldEvacuate(activelyBurning: Boolean, nearestFireDistance: Float): Boolean =
+        activelyBurning || nearestFireDistance.isFinite() && nearestFireDistance <= 2.5f
+
     /** A fleeing creature may cross shallow water, but must avoid lethal terrain. */
     fun isSafeEscapeTerrain(tile: Int, swims: Boolean, flies: Boolean): Boolean =
         flies || (tile != Tile.LAVA && (tile != Tile.DEEP || swims))

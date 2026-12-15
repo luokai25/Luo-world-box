@@ -26,6 +26,11 @@ class TransportSystemsTest {
         assertFalse(TransportSystems.canNavigateDeepWater(false, false, 0, 0))
     }
 
+    @Test fun embarkationRequiresBeingNearTheDock() {
+        assertTrue(TransportSystems.canEmbarkAt(4f, 5f, 0.5f, 0.5f))
+        assertFalse(TransportSystems.canEmbarkAt(30f, 30f, 0.5f, 0.5f))
+    }
+
     @Test fun betterShipsImproveTravelSpeed() {
         assertTrue(TransportSystems.speedMultiplier(TransportSystems.SHIP) >
             TransportSystems.speedMultiplier(TransportSystems.SAILING_BOAT))

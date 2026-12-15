@@ -47,6 +47,12 @@ class WorldFireTest {
         assertTrue(FireControlSystems.shouldProtectEmptySettlement(40f))
         assertTrue(!FireControlSystems.shouldProtectEmptySettlement(241f))
     }
+    @Test fun fireEvacuationStartsBeforeAFlameReachesTheCreature() {
+        assertTrue(FireControlSystems.shouldEvacuate(false, 2f))
+        assertTrue(!FireControlSystems.shouldEvacuate(false, 3f))
+        assertTrue(FireControlSystems.shouldEvacuate(true, 20f))
+    }
+
     @Test fun fireEscapePrefersSafeGroundAndShallowWater() {
         assertTrue(FireControlSystems.isSafeEscapeTerrain(Tile.SHALLOW, false, false))
         assertTrue(!FireControlSystems.isSafeEscapeTerrain(Tile.LAVA, false, false))
