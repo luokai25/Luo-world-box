@@ -64,6 +64,12 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     @Transient private var soundList: ArrayList<String>? = null
     private val burning = ArrayList<Int>()
     @Transient private var burningMembership: BooleanArray? = null
+    @Transient private var movementQueue: ArrayList<Creature>? = null
+    @Transient private var movementSnapshotX: FloatArray? = null
+    @Transient private var movementSnapshotY: FloatArray? = null
+    @Transient private var movementSnapshotAlive: BooleanArray? = null
+    @Transient private var movementAdaptation: FloatArray? = null
+    @Transient private var movementFlood: FloatArray? = null
     val rnd = Random(seed xor 0x5DEECE66DL)
 
     var time = 0.0
@@ -626,9 +632,64 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 c.think = 0.4f + rnd.nextFloat() * 0.5f
             }
             combat(c)
-            move(c, dt)
+            if (c.alive) {
+                val queue = movementQueue ?: ArrayList<Creature>(n).also { movementQueue = it }
+                queue.add(c)
+            }
         }
-        // newborn / spawned creatures were appended during the loop; nothing else to do
+
+        // AI, combat and world mutations stay serial. Only independent movement integrates
+        // in parallel from an immutable position snapshot, avoiding races between targets.
+        val movement = movementQueue
+        if (movement != null && movement.isNotEmpty()) {
+            val maxId = creatures.maxOfOrNull { it.id } ?: 0
+            val denseIds = maxId <= maxOf(1024, creatures.size * 8)
+            val parallel = denseIds && ParallelSimulationSystems.shouldParallelize(movement.size)
+            if (parallel) {
+                val required = maxId + 1
+                val sx = movementSnapshotX?.takeIf { it.size >= required }
+                    ?: FloatArray(required).also { movementSnapshotX = it }
+                val sy = movementSnapshotY?.takeIf { it.size >= required }
+                    ?: FloatArray(required).also { movementSnapshotY = it }
+                val alive = movementSnapshotAlive?.takeIf { it.size >= required }
+                    ?: BooleanArray(required).also { movementSnapshotAlive = it }
+                val adaptation = movementAdaptation?.takeIf { it.size >= required }
+                    ?: FloatArray(required).also { movementAdaptation = it }
+                val flood = movementFlood?.takeIf { it.size >= required }
+                    ?: FloatArray(required).also { movementFlood = it }
+                java.util.Arrays.fill(alive, 0, required, false)
+                for (other in creatures) {
+                    val id = other.id
+                    if (id in 0 until required) {
+                        alive[id] = other.alive
+                        sx[id] = other.x
+                        sy[id] = other.y
+                    }
+                }
+                for (creature in movement) {
+                    val id = creature.id
+                    val x = creature.x.toInt().coerceIn(0, w - 1)
+                    val y = creature.y.toInt().coerceIn(0, h - 1)
+                    val tileIndex = y * w + x
+                    adaptation[id] = SubspeciesSystems.movementMultiplier(
+                        this, id, tiles[tileIndex].toInt()
+                    )
+                    flood[id] = if (creature.flies) 1f else SurfaceWaterSystems.movementMultiplier(
+                        SurfaceWaterSystems.depthAt(this, tileIndex)
+                    )
+                }
+                ParallelSimulationSystems.forEach(movement.size, true) { index ->
+                    val creature = movement[index]
+                    if (creature.alive) {
+                        move(creature, dt, adaptation[creature.id], flood[creature.id], sx, sy, alive)
+                    }
+                }
+            } else {
+                for (creature in movement) if (creature.alive) move(creature, dt)
+            }
+            movement.clear()
+        }
+        // Newborns appended during the AI pass begin moving on the next simulation step.
     }
 
     fun isEnemy(a: Creature, b: Creature): Boolean {
@@ -1017,7 +1078,15 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         }
     }
 
-    private fun move(c: Creature, dt: Float) {
+    private fun move(
+        c: Creature,
+        dt: Float,
+        adaptationMultiplier: Float? = null,
+        floodMultiplier: Float? = null,
+        snapshotX: FloatArray? = null,
+        snapshotY: FloatArray? = null,
+        snapshotAlive: BooleanArray? = null
+    ) {
         val frame = dt.coerceIn(0f, 0.25f)
         if (c.frozen > 0f) {
             c.velocityX = 0f
@@ -1025,24 +1094,27 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             return
         }
         val ch = c.chase
-        val hasDestination = (ch != null && ch.alive) || c.hasTarget
-        val tx = if (ch != null && ch.alive) ch.x else c.tx
-        val ty = if (ch != null && ch.alive) ch.y else c.ty
+        val chaseId = ch?.id ?: -1
+        val targetAlive = if (snapshotAlive != null) {
+            chaseId in snapshotAlive.indices && snapshotAlive[chaseId]
+        } else ch?.alive == true
+        val hasDestination = targetAlive || c.hasTarget
+        val tx = if (targetAlive) snapshotX?.get(chaseId) ?: ch!!.x else c.tx
+        val ty = if (targetAlive) snapshotY?.get(chaseId) ?: ch!!.y else c.ty
         val dx = tx - c.x
         val dy = ty - c.y
         val d = sqrt(dx * dx + dy * dy)
         val t = tiles[c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)].toInt()
-        val floodSlow = if (c.flies) 1f else
+        val floodSlow = floodMultiplier ?: if (c.flies) 1f else
             SurfaceWaterSystems.movementMultiplier(SurfaceWaterSystems.depthAt(this,
                 c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
-        var speed = c.sp.speed * terrainSlow(t) * floodSlow * (1f + 0.06f * c.realm) *
-            SubspeciesSystems.movementMultiplier(this, c.id, t)
-        if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f *
-            SubspeciesSystems.movementMultiplier(this, c.id, t)
+        val adaptation = adaptationMultiplier ?: SubspeciesSystems.movementMultiplier(this, c.id, t)
+        var speed = c.sp.speed * terrainSlow(t) * floodSlow * (1f + 0.06f * c.realm) * adaptation
+        if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f * adaptation
         if (c.fleeing || c.burning > 0f) speed *= 1.4f
-        val rangedHold = ch != null && ch.alive && c.weapon != 0 &&
+        val rangedHold = targetAlive && c.weapon != 0 &&
             Items.kindOf(c.weapon).cls == 'R' && d < 5.5f
-        val magicHold = c.spells != 0L && ch != null && ch.alive && d < 6f && c.mana > 8f
+        val magicHold = c.spells != 0L && targetAlive && d < 6f && c.mana > 8f
         val moving = hasDestination && d >= 0.3f && !rangedHold && !magicHold
         val targetSpeed = min(speed, d / max(frame, 0.001f))
         val desiredX = if (moving) dx / d * targetSpeed else 0f
