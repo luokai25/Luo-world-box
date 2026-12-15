@@ -2557,7 +2557,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                             val kingdom = w.kingdomById(v.kingdomId)
                             val style = STYLE_OF_SPECIES[Sp.all[v.speciesId].key] ?: 0
                             val roof = kingdom?.color ?: 0xFFCC4444.toInt()
-                            val portrait = sprites.building(building.type, style, roof)
+                            val portrait = sprites.building(building.type, style, roof, buildingVariant(building.type, building.x, building.y))
                             val housing = if (bt.cap > 0) "\nHousing capacity: ${bt.cap}" else ""
                             val effects = buildList {
                                 val labels = arrayOf(
