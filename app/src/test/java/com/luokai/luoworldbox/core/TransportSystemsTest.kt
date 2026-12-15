@@ -39,4 +39,11 @@ class TransportSystemsTest {
         assertEquals("On foot", TransportSystems.vesselName(0))
         assertEquals("Ship", TransportSystems.vesselName(3))
     }
+    @Test fun seaTradeRequiresBoatbuildingAndDocksAtBothEnds() {
+        assertTrue(TransportSystems.canTradeBySea(true, true, true))
+        assertFalse(TransportSystems.canTradeBySea(false, true, true))
+        assertFalse(TransportSystems.canTradeBySea(true, false, true))
+        assertFalse(TransportSystems.canTradeBySea(true, true, false))
+    }
+
 }

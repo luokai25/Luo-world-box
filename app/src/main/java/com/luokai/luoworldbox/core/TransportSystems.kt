@@ -38,6 +38,10 @@ object TransportSystems {
         return dx * dx + dy * dy <= range * range
     }
 
+    /** Merchant sea routes need researched boatbuilding and usable docks at both ends. */
+    fun canTradeBySea(originDockNearby: Boolean, destinationHasDock: Boolean, boatbuilding: Boolean): Boolean =
+        originDockNearby && destinationHasDock && boatbuilding
+
     fun speedMultiplier(vesselType: Int): Float = when (vesselType) {
         RAFT -> 0.82f
         SAILING_BOAT -> 1.08f

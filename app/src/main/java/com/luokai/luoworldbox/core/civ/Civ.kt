@@ -520,9 +520,21 @@ fun World.civStartJob(c: Creature, v: Village, job: Int): Boolean {
                         terrain == Tile.CRYSTAL) hazards++
                     if (Tile.isWater(terrain)) water++
                 }
+                // Sea trade is available only when this merchant can embark at the
+                // origin's coastal dock and the destination also has a dock.
+                val originDockNearby = v.buildings.any { building ->
+                    building.bt.id == "dock" && TransportSystems.canEmbarkAt(
+                        c.x, c.y, building.x + 0.5f, building.y + 0.5f
+                    )
+                }
+                val destinationHasDock = candidate.buildings.any { it.bt.id == "dock" }
+                val canUseSeaRoute = TransportSystems.canTradeBySea(
+                    originDockNearby, destinationHasDock, v.knows("boatbuilding")
+                )
                 val cost = SettlementSystems.tradeRouteCost(
                     distance, rough.toFloat() / steps, hazards.toFloat() / steps,
-                    water.toFloat() / steps, canCrossWater = c.sp.swims || c.flies
+                    water.toFloat() / steps,
+                    canCrossWater = c.sp.swims || c.flies || canUseSeaRoute
                 ) + rnd.nextFloat() * 3f
                 if (cost < bestCost) { bestCost = cost; dest = candidate }
             }
