@@ -168,6 +168,14 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
     }
 
     fun tileAt(x: Int, y: Int): Int = tiles[y * w + x].toInt()
+    /** Seed-stable surface chemistry lookup; derived from terrain and tectonic geology. */
+    fun chemicalSampleAt(x: Int, y: Int): WorldChemicalSample {
+        if (!inBounds(x, y)) return WorldChemicalSample.EMPTY
+        val tile = tileAt(x, y)
+        val geology = GeologySystems.sampleAt(seed, w, h, x, y)
+        return WorldChemistry.sampleAt(seed, w, h, x, y, tile, geology)
+    }
+
     fun inBounds(x: Int, y: Int) = x in 0 until w && y in 0 until h
 
     fun setTile(i: Int, t: Int) {
