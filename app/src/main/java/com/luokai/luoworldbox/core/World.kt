@@ -1052,7 +1052,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val velocity = PhysicsSystems.steer(
             c.velocityX, c.velocityY, desiredX, desiredY, max(2.5f, speed * 5f), frame
         )
-        val wind = WindSystems.sampleAt(this, ix, iy)
+        val wind = WindSystems.sampleAt(
+            this,
+            c.x.toInt().coerceIn(0, w - 1),
+            c.y.toInt().coerceIn(0, h - 1)
+        )
         val windImpulse = PhysicsSystems.windImpulse(
             wind.x, wind.y, c.massKg, frame, if (c.flies) 1.15f else 0.32f
         )
