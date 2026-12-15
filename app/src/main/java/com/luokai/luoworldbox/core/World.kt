@@ -298,7 +298,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         accSlow += dt
         if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
         accKingdom += dt
-        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this); GodSystems.tick(this, 8f); RoadSystems.advance(this) }
+        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this); GodSystems.tick(this, 8f); RoadSystems.advance(this); ScientificDiscoverySystems.tick(this, 8f) }
         val f = fxs()
         var k = 0
         while (k < f.size) {

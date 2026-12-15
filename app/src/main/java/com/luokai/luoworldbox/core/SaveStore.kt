@@ -62,6 +62,7 @@ object SaveStore {
             DimensionalSystems.save(dir, slot, world)
             RoadSystems.save(dir, slot, world)
             OreDepositSystems.save(dir, slot, world)
+            ScientificDiscoverySystems.save(dir, slot, world)
             runCatching { skyIslandMigrationMarker(dir, slot).writeText("1") }
         } catch (e: Exception) {
             tmp.delete()
@@ -86,6 +87,7 @@ object SaveStore {
                 SurfaceWaterSystems.load(dir, slot, w)
                 RoadSystems.load(dir, slot, w)
                 OreDepositSystems.load(dir, slot, w)
+                ScientificDiscoverySystems.load(dir, slot, w)
                 // Legacy worlds are upgraded once; the sidecar marker preserves intentional zero-island saves.
                 if (!marker.exists() && w.islands.isEmpty()) WorldGen.ensureSkyIslands(w)
                 // Rebuild derived building and district effects for old and new saves.
