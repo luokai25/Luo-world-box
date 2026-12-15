@@ -721,8 +721,11 @@ fun World.civCraft(v: Village, smith: Creature) {
     val mats = Items.usableMaterials(kind) { v.knows(it) }
     val mat = mats.firstOrNull { canAfford(v, it) } ?: return
     pay(v, mat)
+    // Refined alloys are consumed by metalworking and materially improve crafted equipment.
+    val alloy = if (mat.res == 'M') MetallurgySystems.consumeAlloyForCrafting(this, v.id) else null
     val skill = smith.skill[Job.SMITH]
-    var q = (0.6f + skill / 28f + v.effects[FX_CRAFT] * 0.12f + rnd.nextFloat() * 1.5f).toInt()
+    var q = (0.6f + skill / 28f + v.effects[FX_CRAFT] * 0.12f + rnd.nextFloat() * 1.5f +
+        when (alloy) { "steel" -> 2.0f; "bronze" -> 1.0f; else -> 0.0f }).toInt()
     if (rnd.nextFloat() < 0.02f + skill / 4000f) q += 2
     q = q.coerceIn(0, 7)
     var affix = 0
