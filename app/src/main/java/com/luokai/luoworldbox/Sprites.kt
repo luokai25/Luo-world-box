@@ -14,7 +14,11 @@ class SpriteBank {
     private val houses = HashMap<Int, Bitmap>()
     private val trees = arrayOfNulls<Bitmap>(3)
     private val sites = arrayOfNulls<Bitmap>(7)
-    private val buildings = HashMap<Long, Bitmap>()
+    private data class BuildingSpriteKey(val type: Int, val style: Int, val roof: Int, val variant: Int)
+    // Bounded LRU: instance-level art diversity must never turn into unbounded bitmap memory.
+    private val buildings = object : LinkedHashMap<BuildingSpriteKey, Bitmap>(128, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<BuildingSpriteKey, Bitmap>?): Boolean = size > 384
+    }
     private val items = HashMap<Int, Bitmap>()
 
     private fun make(px: IntArray): Bitmap =
@@ -36,10 +40,10 @@ class SpriteBank {
         return b
     }
 
-    fun building(type: Int, style: Int, roof: Int): Bitmap {
-        val key = (type.toLong() shl 40) or (style.toLong() shl 32) or (roof.toLong() and 0xFFFFFFFFL)
+    fun building(type: Int, style: Int, roof: Int, variant: Int = 0): Bitmap {
+        val key = BuildingSpriteKey(type, style, roof, variant)
         return buildings.getOrPut(key) {
-            val s = BuildingGen.sprite(Content.BUILDINGS[type], style, roof)
+            val s = BuildingGen.sprite(Content.BUILDINGS[type], style, roof, variant)
             Bitmap.createBitmap(s.px, s.w, s.h, Bitmap.Config.ARGB_8888)
         }
     }

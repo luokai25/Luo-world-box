@@ -77,6 +77,14 @@ data class CanvasMenuEntry(
     val action: () -> Unit
 )
 
+private fun buildingVariant(type: Int, x: Int, y: Int): Int {
+    // Stable across frames and saves; nearby buildings receive different facade details.
+    var h = type * 0x45d9f3b
+    h = (h xor (x * 0x27d4eb2d)) * 0x45d9f3b
+    h = (h xor (y * 0x165667b1)) * 0x45d9f3b
+    return h and 0x7fffffff
+}
+
 class GameView(context: Context, private val host: Host) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
 
     interface Host {
@@ -940,7 +948,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Position ${building.x}, ${building.y} · Footprint ${type?.w ?: 1} × ${type?.h ?: 1}") {
                     val style = STYLE_OF_SPECIES[Sp.all.getOrNull(village.speciesId)?.key] ?: 0
                     val roof = kingdom?.color ?: 0xFFCC4444.toInt()
-                    val portrait = sprites.building(building.type, style, roof)
+                    val portrait = sprites.building(building.type, style, roof, buildingVariant(building.type, building.x, building.y))
                     showBuildingPanel(type?.name ?: "Building", buildString {
                         appendLine("BUILDING PROFILE")
                         appendLine("Category: ${type?.cat ?: "Unknown"}")
@@ -3052,7 +3060,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     fill.color = (shadowAlpha shl 24)
                     canvas.drawRoundRect(dst.left + 1f * dp, dst.top + 2f * dp,
                         dst.right + 2f * dp, dst.bottom + 3f * dp, 2f * dp, 2f * dp, fill)
-                    canvas.drawBitmap(sprites.building(b.type, style, roof), null, dst, bmpPaint)
+                    canvas.drawBitmap(sprites.building(b.type, style, roof, buildingVariant(b.type, b.x, b.y)), null, dst, bmpPaint)
 
                     val arch = bt.arch
                     val night = w.nightLevel()
