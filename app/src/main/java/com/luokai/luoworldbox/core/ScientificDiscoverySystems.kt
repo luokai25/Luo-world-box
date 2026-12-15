@@ -1,6 +1,7 @@
 package com.luokai.luoworldbox.core
 
 import com.luokai.luoworldbox.core.civ.ChemicalElements
+import com.luokai.luoworldbox.core.civ.Content
 import java.io.*
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -104,23 +105,34 @@ object ScientificDiscoverySystems {
     }
 
     private fun shareWithinKingdom(world: World) {
-        val villages = world.villages
-        for (i in villages.indices) {
-            val a = villages[i]
+        // Spatial buckets avoid an O(villages²) scan on worlds with many settlements.
+        val buckets = HashMap<Triple<Int, Int, Int>, MutableList<Village>>()
+        for (v in world.villages) {
+            if (v.kingdomId < 0) continue
+            val cellX = (v.cx / 90f).toInt()
+            val cellY = (v.cy / 90f).toInt()
+            buckets.getOrPut(Triple(v.kingdomId, cellX, cellY)) { ArrayList() }.add(v)
+        }
+        for (a in world.villages) {
+            if (a.kingdomId < 0) continue
+            val ax = (a.cx / 90f).toInt()
+            val ay = (a.cy / 90f).toInt()
             val ar = record(world, a)
-            for (j in i + 1 until villages.size) {
-                val b = villages[j]
-                if (a.kingdomId < 0 || a.kingdomId != b.kingdomId) continue
-                val distance = abs(a.cx - b.cx) + abs(a.cy - b.cy)
-                if (distance > 90f) continue
-                val br = record(world, b)
-                for (n in 1..118) {
-                    if (ar.discovered[n] && !br.discovered[n]) {
-                        br.progress[n] = (br.progress[n] + 0.025f).coerceAtMost(1f)
-                        if (br.progress[n] >= 1f) br.discovered[n] = true
-                    } else if (br.discovered[n] && !ar.discovered[n]) {
-                        ar.progress[n] = (ar.progress[n] + 0.025f).coerceAtMost(1f)
-                        if (ar.progress[n] >= 1f) ar.discovered[n] = true
+            for (dy in -1..1) for (dx in -1..1) {
+                val nearby = buckets[Triple(a.kingdomId, ax + dx, ay + dy)] ?: continue
+                for (b in nearby) {
+                    if (b.id <= a.id) continue
+                    val distance = abs(a.cx - b.cx) + abs(a.cy - b.cy)
+                    if (distance > 90f) continue
+                    val br = record(world, b)
+                    for (n in 1..118) {
+                        if (ar.discovered[n] && !br.discovered[n]) {
+                            br.progress[n] = (br.progress[n] + 0.025f).coerceAtMost(1f)
+                            if (br.progress[n] >= 1f) br.discovered[n] = true
+                        } else if (br.discovered[n] && !ar.discovered[n]) {
+                            ar.progress[n] = (ar.progress[n] + 0.025f).coerceAtMost(1f)
+                            if (ar.progress[n] >= 1f) ar.discovered[n] = true
+                        }
                     }
                 }
             }
