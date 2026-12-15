@@ -66,6 +66,7 @@ object SaveStore {
             MetallurgySystems.save(dir, slot, world)
             IndustrialChemistrySystems.save(dir, slot, world)
             MedicalSystems.save(dir, slot, world)
+            EpidemicSystems.save(dir, slot, world)
             runCatching { skyIslandMigrationMarker(dir, slot).writeText("1") }
         } catch (e: Exception) {
             tmp.delete()
@@ -94,6 +95,7 @@ object SaveStore {
                 MetallurgySystems.load(dir, slot, w)
                 IndustrialChemistrySystems.load(dir, slot, w)
                 MedicalSystems.load(dir, slot, w)
+                EpidemicSystems.load(dir, slot, w)
                 // Legacy worlds are upgraded once; the sidecar marker preserves intentional zero-island saves.
                 if (!marker.exists() && w.islands.isEmpty()) WorldGen.ensureSkyIslands(w)
                 // Rebuild derived building and district effects for old and new saves.
