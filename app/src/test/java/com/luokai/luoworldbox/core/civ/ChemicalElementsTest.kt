@@ -1,4 +1,4 @@
-package com.luo.luoworldbox.core.civ
+package com.luokai.luoworldbox.core.civ
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
