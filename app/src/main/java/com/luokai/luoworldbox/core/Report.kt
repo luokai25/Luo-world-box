@@ -44,6 +44,7 @@ object Report {
             appendLine("Mobs                $mobs")
             appendLine("Total deaths        ${w.totalDeaths}")
             appendLine("Infected            $infected")
+            appendLine("Disease cases       ${EpidemicSystems.activeCaseCount(w)}")
             appendLine("Buildings           $buildings")
             appendLine("Vegetation          $veg")
             appendLine("Kingdoms            ${w.kingdoms.size}")
@@ -126,6 +127,7 @@ object Report {
             appendLine("${c.sp.emoji} ${if (c.name.isEmpty()) c.sp.name else c.name} (${c.sp.name}, ${if (c.male) "male" else "female"})")
             appendLine("Age ${c.age.toInt()} / ~${(c.sp.maxAge * c.lifeFactor).toInt()}${if (c.isAdult) "" else "  (child)"}")
             appendLine("Health ${c.hp.toInt()} / ${c.sp.hp.toInt()}")
+            if (c.sp.kind == Kind.SAPIENT) appendLine("Health status: ${EpidemicSystems.healthStatus(w, c.id)}")
             appendLine("Hunger ${((1f - c.hunger) * 100).toInt()}%")
             if (c.sp.kind == Kind.SAPIENT) {
                 appendLine("Kingdom ${k?.name ?: "none"}${if (k != null && k.kingId == c.id) "  (King)" else ""}")
