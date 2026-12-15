@@ -16,6 +16,20 @@ class PhysicsSystemsTest {
         assertEquals(1f, result.first, 0.0001f)
     }
 
+    @Test fun environmentalWindPushesLightBodiesMoreThanHeavyBodies() {
+        val light = PhysicsSystems.windImpulse(1f, 0f, 10f, 0.25f, 1f)
+        val heavy = PhysicsSystems.windImpulse(1f, 0f, 80f, 0.25f, 1f)
+        assertTrue(light.first > heavy.first)
+        assertEquals(0f, light.second, 0.0001f)
+        assertTrue(light.first <= 0.35f)
+    }
+
+    @Test fun environmentalWindIsBoundedAndRejectsInvalidVectors() {
+        val strong = PhysicsSystems.windImpulse(10f, 10f, 0.1f, 0.25f, 1.5f)
+        assertTrue(kotlin.math.sqrt(strong.first * strong.first + strong.second * strong.second) <= 0.3501f)
+        assertEquals(0f, PhysicsSystems.windImpulse(Float.NaN, 1f, 10f, 0.25f, 1f).first, 0.0001f)
+    }
+
     @Test fun blastImpulseFallsWithDistanceAndMass() {
         val nearLight = PhysicsSystems.radialImpulse(1f, 10f)
         val farLight = PhysicsSystems.radialImpulse(0.25f, 10f)

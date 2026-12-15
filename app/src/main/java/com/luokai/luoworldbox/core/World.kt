@@ -1052,8 +1052,12 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         val velocity = PhysicsSystems.steer(
             c.velocityX, c.velocityY, desiredX, desiredY, max(2.5f, speed * 5f), frame
         )
-        c.velocityX = velocity.first
-        c.velocityY = velocity.second
+        val wind = WindSystems.sampleAt(this, ix, iy)
+        val windImpulse = PhysicsSystems.windImpulse(
+            wind.x, wind.y, c.massKg, frame, if (c.flies) 1.15f else 0.32f
+        )
+        c.velocityX = velocity.first + windImpulse.first
+        c.velocityY = velocity.second + windImpulse.second
 
         // Substeps prevent fast creatures and blast knockback from tunnelling through blocked tiles.
         val travel = max(abs(c.velocityX * frame), abs(c.velocityY * frame))
@@ -1633,10 +1637,11 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (laws.fireSpread && f > 0) {
                 val p = (if (t == Tile.FOREST) 0.07f else 0.05f) * mult
                 val x = i % w; val y = i / w
-                if (x > 0 && rnd.nextFloat() < p) ignite(i - 1)
-                if (x < w - 1 && rnd.nextFloat() < p) ignite(i + 1)
-                if (y > 0 && rnd.nextFloat() < p) ignite(i - w)
-                if (y < h - 1 && rnd.nextFloat() < p) ignite(i + w)
+                val wind = WindSystems.sampleAt(this, x, y)
+                if (x > 0 && rnd.nextFloat() < p * WindSystems.fireSpreadMultiplier(wind, -1, 0)) ignite(i - 1)
+                if (x < w - 1 && rnd.nextFloat() < p * WindSystems.fireSpreadMultiplier(wind, 1, 0)) ignite(i + 1)
+                if (y > 0 && rnd.nextFloat() < p * WindSystems.fireSpreadMultiplier(wind, 0, -1)) ignite(i - w)
+                if (y < h - 1 && rnd.nextFloat() < p * WindSystems.fireSpreadMultiplier(wind, 0, 1)) ignite(i + w)
             }
             fire[i] = f.toByte()
             dirtyRow(i / w)

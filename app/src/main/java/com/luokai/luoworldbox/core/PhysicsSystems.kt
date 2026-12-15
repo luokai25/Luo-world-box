@@ -29,6 +29,26 @@ object PhysicsSystems {
         return (velocityX + dx * scale) to (velocityY + dy * scale)
     }
 
+    /** Mass-aware environmental wind impulse; returns a bounded velocity delta. */
+    fun windImpulse(
+        windX: Float, windY: Float, massKg: Float, dt: Float, exposure: Float
+    ): Pair<Float, Float> {
+        if (!windX.isFinite() || !windY.isFinite()) return 0f to 0f
+        val safeDt = dt.coerceIn(0f, 0.25f)
+        val massScale = 1f / sqrt(massKg.coerceAtLeast(0.1f) / 20f)
+        val scale = safeDt * exposure.coerceIn(0f, 1.5f) * massScale * 1.8f
+        var dx = windX * scale
+        var dy = windY * scale
+        val magnitude = sqrt(dx * dx + dy * dy)
+        if (!magnitude.isFinite()) return 0f to 0f
+        if (magnitude > 0.35f) {
+            val clamp = 0.35f / magnitude
+            dx *= clamp
+            dy *= clamp
+        }
+        return dx to dy
+    }
+
     /** Contact-impact impulse from a hit, scaled by damage and inverse body mass. */
     fun impactImpulse(damage: Float, massKg: Float): Float {
         val energy = damage.coerceAtLeast(0f)
