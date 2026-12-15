@@ -40,8 +40,8 @@ object WorldChemistry {
         Tile.SOIL to Profile("soil", intArrayOf(8,14,13,26,20,19,15,6,7), 0.52f),
         Tile.GRASS to Profile("grassland", intArrayOf(8,14,13,26,20,19,15,6,7), 0.48f),
         Tile.FOREST to Profile("forest_biomass", intArrayOf(6,1,8,7,15,19,16,20), 0.56f),
-        Tile.HILLS to Profile("upland_rock", intArrayOf(8,14,13,26,12,20,22,24,29), 0.44f),
-        Tile.MOUNTAIN to Profile("mountain_ore", intArrayOf(8,14,13,26,12,22,24,28,29,79), 0.58f),
+        Tile.HILLS to Profile("upland_rock", intArrayOf(8,14,13,26,12,20,22,24,29,50), 0.44f),
+        Tile.MOUNTAIN to Profile("mountain_ore", intArrayOf(8,14,13,26,12,22,24,28,29,50,79), 0.58f),
         Tile.SNOW to Profile("cryosphere", intArrayOf(1,8,7,16,11), 0.22f),
         Tile.PERMAFROST to Profile("permafrost", intArrayOf(1,8,6,7,16,11), 0.24f),
         Tile.LAVA to Profile("volcanic", intArrayOf(8,14,26,12,16,22,28,29), 0.72f),
@@ -67,7 +67,7 @@ object WorldChemistry {
         for (offset in 0 until count) {
             val atomicNumber = profile.ids[(rotation + offset) % profile.ids.size]
             val jitter = (hash(seed xor 0x51EDL, x + offset * 13, y - offset * 7, atomicNumber) % 1000L) / 1000f
-            val mineral = atomicNumber in intArrayOf(13,14,22,24,26,28,29,30,58,60,64,79)
+            val mineral = atomicNumber in intArrayOf(13,14,22,24,26,28,29,30,50,58,60,64,79)
             val tectonic = if (mineral) tectonicMultiplier else 1f
             val concentration = (profile.base * (0.58f + jitter * 0.72f) * tectonic)
                 .coerceIn(0.01f, 0.98f)
