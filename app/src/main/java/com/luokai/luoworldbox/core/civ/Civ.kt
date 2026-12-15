@@ -597,17 +597,14 @@ fun World.civFinishWork(c: Creature, v: Village) {
             val mx = t % w
             val my = t / w
             val deposits = OreDepositSystems.depositsAt(this, mx, my)
-            var refinedYield = 0.0
             for (deposit in deposits) {
                 val extracted = OreDepositSystems.extract(
                     this, mx, my, deposit.atomicNumber,
                     (Items.yield(c.tool) * 1.5).coerceAtLeast(1.0)
                 )
-                refinedYield += extracted * deposit.grade
+                MetallurgySystems.addRawOre(this, v.id, deposit.atomicNumber, extracted * deposit.grade)
             }
-            if (deposits.isNotEmpty()) {
-                v.metal += refinedYield.toInt().coerceAtLeast(1)
-            } else if (ore[t].toInt() != 0) {
+            if (deposits.isEmpty() && ore[t].toInt() != 0) {
                 ore[t] = 0
                 dirtyRow(t / w)
                 v.metal += 2
