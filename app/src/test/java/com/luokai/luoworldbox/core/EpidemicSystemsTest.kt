@@ -21,7 +21,7 @@ class EpidemicSystemsTest {
     }
 
     @Test fun illnessSpreadsToNearbySapientsAndUsesIncubation() {
-        val world = World(32, 32, 1L)
+        val world = World(32, 32, 32L)
         val village = village(world)
         val species = Sp.all.first { it.kind == Kind.SAPIENT }
         val source = world.spawn(species, 10f, 10f)!!
