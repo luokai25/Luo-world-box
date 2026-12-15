@@ -41,7 +41,7 @@ object WorldChemistry {
         Tile.GRASS to Profile("grassland", intArrayOf(8,14,13,26,20,19,15,6,7), 0.48f),
         Tile.FOREST to Profile("forest_biomass", intArrayOf(6,1,8,7,15,19,16,20), 0.56f),
         Tile.HILLS to Profile("upland_rock", intArrayOf(8,14,13,26,12,20,22,24,29,50), 0.44f),
-        Tile.MOUNTAIN to Profile("mountain_ore", intArrayOf(8,14,13,26,12,22,24,28,29,50,79), 0.58f),
+        Tile.MOUNTAIN to Profile("mountain_ore", intArrayOf(8,14,13,15,19,26,12,22,24,28,29,50,79), 0.58f),
         Tile.SNOW to Profile("cryosphere", intArrayOf(1,8,7,16,11), 0.22f),
         Tile.PERMAFROST to Profile("permafrost", intArrayOf(1,8,6,7,16,11), 0.24f),
         Tile.LAVA to Profile("volcanic", intArrayOf(8,14,26,12,16,22,28,29), 0.72f),
