@@ -3317,10 +3317,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (tower in TowerSystems.towers(w)) {
             val cx = ox + tower.x * s
             val baseY = oy + tower.y * s
-            // Tower geometry is authored at the reference camera scale (5 px/tile),
-            // then transformed with the world camera. Keeping the anchor fixed makes
-            // the building a real world object instead of a screen-space overlay.
-            val worldScale = (s / 5f).coerceAtLeast(0.001f)
+            // Author the complete structure against a fixed world footprint.
+            // At every camera zoom, 18 world tiles remain 18 world tiles.
+            // This also removes device-density (dp) from the tower's world size.
+            val worldScale = (s * 18f / (104f * dp)).coerceAtLeast(0.0001f)
             val screenHalfWidth = 80f * dp * worldScale
             val screenHeight = 180f * dp * worldScale
             if (cx < -screenHalfWidth || cx > width + screenHalfWidth ||
@@ -3330,8 +3330,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.translate(cx * (1f - worldScale), baseY * (1f - worldScale))
             canvas.scale(worldScale, worldScale)
 
-            // Emergence changes visibility only; the finished structure has a fixed
-            // world-space footprint and height at every zoom level.
+            // Emergence changes visibility only; footprint and height are camera-scaled.
             val reveal = tower.riseProgress.coerceIn(0f, 1f)
             val alpha = (150f + 105f * reveal).toInt().coerceIn(0, 255)
             val buildingW = 104f * dp
