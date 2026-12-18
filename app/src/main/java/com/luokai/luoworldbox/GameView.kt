@@ -3317,11 +3317,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (tower in TowerSystems.towers(w)) {
             val cx = ox + tower.x * s
             val baseY = oy + tower.y * s
-            if (cx < -180f * dp || cx > width + 180f * dp ||
-                baseY < -190f * dp || baseY > height + 190f * dp) continue
+            // Tower geometry is authored at the reference camera scale (5 px/tile),
+            // then transformed with the world camera. Keeping the anchor fixed makes
+            // the building a real world object instead of a screen-space overlay.
+            val worldScale = (s / 5f).coerceAtLeast(0.001f)
+            val screenHalfWidth = 80f * dp * worldScale
+            val screenHeight = 180f * dp * worldScale
+            if (cx < -screenHalfWidth || cx > width + screenHalfWidth ||
+                baseY < -screenHeight || baseY > height + screenHeight) continue
 
-            // The tower is a permanent, solid landmark. Emergence no longer scales
-            // the structure from a tiny point or changes the camera framing.
+            canvas.save()
+            canvas.translate(cx * (1f - worldScale), baseY * (1f - worldScale))
+            canvas.scale(worldScale, worldScale)
+
+            // Emergence changes visibility only; the finished structure has a fixed
+            // world-space footprint and height at every zoom level.
             val reveal = tower.riseProgress.coerceIn(0f, 1f)
             val alpha = (150f + 105f * reveal).toInt().coerceIn(0, 255)
             val buildingW = 104f * dp
@@ -3449,6 +3459,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             text.textSize = 7f * dp
             text.typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
             canvas.drawText("TOWER OF 99 TRIALS", cx, baseY + 25f * dp, text)
+
+            canvas.restore()
         }
         stroke.style = Paint.Style.STROKE
         fill.style = Paint.Style.FILL
