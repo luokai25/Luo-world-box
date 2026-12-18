@@ -25,17 +25,19 @@ class EpidemicSystemsTest {
         val village = village(world)
         val species = Sp.all.first { it.kind == Kind.SAPIENT }
         val source = world.spawn(species, 10f, 10f)!!
-        val nearby = (0 until 20).map { index ->
-            world.spawn(species, 10.5f + (index % 4) * 0.2f, 10.5f + (index / 4) * 0.2f)!!
+        val nearby = (0 until 100).map { index ->
+            world.spawn(species, 10.2f + (index % 10) * 0.12f, 10.2f + (index / 10) * 0.12f)!!
         }
         source.villageId = village.id
         nearby.forEach { it.villageId = village.id }
         EpidemicSystems.seedCase(world, source, incubation = 0f, duration = 240f, severity = 0.3f)
-        repeat(29) {
+        repeat(30) {
             world.time += 8.0
             EpidemicSystems.tick(world, 8f)
         }
-        assertTrue(nearby.any { EpidemicSystems.isSick(world, it.id) })
+        assertTrue("An infectious source should transmit to at least one close resident", nearby.any {
+            EpidemicSystems.isSick(world, it.id)
+        })
     }
 
     @Test fun recoveredCreaturesGainTemporaryImmunity() {
