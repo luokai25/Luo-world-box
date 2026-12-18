@@ -31,13 +31,17 @@ class EpidemicSystemsTest {
         source.villageId = village.id
         nearby.forEach { it.villageId = village.id }
         EpidemicSystems.seedCase(world, source, incubation = 0f, duration = 240f, severity = 0.3f)
+        var observedTransmission = false
         repeat(30) {
             world.time += 8.0
             EpidemicSystems.tick(world, 8f)
+            // Capture transmission during the simulation. A secondary case may incubate,
+            // become infectious, and recover before the final observation.
+            if (nearby.any { EpidemicSystems.isSick(world, it.id) }) {
+                observedTransmission = true
+            }
         }
-        assertTrue("An infectious source should transmit to at least one close resident", nearby.any {
-            EpidemicSystems.isSick(world, it.id)
-        })
+        assertTrue("An infectious source should transmit to at least one close resident during the observation window", observedTransmission)
     }
 
     @Test fun recoveredCreaturesGainTemporaryImmunity() {
