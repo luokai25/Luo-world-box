@@ -3317,118 +3317,138 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (tower in TowerSystems.towers(w)) {
             val cx = ox + tower.x * s
             val baseY = oy + tower.y * s
-            val rise = tower.riseProgress.coerceIn(0f, 1f)
-            val eased = 1f - (1f - rise) * (1f - rise) * (1f - rise)
-            val towerWidth = (34f + 22f * eased) * dp
-            val towerHeight = (18f + 222f * eased) * dp
-            val topY = baseY - towerHeight
-            if (cx + towerWidth * 1.5f < 0f || cx - towerWidth * 1.5f > width ||
-                baseY < -20f * dp || topY > height + 30f * dp) continue
-            val pulse = 0.86f + 0.14f * sin(w.time * 2.1 + tower.id).toFloat()
+            if (cx < -180f * dp || cx > width + 180f * dp ||
+                baseY < -190f * dp || baseY > height + 190f * dp) continue
 
-            // Expanding ground sigil and fissures: the land reacts before the tower clears the earth.
-            fill.color = 0x2449DFFF
-            oval.set(cx - towerWidth * (0.95f + rise * 0.7f), baseY - 8f * dp,
-                cx + towerWidth * (0.95f + rise * 0.7f), baseY + 12f * dp)
+            // The tower is a permanent, solid landmark. Emergence no longer scales
+            // the structure from a tiny point or changes the camera framing.
+            val reveal = tower.riseProgress.coerceIn(0f, 1f)
+            val alpha = (150f + 105f * reveal).toInt().coerceIn(0, 255)
+            val buildingW = 104f * dp
+            val buildingH = 154f * dp
+            val left = cx - buildingW * 0.5f
+            val right = cx + buildingW * 0.5f
+            val top = baseY - buildingH
+            val stoneDark = (alpha shl 24) or 0x00201F25
+            val marbleWhite = (alpha shl 24) or 0x00E9E7E2
+            val marbleMid = (alpha shl 24) or 0x00B9B7B2
+            val blackMarble = (alpha shl 24) or 0x003A3940
+            val carvedShadow = (alpha shl 24) or 0x005B5960
+
+            // Ruined courtyard and broad stepped foundation.
+            fill.color = 0x30202028
+            oval.set(left - 19f * dp, baseY - 7f * dp, right + 19f * dp, baseY + 13f * dp)
             canvas.drawOval(oval, fill)
+            fill.color = stoneDark
+            canvas.drawRect(left - 13f * dp, baseY - 15f * dp, right + 13f * dp, baseY + 3f * dp, fill)
+            fill.color = marbleMid
+            canvas.drawRect(left - 8f * dp, baseY - 20f * dp, right + 8f * dp, baseY - 13f * dp, fill)
+            fill.color = blackMarble
+            canvas.drawRect(left - 4f * dp, baseY - 24f * dp, right + 4f * dp, baseY - 18f * dp, fill)
+
+            // Main rectangular marble hall: alternating black and white stone bays.
+            fill.color = blackMarble
+            canvas.drawRect(left, top + 25f * dp, right, baseY - 23f * dp, fill)
+            val bayW = buildingW / 8f
+            for (bay in 0 until 8) {
+                fill.color = if (bay % 2 == 0) marbleWhite else blackMarble
+                val x1 = left + bay * bayW
+                canvas.drawRect(x1, top + 29f * dp, x1 + bayW + 0.6f * dp, baseY - 25f * dp, fill)
+            }
+
+            // Heavy marble corner pillars and carved horizontal courses.
+            for (side in 0..1) {
+                val px = if (side == 0) left + 7f * dp else right - 13f * dp
+                fill.color = marbleWhite
+                canvas.drawRect(px, top + 32f * dp, px + 6f * dp, baseY - 26f * dp, fill)
+                fill.color = carvedShadow
+                canvas.drawRect(px + 4.5f * dp, top + 32f * dp, px + 6f * dp, baseY - 26f * dp, fill)
+                fill.color = marbleMid
+                canvas.drawRect(px - 2f * dp, top + 28f * dp, px + 8f * dp, top + 34f * dp, fill)
+                canvas.drawRect(px - 2f * dp, baseY - 31f * dp, px + 8f * dp, baseY - 25f * dp, fill)
+            }
+            fill.color = marbleWhite
+            canvas.drawRect(left - 5f * dp, top + 21f * dp, right + 5f * dp, top + 31f * dp, fill)
+            fill.color = blackMarble
+            canvas.drawRect(left - 3f * dp, top + 31f * dp, right + 3f * dp, top + 35f * dp, fill)
+
+            // Broken pediment, deliberately asymmetrical ruin damage.
+            val pediment = Path().apply {
+                moveTo(left - 5f * dp, top + 22f * dp)
+                lineTo(left + 12f * dp, top + 5f * dp)
+                lineTo(cx - 8f * dp, top + 11f * dp)
+                lineTo(cx + 7f * dp, top - 1f * dp)
+                lineTo(right + 5f * dp, top + 22f * dp)
+                close()
+            }
+            fill.color = blackMarble
+            canvas.drawPath(pediment, fill)
+            val innerPediment = Path().apply {
+                moveTo(left + 5f * dp, top + 20f * dp)
+                lineTo(left + 17f * dp, top + 10f * dp)
+                lineTo(cx - 7f * dp, top + 15f * dp)
+                lineTo(cx + 7f * dp, top + 5f * dp)
+                lineTo(right - 5f * dp, top + 20f * dp)
+                close()
+            }
+            fill.color = marbleWhite
+            canvas.drawPath(innerPediment, fill)
+
+            // Deep-set entrance and alternating marble door jambs.
+            fill.color = blackMarble
+            canvas.drawRoundRect(cx - 16f * dp, baseY - 57f * dp, cx + 16f * dp,
+                baseY - 22f * dp, 13f * dp, 13f * dp, fill)
+            fill.color = marbleWhite
+            canvas.drawRect(cx - 19f * dp, baseY - 28f * dp, cx - 15f * dp, baseY - 22f * dp, fill)
+            canvas.drawRect(cx + 15f * dp, baseY - 28f * dp, cx + 19f * dp, baseY - 22f * dp, fill)
+            fill.color = 0xFF09090D.toInt()
+            canvas.drawRoundRect(cx - 10f * dp, baseY - 48f * dp, cx + 10f * dp,
+                baseY - 22f * dp, 9f * dp, 9f * dp, fill)
+
+            // Eleven arc bands preserve the visible 99-floor identity.
             stroke.style = Paint.Style.STROKE
-            stroke.color = 0xCC83E8FF.toInt()
-            stroke.strokeWidth = 1.5f * dp
-            canvas.drawOval(oval, stroke)
-            for (i in 0 until 12) {
-                val angle = i * 0.523599f + w.time.toFloat() * 0.035f
-                val inner = towerWidth * 0.22f
-                val outer = towerWidth * (0.45f + rise * 0.75f)
-                stroke.color = if (i % 2 == 0) 0xCC8CEBFF.toInt() else 0x99D9B7FF.toInt()
-                stroke.strokeWidth = (0.8f + rise) * dp
-                canvas.drawLine(cx + cos(angle) * inner, baseY,
-                    cx + cos(angle) * outer, baseY + sin(angle) * outer * 0.22f, stroke)
-            }
-
-            // Heavy foundation and a dark, stepped celestial shaft.
-            fill.color = 0xFF172A3D.toInt()
-            canvas.drawRoundRect(cx - towerWidth * 0.72f, baseY - 12f * dp,
-                cx + towerWidth * 0.72f, baseY + 4f * dp, 4f * dp, 4f * dp, fill)
-            fill.color = 0xFF263F5B.toInt()
-            canvas.drawRoundRect(cx - towerWidth * 0.50f, topY, cx + towerWidth * 0.50f,
-                baseY - 8f * dp, 5f * dp, 5f * dp, fill)
-            fill.color = 0xFF456987.toInt()
-            canvas.drawRect(cx - towerWidth * 0.37f, topY + 3f * dp,
-                cx + towerWidth * 0.37f, baseY - 8f * dp, fill)
-            fill.color = 0xFF172B43.toInt()
-            canvas.drawRect(cx - towerWidth * 0.11f, topY + 3f * dp,
-                cx + towerWidth * 0.11f, baseY - 8f * dp, fill)
-
-            // Ninety-nine individually drawn floor bands, grouped into eleven brighter arc thresholds.
-            for (floor in 1..99) {
-                val fy = baseY - 8f * dp - (towerHeight - 8f * dp) * floor / 99f
-                stroke.color = if (floor % 9 == 0) 0xFFFFD98A.toInt() else 0x887BCBEA.toInt()
-                stroke.strokeWidth = if (floor % 9 == 0) 1.35f * dp else 0.48f * dp
-                canvas.drawLine(cx - towerWidth * 0.39f, fy, cx + towerWidth * 0.39f, fy, stroke)
-            }
+            stroke.strokeWidth = 1f * dp
             for (arc in 1..11) {
-                val fy = baseY - 8f * dp - (towerHeight - 8f * dp) * (arc * 9f / 99f)
-                oval.set(cx - towerWidth * 0.59f, fy - 1.5f * dp,
-                    cx + towerWidth * 0.59f, fy + 1.5f * dp)
-                stroke.color = 0xFFFFD98A.toInt()
-                stroke.strokeWidth = 1.5f * dp
-                canvas.drawOval(oval, stroke)
+                val y = baseY - 25f * dp - (buildingH - 58f * dp) * arc / 11f
+                stroke.color = if (arc % 2 == 0) marbleWhite else marbleMid
+                canvas.drawLine(left + 15f * dp, y, right - 15f * dp, y, stroke)
             }
 
-            // Nine illuminated rune windows and the entrance gate.
-            for (row in 0..8) {
-                val wy = baseY - towerHeight * ((row + 0.5f) / 9f)
-                fill.color = if (row % 3 == 0) 0xFFFFD78A.toInt() else 0xFF79E6FF.toInt()
-                canvas.drawRoundRect(cx - towerWidth * 0.31f, wy - 2.2f * dp,
-                    cx - towerWidth * 0.19f, wy + 2.2f * dp, 1.5f * dp, 1.5f * dp, fill)
-                canvas.drawRoundRect(cx + towerWidth * 0.19f, wy - 2.2f * dp,
-                    cx + towerWidth * 0.31f, wy + 2.2f * dp, 1.5f * dp, 1.5f * dp, fill)
-            }
-            fill.color = 0xFF081827.toInt()
-            canvas.drawRoundRect(cx - towerWidth * 0.22f, baseY - 31f * dp,
-                cx + towerWidth * 0.22f, baseY - 8f * dp, towerWidth * 0.20f,
-                towerWidth * 0.20f, fill)
-            stroke.color = 0xFFFFD98A.toInt()
-            stroke.strokeWidth = 2f * dp
-            canvas.drawRoundRect(cx - towerWidth * 0.22f, baseY - 31f * dp,
-                cx + towerWidth * 0.22f, baseY - 8f * dp, towerWidth * 0.20f,
-                towerWidth * 0.20f, stroke)
-
-            // Summit crown and skyward beam.
-            stroke.color = 0xFFFFE7A6.toInt()
-            stroke.strokeWidth = 2f * dp
-            canvas.drawLine(cx, topY - 27f * dp, cx, topY + 8f * dp, stroke)
-            canvas.drawLine(cx - towerWidth * 0.24f, topY + 13f * dp, cx, topY - 15f * dp, stroke)
-            canvas.drawLine(cx + towerWidth * 0.24f, topY + 13f * dp, cx, topY - 15f * dp, stroke)
-            fill.color = (min(180, (90f + 80f * pulse).toInt()) shl 24) or 0x00A9E8FF
-            canvas.drawRect(cx - 1.2f * dp, topY - 28f * dp, cx + 1.2f * dp, topY - 5f * dp, fill)
-            addPaint.color = 0x66BDEFFF
-            canvas.drawCircle(cx, topY - 15f * dp, 5f * dp * pulse, addPaint)
-
-            // Nine orbiting spirit runes and drifting dust make the emergence feel alive.
-            for (rune in 0 until 9) {
-                val angle = w.time.toFloat() * 0.42f + rune * 0.698132f
-                val radius = towerWidth * (0.66f + 0.08f * sin(w.time * 0.7 + rune).toFloat())
-                val py = baseY - towerHeight * (0.16f + (rune % 6) * 0.12f)
-                addPaint.color = if (rune % 3 == 0) 0xD9FFE4A3.toInt() else 0xC47DDFFF.toInt()
-                canvas.drawCircle(cx + cos(angle) * radius, py, (1.4f + rune % 3) * dp, addPaint)
-            }
-            for (dust in 0 until 12) {
-                val angle = w.time.toFloat() * 0.28f + dust * 0.523599f
-                val radius = towerWidth * (0.8f + 0.25f * sin(w.time * 0.8 + dust).toFloat())
-                fill.color = 0x99D7F4FF.toInt()
-                canvas.drawCircle(cx + cos(angle) * radius, baseY + sin(angle) * 4f * dp,
-                    (0.7f + dust % 3 * 0.35f) * dp, fill)
-            }
-
+            // Engraved face plaque: 99 above the unmistakable RUINS inscription.
+            fill.color = blackMarble
+            canvas.drawRoundRect(cx - 29f * dp, top + 43f * dp, cx + 29f * dp,
+                top + 75f * dp, 2f * dp, 2f * dp, fill)
+            stroke.color = marbleMid
+            stroke.strokeWidth = 1f * dp
+            canvas.drawRect(cx - 29f * dp, top + 43f * dp, cx + 29f * dp, top + 75f * dp, stroke)
             text.style = Paint.Style.FILL
             text.textAlign = Paint.Align.CENTER
-            text.color = 0xFFFFE6A5.toInt()
-            text.textSize = 10f * dp
-            canvas.drawText("99 FLOORS", cx, topY - 32f * dp, text)
-            text.color = 0xFFE0F5FF.toInt()
-            text.textSize = 8f * dp
-            canvas.drawText("TOWER OF TRIALS", cx, baseY + 19f * dp, text)
+            text.color = marbleWhite
+            text.textSize = 15f * dp
+            text.typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+            canvas.drawText("99", cx, top + 57f * dp, text)
+            text.textSize = 7.5f * dp
+            canvas.drawText("RUINS", cx, top + 69f * dp, text)
+
+            // Fallen marble blocks around the base make it read as an ancient ruin.
+            val rubble = arrayOf(
+                floatArrayOf(-57f, -8f, 12f, 8f), floatArrayOf(48f, -5f, 9f, 6f),
+                floatArrayOf(-43f, 4f, 7f, 5f), floatArrayOf(34f, 6f, 13f, 5f)
+            )
+            for ((index, block) in rubble.withIndex()) {
+                fill.color = if (index % 2 == 0) marbleMid else blackMarble
+                canvas.save()
+                canvas.rotate(if (index % 2 == 0) -12f else 9f,
+                    cx + block[0] * dp, baseY + block[1] * dp)
+                canvas.drawRect(cx + block[0] * dp, baseY + block[1] * dp,
+                    cx + (block[0] + block[2]) * dp, baseY + (block[1] + block[3]) * dp, fill)
+                canvas.restore()
+            }
+
+            text.color = marbleWhite
+            text.textSize = 7f * dp
+            text.typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+            canvas.drawText("TOWER OF 99 TRIALS", cx, baseY + 25f * dp, text)
         }
         stroke.style = Paint.Style.STROKE
         fill.style = Paint.Style.FILL
