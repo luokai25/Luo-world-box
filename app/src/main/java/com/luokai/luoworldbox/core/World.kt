@@ -694,6 +694,9 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         for (idx in 0 until n) {
             val c = creatures[idx]
             if (!c.alive) continue
+            if (c.islandTravelCooldown > 0f) {
+                c.islandTravelCooldown = (c.islandTravelCooldown - dt).coerceAtLeast(0f)
+            }
             if (c.id in towerChallengers) continue
             val sp = c.sp
             val ix = c.x.toInt().coerceIn(0, w - 1)
