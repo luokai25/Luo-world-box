@@ -123,7 +123,7 @@ object BuildingEvolutionRenderer {
         line(canvas, bounds.left + u, bounds.bottom - u, bounds.right - u, top, wood, a, max(1f, u * 0.35f))
         line(canvas, bounds.right - u, bounds.bottom - u, bounds.left + u, top, wood, a, max(1f, u * 0.35f))
         val phase = (time * 5.0).toFloat()
-        p.style = Paint.Style.FILL; p.color = color(0xFFD8B36C, a)
+        p.style = Paint.Style.FILL; p.color = color(0xFFD8B36C.toInt(), a)
         canvas.drawCircle(bounds.centerX() + sin(phase) * u * 2f, top + u * 2f, max(1f, u * 0.42f), p)
     }
 }
