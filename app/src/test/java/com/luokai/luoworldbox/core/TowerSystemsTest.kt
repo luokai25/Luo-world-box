@@ -69,6 +69,19 @@ class TowerSystemsTest {
     }
 
     @Test
+    fun towerPlacementValidatesItsWholeFourBySixTileFootprint() {
+        val w = world()
+        // Water under the rear edge must reject the whole structure even when
+        // the entrance/anchor tile itself is dry.
+        w.setTile(20 * w.w + 23, Tile.DEEP)
+        assertFalse(TowerSystems.plant(w, 24.5f, 24.5f))
+        assertTrue(TowerSystems.plant(w, 32.5f, 24.5f))
+        assertEquals(1, TowerSystems.towers(w).size)
+        assertEquals(4f, TowerSystems.WORLD_FOOTPRINT_WIDTH, 0.001f)
+        assertEquals(6f, TowerSystems.WORLD_FOOTPRINT_HEIGHT, 0.001f)
+    }
+
+    @Test
     fun threeTrialPhasesRewardDifferentCreatureBuilds() {
         val durable = Creature(81, Sp.ORC.id, 20f, 20f, true).also {
             it.realm = 1
