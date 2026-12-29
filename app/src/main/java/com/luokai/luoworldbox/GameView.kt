@@ -4888,7 +4888,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawRoundRect(statusCard, 5f * dp, 5f * dp, fill)
         text.textAlign = Paint.Align.LEFT
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        text.textSize = 8f * dp
+        text.textSize = 9f * dp
         text.color = 0xFFC6A66B.toInt()
         canvas.drawText("STATUSES", statusCard.left + 6f * dp, statusCard.top + 10f * dp, text)
         val healthRatio = (c.hp / c.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f)
@@ -4908,7 +4908,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val statusW = (statusCard.width() - 14f * dp) / statuses.size
         for (i in statuses.indices) {
             val x = statusCard.left + 7f * dp + i * statusW
-            text.textSize = 6.2f * dp
+            text.textSize = 8f * dp
             val alert = i == 0 && healthRatio < 0.5f || i == 1 && (c.burning > 0f || c.infected >= 0f || c.frozen > 0f || c.mad > 0f)
             text.color = if (alert) 0xFFD66B68.toInt() else 0xFF80B99A.toInt()
             canvas.drawText(fitPanelSingleLine(statuses[i], statusW - 3f * dp), x, statusCard.top + 27f * dp, text)
@@ -4928,7 +4928,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val inventoryW = (inventoryCard.width() - 14f * dp) / 4f
         for (i in inventory.indices) {
             val x = inventoryCard.left + 7f * dp + i * inventoryW
-            text.textSize = 7f * dp
+            text.textSize = 8.5f * dp
             text.color = 0xFFF0F1F4.toInt()
             canvas.drawText(fitPanelSingleLine(inventory[i], inventoryW - 4f * dp), x, inventoryCard.top + 27f * dp, text)
         }
@@ -5166,7 +5166,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 stroke.strokeWidth = 0.7f * dp
                 canvas.drawRoundRect(tile, 4f * dp, 4f * dp, stroke)
                 text.textAlign = Paint.Align.LEFT
-                text.textSize = 6.5f * dp
+                text.textSize = 8f * dp
                 text.color = 0xFFA3AAB4.toInt()
                 canvas.drawText(overviewTiles[i].first, left + 4f * dp, top + 9f * dp, text)
                 text.textSize = 9f * dp
