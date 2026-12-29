@@ -1,6 +1,7 @@
 package com.luokai.luoworldbox.core
 
 import java.util.WeakHashMap
+import com.luo.luoworldbox.core.SpatialIslandWorldLayout
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -106,12 +107,8 @@ object IslandWorldTravelSystems {
         val destinationId = if (destination === parent) -1 else
             IslandWorldSystems.allWorlds(parent).firstOrNull { it.second === destination }?.first ?: return false
         val landing = findLanding(destination, creature, destination.w * 0.5f, destination.h * 0.5f) ?: return false
-        val incomingId = destination.allocateTransferCreatureId()
-        if (!destination.canAcceptTransferredCreature(creature, incomingId, landing.first, landing.second)) return false
+        if (!destination.canAcceptTransferredCreature(creature, Int.MIN_VALUE, landing.first, landing.second)) return false
 
-        val worlds = ArrayList<World>(1 + parent.islands.size)
-        worlds.add(parent)
-        IslandWorldSystems.allWorlds(parent).forEach { worlds.add(it.second) }
         fun center(world: World): Pair<Float, Float> {
             if (world === parent) return parent.w * 0.5f to parent.h * 0.5f
             val placement = SpatialIslandWorldLayout.placements(
