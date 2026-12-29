@@ -227,12 +227,16 @@ object TowerSystems {
         val halfWidth = WORLD_FOOTPRINT_WIDTH * 0.5f
         if (x < 8f || y < WORLD_FOOTPRINT_HEIGHT + 1f ||
             x >= world.w - 8f || y >= world.h - 8f) return false
-        val left = kotlin.math.floor(x - halfWidth).toInt()
-        val right = kotlin.math.floor(x + halfWidth).toInt()
-        val top = kotlin.math.floor(y - WORLD_FOOTPRINT_HEIGHT).toInt()
-        val bottom = kotlin.math.floor(y).toInt()
-        // Validate the complete building footprint, not just its entrance tile.
-        for (tileY in top..bottom) for (tileX in left..right) {
+        // Snap the entrance to its containing tile, then reserve exactly the
+        // declared number of whole tiles. Half-open ranges avoid accidental +1 rows.
+        val anchorX = kotlin.math.floor(x).toInt()
+        val anchorY = kotlin.math.floor(y).toInt()
+        val left = anchorX - WORLD_FOOTPRINT_WIDTH.toInt() / 2
+        val rightExclusive = left + WORLD_FOOTPRINT_WIDTH.toInt()
+        val top = anchorY - WORLD_FOOTPRINT_HEIGHT.toInt() + 1
+        val bottomExclusive = anchorY + 1
+        // Validate every occupied tile, not just the entrance tile.
+        for (tileY in top until bottomExclusive) for (tileX in left until rightExclusive) {
             if (!world.inBounds(tileX, tileY)) return false
             val ground = world.tileAt(tileX, tileY)
             if (Tile.isWater(ground) || ground == Tile.LAVA) return false
