@@ -37,6 +37,8 @@ object IslandWorldTravelSystems {
         if (source === destination) return false
         val creature = source.creatures.firstOrNull { it.id == creatureId && it.alive } ?: return false
         if (!canCrossVoid(creature) || creature.islandTravelCooldown > 0f) return false
+        // A creature cannot leave while a live 99-Tower trial owns its simulation state.
+        if (TowerSystems.isChallenging(source, creatureId)) return false
         val landing = findLanding(destination, creature, preferredX, preferredY) ?: return false
 
         // Ensure source-side lineage records exist before changing the creature's world-local ID.
