@@ -91,6 +91,11 @@ class Creature(
     // Progression toward crossing the dimensional void between independent world boxes.
     var islandTravelSkill: Float = 0f
     var islandTravelCooldown: Float = 0f
+    // A journey is persisted on the creature so saving mid-flight never loses the traveller.
+    var islandTravelling: Boolean = false
+    var islandTravelTargetId: Int = -1
+    var islandTravelProgress: Float = 0f
+    var islandTravelDuration: Float = 0f
 
     val isAdult: Boolean get() = age >= sp.adultAge
     val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat() * (1f + towerPower.coerceIn(0f, 40f) * 0.025f)
