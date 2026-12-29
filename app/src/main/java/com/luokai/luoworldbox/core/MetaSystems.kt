@@ -215,17 +215,19 @@ object MetaSystems {
             }
         }
         family.members.add(newId)
-        val mother = original.motherId.takeIf { to.people.containsKey(it) } ?: -1
-        val father = original.fatherId.takeIf { to.people.containsKey(it) } ?: -1
+        // Parent IDs are world-local; never bind them to an unrelated resident
+        // who happens to have the same numeric ID in the destination.
         val imported = MetaPerson(
             newId, original.name, original.speciesId, family.id,
-            original.bornYear, mother, father, original.generation
+            original.bornYear, -1, -1, original.generation
         )
         imported.deathYear = original.deathYear
         to.people[newId] = imported
         from.people.remove(oldId)
         from.families.values.forEach { it.members.remove(oldId) }
-        partnerMap(source).remove(oldId)
+        val sourcePartners = partnerMap(source)
+        val formerPartner = sourcePartners.remove(oldId)
+        if (formerPartner != null) sourcePartners.remove(formerPartner)
     }
 
     private fun fingerprint(world: World): String = listOf(
