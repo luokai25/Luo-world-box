@@ -5,7 +5,7 @@ package com.luokai.luoworldbox
  * They are UI-only state managers; world simulation remains owned by GameView.
  */
 object LuoUIControllers {
-    class NavigationStack<T>(private val maxDepth: Int = 12) {
+    class PanelManager<T>(private val maxDepth: Int = 12) {
         private val entries = java.util.ArrayDeque<T>()
 
         val isEmpty: Boolean
@@ -23,7 +23,7 @@ object LuoUIControllers {
         fun clear() = entries.clear()
     }
 
-    class DialogPauseController {
+    class WorldPauseManager {
         private var depth = 0
         private var wasPausedBeforeFirstDialog = false
 
@@ -46,3 +46,13 @@ object LuoUIControllers {
         }
     }
 }
+    object InputManager {
+        const val LONG_PRESS_MS = 420L
+
+        fun isTap(durationMs: Long, moved: Boolean): Boolean =
+            !moved && durationMs < LONG_PRESS_MS
+
+        fun isLongPress(durationMs: Long, moved: Boolean): Boolean =
+            !moved && durationMs >= LONG_PRESS_MS
+    }
+
