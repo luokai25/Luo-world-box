@@ -199,6 +199,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_CAMERA_TOPDOWN = 15
     private val MODE_CAMERA_FIT = 16
     @Volatile private var panelOpen = false
+    @Volatile private var panelTransition = 1f
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
     @Volatile private var panelSubtitle = ""
@@ -864,6 +865,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelMenuEntries = emptyList()
         panelScroll = 0f
         panelOpen = true
+        panelTransition = 0f
         mode = MODE_PANEL
         invalidate()
     }
@@ -1431,6 +1433,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             frameDt = dt
             last = now
             while (true) { (cmds.poll() ?: break).run() }
+            if (panelOpen && panelTransition < 1f) panelTransition = (panelTransition + dt * 8.5f).coerceAtMost(1f)
             var ti = 0
             while (ti < toasts.size) {
                 toastLife[ti] = toastLife[ti] - dt
@@ -4754,13 +4757,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun panelRect(): RectF {
         val top = max(18f * dp, height * 0.035f)
         val bottom = min(height - 18f * dp, height * 0.965f)
-        return if (width > height) {
+        val base = if (width > height) {
             val panelWidth = min(width * 0.48f, 520f * dp)
             RectF(width - panelWidth - 12f * dp, top, width - 12f * dp, bottom)
         } else {
             RectF(width * 0.035f, max(48f * dp, height * 0.075f),
                 width * 0.965f, min(height - 32f * dp, height * 0.94f))
         }
+        val slide = (1f - panelTransition.coerceIn(0f, 1f)) * (base.width() + 20f * dp)
+        return RectF(base.left + slide, base.top, base.right + slide, base.bottom)
     }
 
     private fun wrapPanelLines(body: String, maxWidth: Float): List<String> {
