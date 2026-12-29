@@ -273,6 +273,52 @@ class MainActivity : Activity(), GameView.Host {
         })
     }
 
+    /**
+     * Centered, scrollable modal for top-level management menus. Object dossiers
+     * continue to use the in-world side inspector; global control rooms use this.
+     */
+    private fun showAtlasModal(title: String, subtitle: String, entries: List<AtlasEntry>) {
+        val root = LuoUIComponents.verticalContent(this, 16)
+        val secondaryLabels = ArrayList<TextView>()
+        val intro = LuoUIComponents.label(this, subtitle, primary = false, sizeSp = 13f)
+        secondaryLabels.add(intro)
+        root.addView(intro)
+        var dialog: AlertDialog? = null
+        for (entry in entries) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                isClickable = true
+                isFocusable = true
+                minimumHeight = dp(68)
+                setPadding(dp(13), dp(9), dp(13), dp(9))
+                background = LuoUITheme.interactiveSurface(this@MainActivity, LuoUITheme.SECONDARY, 10f)
+                setOnClickListener {
+                    dialog?.dismiss()
+                    entry.action()
+                }
+            }
+            card.addView(LuoUIComponents.label(this, entry.title, primary = true, sizeSp = 15f))
+            val metric = LuoUIComponents.label(this, entry.metric, primary = false, sizeSp = 10f)
+            val detail = LuoUIComponents.label(this, entry.detail, primary = false, sizeSp = 12f)
+            secondaryLabels.add(metric)
+            secondaryLabels.add(detail)
+            card.addView(metric)
+            card.addView(detail)
+            root.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
+        }
+        val content = LuoUIComponents.scrollable(this, root)
+        dialog = present(AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(content)
+            .setNegativeButton("Close", null))
+        // The dialog's generic tree pass gives all text a readable default;
+        // reapply hierarchy colors for subtitles and descriptive metadata.
+        secondaryLabels.forEach { LuoUITheme.styleText(it, primary = false) }
+    }
+
     private fun showAtlasText(title: String, subtitle: String, body: String) {
         view.showPanel(title, subtitle + "\n\n" + body)
     }
@@ -322,7 +368,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("💾  Save & load", "WORLD ARCHIVE", "Manage the three manual save slots") { showSaveHub() },
             AtlasEntry("⚙️  Settings & help", "INTERFACE", "Map layers, minimap, sound, controls and project information") { showSettingsHub() }
         )
-        showAtlasPanel("LUO WORLD ATLAS", "A living-world control room • Select a record or system to inspect", entries)
+        showAtlasModal("LUO WORLD ATLAS", "A living-world control room • Select a record or system to inspect", entries)
     }
 
     private fun showCreatorControls() {
@@ -420,7 +466,7 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showWorldCreatorStudio() {
-        showAtlasPanel("WORLD CREATOR STUDIO", "Direct authority over the living world", listOf(
+        showAtlasModal("WORLD CREATOR STUDIO", "Direct authority over the living world", listOf(
             AtlasEntry("⌛  Choose world age", "SEVEN WORLD AGES", "Immediately move the simulation into any age, from Hope to Wonders") { showCreatorAgePicker() },
             AtlasEntry("🏛  Civilization focus", "FIVE GLOBAL DIRECTIONS", "Guide all current settlements toward balanced, scholarly, spiritual, martial or mercantile priorities") { showCreatorFocusPicker() },
             AtlasEntry("🧬  Evolution surge", "WORLD-WIDE CREATURE BLESSING", "Awaken latent talent, assign elemental affinity to newly awakened creatures, restore qi and mana, and heal the living") { applyEvolutionSurge() },
@@ -1257,21 +1303,21 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showRulesHub() {
-        showAtlasPanel("WORLD LAWS & AGES", "The rules and eras that shape this world's evolution", listOf(
+        showAtlasModal("WORLD LAWS & AGES", "The rules and eras that shape this world's evolution", listOf(
             AtlasEntry("⚖️  World laws", "SIMULATION RULES", "Aging, hunger, reproduction, fire, war, immortality and explosive creatures") { showLaws() },
             AtlasEntry("⌛  World ages", "SEVEN WORLD AGES", "Inspect the current age and the conditions of the next transition") { showAges() }
         ))
     }
 
     private fun showSaveHub() {
-        showAtlasPanel("WORLD ARCHIVE", "Preserve, restore and continue your worlds", listOf(
+        showAtlasModal("WORLD ARCHIVE", "Preserve, restore and continue your worlds", listOf(
             AtlasEntry("💾  Save current world", "THREE MANUAL SLOTS + AUTOSAVE", "Write the current simulation to a save slot") { showSlots(true) },
             AtlasEntry("📂  Load a world", "RESTORE A SAVED WORLD", "Choose one of your existing save slots") { showSlots(false) }
         ))
     }
 
     private fun showSettingsHub() {
-        showAtlasPanel("SETTINGS & HELP", "Interface controls and project information", listOf(
+        showAtlasModal("SETTINGS & HELP", "Interface controls and project information", listOf(
             AtlasEntry("🗺  Kingdom borders", if (view.showBorders) "ON" else "OFF", "Toggle colored political borders on the world map") {
                 view.showBorders = !view.showBorders
                 prefs.edit().putBoolean("borders", view.showBorders).apply()
@@ -1490,11 +1536,11 @@ class MainActivity : Activity(), GameView.Host {
     // ------------------------------------------------------------------ new world
     private fun showTemplates() {
         val entries = Templates.ALL.mapIndexed { index, template ->
-            CanvasMenuEntry(template.name, "WORLD PRESET ${index + 1}", "Generate a world using the ${template.name} terrain, climate and starting conditions") {
+            AtlasEntry(template.name, "WORLD PRESET ${index + 1}", "Generate a world using the ${template.name} terrain, climate and starting conditions") {
                 showConfig(template)
             }
         }
-        view.showCanvasMenu("CREATE A NEW WORLD", "Choose a world foundation. Detailed generation controls open next.", entries)
+        showAtlasModal("CREATE A NEW WORLD", "Choose a world foundation. Detailed generation controls open next.", entries)
     }
 
     private fun showConfig(t: Template) {
