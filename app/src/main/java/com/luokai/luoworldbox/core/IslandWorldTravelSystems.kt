@@ -2,6 +2,7 @@ package com.luokai.luoworldbox.core
 
 import java.util.WeakHashMap
 import com.luo.luoworldbox.core.SpatialIslandWorldLayout
+import com.luokai.luoworldbox.core.civ.Content
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -104,11 +105,17 @@ object IslandWorldTravelSystems {
     @Synchronized
     fun beginJourney(parent: World, source: World, destination: World, creature: Creature): Boolean {
         if (source === destination || creature.islandTravelling ||
-            source.creatures.none { it === creature } || !canCrossVoid(creature) ||
+            source.creatures.none { it === creature } ||
             creature.islandTravelCooldown > 0f || TowerSystems.isChallenging(source, creature.id)) return false
+        val sourceGate = nearestTransitGate(source, creature.x, creature.y)
+        val destinationGate = firstTransitGate(destination)
+        val naturalCrossing = canCrossVoid(creature)
+        if (!naturalCrossing && (sourceGate == null || destinationGate == null)) return false
         val destinationId = if (destination === parent) -1 else
             IslandWorldSystems.allWorlds(parent).firstOrNull { it.second === destination }?.first ?: return false
-        val landing = findLanding(destination, creature, destination.w * 0.5f, destination.h * 0.5f) ?: return false
+        val arrival = if (!naturalCrossing && destinationGate != null) destinationGate
+            else destination.w * 0.5f to destination.h * 0.5f
+        val landing = findLanding(destination, creature, arrival.first, arrival.second) ?: return false
         if (!destination.canAcceptTransferredCreature(creature, Int.MIN_VALUE, landing.first, landing.second)) return false
 
         fun center(world: World): Pair<Float, Float> {
@@ -189,7 +196,7 @@ object IslandWorldTravelSystems {
                 if (affinityGain > 0f) {
                     creature.islandTravelSkill = (creature.islandTravelSkill + affinityGain * CHECK_INTERVAL).coerceAtMost(1f)
                 }
-                if (!canCrossVoid(creature)) continue
+                if (!canCrossVoid(creature) && nearestTransitGate(source, creature.x, creature.y) == null) continue
                 val weight = 1f + creature.islandTravelSkill * 3f
                 candidateWeightTotal += weight
                 if (source.rnd.nextFloat() * candidateWeightTotal < weight) candidate = creature
@@ -197,11 +204,51 @@ object IslandWorldTravelSystems {
             val traveller = candidate ?: continue
             val chance = (0.006f + traveller.islandTravelSkill * 0.012f).coerceAtMost(0.02f)
             if (source.rnd.nextFloat() >= chance) continue
-            val destinations = worlds.filter { it !== source }
+            val natural = canCrossVoid(traveller)
+            val destinations = worlds.filter {
+                it !== source && (natural || firstTransitGate(it) != null)
+            }
             if (destinations.isEmpty()) continue
             val destination = destinations[source.rnd.nextInt(destinations.size)]
             beginJourney(parent, source, destination, traveller)
         }
+    }
+
+    /** Civilization-built dimensional infrastructure: portal gates and celestial gates. */
+    private fun transitGateTypes(): Set<Int> = setOfNotNull(
+        Content.buildingById["portal_gate"]?.index,
+        Content.buildingById["celestial_gate"]?.index,
+        Content.buildingById["spaceport"]?.index
+    )
+
+    private fun nearestTransitGate(world: World, x: Float, y: Float, radius: Float = 22f): Pair<Float, Float>? {
+        val types = transitGateTypes()
+        if (types.isEmpty()) return null
+        val radiusSquared = radius * radius
+        var bestDistance = radiusSquared
+        var best: Pair<Float, Float>? = null
+        for (village in world.villages) for (building in village.buildings) {
+            if (building.type !in types) continue
+            val gx = building.x + 0.5f
+            val gy = building.y + 0.5f
+            val dx = gx - x
+            val dy = gy - y
+            val distance = dx * dx + dy * dy
+            if (distance <= bestDistance) {
+                bestDistance = distance
+                best = gx to gy
+            }
+        }
+        return best
+    }
+
+    private fun firstTransitGate(world: World): Pair<Float, Float>? {
+        val types = transitGateTypes()
+        if (types.isEmpty()) return null
+        for (village in world.villages) for (building in village.buildings) {
+            if (building.type in types) return (building.x + 0.5f) to (building.y + 0.5f)
+        }
+        return null
     }
 
     private fun findLanding(
