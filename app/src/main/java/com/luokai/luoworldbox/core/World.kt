@@ -477,9 +477,14 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         return nextCreatureId++
     }
 
-    fun canAcceptTransferredCreature(creature: Creature): Boolean {
-        if (!creature.alive || !inBounds(creature.x.toInt(), creature.y.toInt())) return false
-        if (creatures.any { it.id == creature.id }) return false
+    fun canAcceptTransferredCreature(
+        creature: Creature,
+        incomingId: Int = creature.id,
+        x: Float = creature.x,
+        y: Float = creature.y
+    ): Boolean {
+        if (!creature.alive || !inBounds(x.toInt(), y.toInt())) return false
+        if (creatures.any { it.id == incomingId }) return false
         val counts = countKind()
         return when (creature.sp.kind) {
             Kind.SAPIENT -> counts[0] < maxSapients
