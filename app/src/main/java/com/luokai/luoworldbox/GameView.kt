@@ -719,7 +719,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun redoEdit() {
         cmds.add(Runnable {
             val edit = if (terrainRedo.isEmpty()) null else terrainRedo.removeLast()
-            val w = world
+            val w = world?.let { interactionWorld(it) }
             if (edit == null || w == null) {
                 toasts.add("No terrain stroke to redo"); toastLife.add(3f)
             } else {
@@ -1524,7 +1524,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     apply(targetWorld, p, lastWx + (wx - lastWx) * t, lastWy + (wy - lastWy) * t)
                 }
             }
-            apply(w, p, wx, wy)
+            apply(targetWorld, p, wx, wy)
             lastApply = nowMs; lastWx = wx; lastWy = wy
         }
     }
@@ -1583,14 +1583,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val placement = parent?.let { activeIslandPlacement(it) }
         val camera = if (placement != null && target !== parent)
             SpatialIslandWorldLayout.localCamera(spatialCamera, placement) else spatialCamera
-        if (target === parent) {
-            val islandHit = SpatialIslandPicker.pick(
-                target.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) },
-                camera, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
-                screenX, screenY, target.time
-            )
-            if (islandHit != null) return null
-        }
         val hit = SpatialTerrainPicker.pick(
             camera, target.w, target.h, target.seed,
             width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
