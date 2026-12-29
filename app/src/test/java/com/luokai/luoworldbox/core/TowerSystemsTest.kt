@@ -233,4 +233,14 @@ class TowerSystemsTest {
         TowerSystems.tick(w, 1000f)
         assertEquals(1f, tower.riseProgress, 0.0001f)
     }
+    @Test
+    fun towerInspectionUsesTheBuildingFootprintInsteadOfAnOversizedRadius() {
+        val w = world()
+        assertTrue(TowerSystems.plant(w, 24f, 24f))
+        val tower = TowerSystems.towers(w).single()
+        assertEquals(tower.id, TowerSystems.nearest(w, 24f, 21f, 0f)?.id)
+        assertEquals(tower.id, TowerSystems.nearest(w, 26.8f, 21f, 1f)?.id)
+        assertTrue(TowerSystems.nearest(w, 32f, 21f, 1f) == null)
+    }
+
 }
