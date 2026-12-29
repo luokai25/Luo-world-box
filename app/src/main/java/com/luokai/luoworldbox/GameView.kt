@@ -3413,7 +3413,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         drawBrush(canvas)
         drawHud(canvas, w)
         if (panelOpen) drawCanvasPanel(canvas)
-        drawNotifications(canvas)
     }
 
     /**
@@ -4497,22 +4496,36 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val tw = max(text.measureText(line1), text.measureText(line2)) + 20 * dp
         roundBox(canvas, width / 2f - tw / 2, barTop - 46 * dp, width / 2f + tw / 2, barTop - 6 * dp, 0xAA101418.toInt(), 0x55FFFFFF)
         text.style = Paint.Style.FILL
-        text.color = 0xFFFFD27AL.toInt()
+        text.color = 0xFFC6A66B.toInt()
         canvas.drawText(line1, width / 2f, barTop - 29 * dp, text)
-        text.color = 0xFFE8E8E8L.toInt()
+        text.color = 0xFFF0F1F4.toInt()
         canvas.drawText(line2, width / 2f, barTop - 12 * dp, text)
 
-        // event toasts (top left, under the brush button)
-        text.textSize = 12f * dp
+        // Compact notification cards: unobtrusive, readable, and consistent with LuoUI.
         text.textAlign = Paint.Align.LEFT
-        for (i in toasts.indices) {
-            val y = 28 * dp + 46 * dp + 22 * dp + i * 18 * dp
-            val a = (min(1f, toastLife[i]) * 255).toInt()
-            text.style = Paint.Style.STROKE; text.strokeWidth = 3f * dp; text.color = (a shl 24)
-            canvas.drawText(toasts[i], pad, y, text)
-            text.style = Paint.Style.FILL; text.color = (a shl 24) or 0xFFD27A
-            canvas.drawText(toasts[i], pad, y, text)
+        val noticeWidth = min(width * 0.68f, 340f * dp)
+        val noticeHeight = 38f * dp
+        for (i in 0 until min(3, toasts.size)) {
+            val index = toasts.lastIndex - i
+            if (index < 0) continue
+            val alpha = (min(1f, toastLife[index]) * 255f).toInt().coerceIn(80, 255)
+            val left = 14f * dp
+            val top = 76f * dp + i * (noticeHeight + 6f * dp)
+            val card = RectF(left, top, left + noticeWidth, top + noticeHeight)
+            fill.color = (alpha shl 24) or 0x001C2027
+            canvas.drawRoundRect(card, 9f * dp, 9f * dp, fill)
+            stroke.style = Paint.Style.STROKE
+            stroke.strokeWidth = 1f * dp
+            stroke.color = (alpha shl 24) or 0x00555E69
+            canvas.drawRoundRect(card, 9f * dp, 9f * dp, stroke)
+            fill.color = (alpha shl 24) or 0x00C6A66B
+            canvas.drawRoundRect(left + 1f * dp, top + 8f * dp, left + 3f * dp, top + noticeHeight - 8f * dp, 2f * dp, 2f * dp, fill)
+            text.textSize = 11f * dp
+            text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            text.color = (alpha shl 24) or 0x00F0F1F4
+            canvas.drawText(fitPanelSingleLine(toasts[index], noticeWidth - 28f * dp), left + 12f * dp, top + 23f * dp, text)
         }
+        text.typeface = android.graphics.Typeface.DEFAULT
         text.textAlign = Paint.Align.CENTER
 
         // top buttons
@@ -4520,8 +4533,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFF1C2027.toInt(), 0xFF555E69.toInt())
         emoji(canvas, "☰", rect.centerX(), rect.centerY(), 24 * dp)
         brushRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xCC20261E.toInt(), 0xFF6A7A5AL.toInt())
-        fill.color = 0xFF79E7FF.toInt()
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFF1C2027.toInt(), 0xFF555E69.toInt())
+        fill.color = 0xFFC6A66B.toInt()
         val brushPreview = min(18f * dp, (brushSizes[brushIdx] + 0.5f) * 2.2f * dp)
         canvas.drawCircle(rect.centerX(), rect.centerY(), brushPreview, fill)
         text.textSize = 9f * dp
@@ -4553,11 +4566,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             if (redoCount > 0) 0xFF80B99A.toInt() else 0xFF555E69.toInt())
         emoji(canvas, "↷", pad + btn / 2, y1 + btn / 2, 25 * dp)
         val bx = pad + btn + gap
-        roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF1C2027.toInt(), if (paused) 0xFFFFC93CL.toInt() else 0xFF555E69.toInt())
+        roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF1C2027.toInt(), if (paused) 0xFFC6A66B.toInt() else 0xFF555E69.toInt())
         emoji(canvas, if (paused) "▶" else "⏸", bx + btn / 2, y0 + btn / 2, 24 * dp)
         roundBox(canvas, bx, y1, bx + btn, y1 + btn, 0xFF1C2027.toInt(), 0xFF555E69.toInt())
         emoji(canvas, "⏳", bx + btn / 2, y1 + btn / 2 - 5 * dp, 20 * dp)
-        text.textSize = 11f * dp; text.color = 0xFFFFD27AL.toInt()
+        text.textSize = 11f * dp; text.color = 0xFFC6A66B.toInt()
         canvas.drawText("×${speeds[speedIdx] / 4}", bx + btn / 2, y1 + btn - 6 * dp, text)
 
         // powers (clipped)
@@ -4572,14 +4585,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val y = if (row == 0) y0 else y1
             val on = sel?.id == list[i].id
             roundBox(canvas, x, y, x + btn, y + btn,
-                if (on) 0xFF183D40.toInt() else 0xFF1C2027.toInt(),
-                if (on) 0xFF79E7FF.toInt() else 0xFF555E69.toInt())
+                if (on) 0xFF252A32.toInt() else 0xFF1C2027.toInt(),
+                if (on) 0xFFC6A66B.toInt() else 0xFF555E69.toInt())
             drawPowerIcon(canvas, list[i], x + btn / 2, y + btn / 2)
             if (on) {
-                // Cyan corner marker ties the active palette item to its in-world brush preview.
-                fill.color = 0xFF79E7FF.toInt()
+                // Restrained gold marker identifies the active palette item.
+                fill.color = 0xFFC6A66B.toInt()
                 canvas.drawCircle(x + btn - 5f * dp, y + 5f * dp, 3.2f * dp, fill)
-                stroke.color = 0xCCBDF8FF.toInt()
+                stroke.color = 0xFFC6A66B.toInt()
                 stroke.strokeWidth = 1f * dp
                 canvas.drawRoundRect(x + 2f * dp, y + 2f * dp, x + btn - 2f * dp,
                     y + btn - 2f * dp, 7f * dp, 7f * dp, stroke)
@@ -4590,7 +4603,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 13f * dp
         text.style = Paint.Style.STROKE; text.strokeWidth = 3f * dp; text.color = 0xFF000000L.toInt()
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
-        text.style = Paint.Style.FILL; text.color = 0xFFFFA630L.toInt()
+        text.style = Paint.Style.FILL; text.color = 0xFFC6A66B.toInt()
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
     }
 
@@ -5144,52 +5157,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.color = 0xFFA3AAB4.toInt()
         canvas.drawText("CREATURE RECORD  •  DRAG TO SCROLL", p.centerX(), p.bottom - 5f * dp, text)
         fill.style = Paint.Style.FILL
-        stroke.style = Paint.Style.STROKE
-    }
-
-    /**
-     * Lightweight in-world notifications. Drawn above menus so important feedback
-     * remains visible without interrupting the simulation with another dialog.
-     */
-    private fun drawNotifications(canvas: Canvas) {
-        if (toasts.isEmpty() || width <= 0 || height <= 0) return
-        val count = min(3, toasts.size)
-        val maxWidth = min(width * 0.82f, 420f * dp)
-        val cardHeight = 42f * dp
-        val gap = 7f * dp
-        val top = 16f * dp
-        val oldAlign = text.textAlign
-        val oldSize = text.textSize
-        val oldColor = text.color
-        val oldTypeface = text.typeface
-        for (i in 0 until count) {
-            val index = toasts.lastIndex - i
-            if (index < 0) continue
-            val life = toastLife.getOrNull(index) ?: 1f
-            val alpha = (life.coerceIn(0f, 1f) * 255f).toInt().coerceIn(80, 255)
-            val left = (width - maxWidth) / 2f
-            val y = top + i * (cardHeight + gap)
-            val card = RectF(left, y, left + maxWidth, y + cardHeight)
-            shadow.alpha = (70f * alpha / 255f).toInt()
-            canvas.drawRoundRect(card, 10f * dp, 10f * dp, shadow)
-            fill.color = (alpha shl 24) or 0x001C2027
-            canvas.drawRoundRect(card, 10f * dp, 10f * dp, fill)
-            stroke.style = Paint.Style.STROKE
-            stroke.strokeWidth = 1f * dp
-            stroke.color = (alpha shl 24) or 0x00555E69
-            canvas.drawRoundRect(card, 10f * dp, 10f * dp, stroke)
-            fill.color = (alpha shl 24) or 0x00C6A66B
-            canvas.drawRoundRect(left + 1f * dp, y + 9f * dp, left + 3f * dp, y + cardHeight - 9f * dp, 2f * dp, 2f * dp, fill)
-            text.textAlign = Paint.Align.LEFT
-            text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            text.textSize = 12f * dp
-            text.color = (alpha shl 24) or 0x00F0F1F4
-            canvas.drawText(fitPanelSingleLine(toasts[index], maxWidth - 34f * dp), left + 14f * dp, y + 26f * dp, text)
-        }
-        text.textAlign = oldAlign
-        text.textSize = oldSize
-        text.color = oldColor
-        text.typeface = oldTypeface
         stroke.style = Paint.Style.STROKE
     }
 
