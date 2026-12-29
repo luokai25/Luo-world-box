@@ -121,6 +121,34 @@ class IslandWorldSystemsTest {
         assertTrue(traveller.islandTravelCooldown > 0f)
     }
 
+    @Test fun civilizationsCanUseBuiltPortalGatesToCrossTheVoid() {
+        val parent = parentWorld()
+        val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
+        val species = Sp.all.first { it.kind == Kind.SAPIENT }
+        val portalType = com.luokai.luoworldbox.core.civ.Content.buildingById["portal_gate"]!!.index
+        val sourceVillage = Village(701, "Gatehold", species.id, 24f, 24f)
+        sourceVillage.buildings.add(Building(portalType, 24, 24))
+        parent.villages.add(sourceVillage)
+        val destinationVillage = Village(702, "Farhaven", species.id, 60f, 60f)
+        destinationVillage.buildings.add(Building(portalType, 60, 60))
+        islandWorld.villages.add(destinationVillage)
+
+        val traveller = parent.spawn(species, 24.5f, 24.5f, true)!!
+        traveller.realm = 0
+        traveller.talent = 0f
+        assertTrue(!IslandWorldTravelSystems.canCrossVoid(traveller))
+        assertTrue(IslandWorldTravelSystems.beginJourney(parent, parent, islandWorld, traveller))
+        assertTrue(traveller.islandTravelling)
+
+        var safety = 0
+        while (traveller.islandTravelling && safety++ < 200) {
+            IslandWorldTravelSystems.step(parent, 0.5f)
+        }
+        assertTrue("portal journey should complete", !traveller.islandTravelling)
+        assertTrue(parent.creatures.none { it === traveller })
+        assertTrue(islandWorld.creatures.any { it === traveller })
+    }
+
     @Test fun editingIslandTerrainCannotChangeMainWorldTerrain() {
         val parent = parentWorld()
         val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
