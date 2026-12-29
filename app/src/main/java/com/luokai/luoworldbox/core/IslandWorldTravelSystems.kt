@@ -40,6 +40,10 @@ object IslandWorldTravelSystems {
         val landing = findLanding(destination, creature, preferredX, preferredY) ?: return false
 
         if (!destination.canAcceptTransferredCreature(creature)) return false
+        // Ensure source-side lineage records exist before changing the creature's world-local ID.
+        MetaSystems.onSpawn(source, creature)
+        IdentitySystems.onSpawn(source, creature)
+        SubspeciesSystems.onSpawn(source, creature)
         val oldId = creature.id
         val newId = destination.allocateTransferCreatureId()
         if (!source.removeTransferredCreature(creature)) return false
