@@ -192,6 +192,42 @@ object MetaSystems {
         )
     }
 
+    /** Preserve the migrant's recorded name, family and generation across world boundaries. */
+    @Synchronized
+    fun transferCreature(source: World, destination: World, oldId: Int, newId: Int, creature: Creature) {
+        if (source === destination) return
+        val from = state(source)
+        val original = from.people[oldId] ?: register(from, source, creature)
+        val originalFamily = from.families[original.familyId]
+        val to = state(destination)
+        val family = if (originalFamily == null) {
+            createFamily(to, destination, creature, newId, -1)
+        } else {
+            to.families.values.firstOrNull {
+                it.name == originalFamily.name && it.speciesId == originalFamily.speciesId
+            } ?: MetaFamily(
+                to.nextFamilyId++, originalFamily.name, originalFamily.speciesId,
+                originalFamily.foundedYear, newId, -1
+            ).also { copy ->
+                copy.births = originalFamily.births
+                copy.deaths = originalFamily.deaths
+                to.families[copy.id] = copy
+            }
+        }
+        family.members.add(newId)
+        val mother = original.motherId.takeIf { to.people.containsKey(it) } ?: -1
+        val father = original.fatherId.takeIf { to.people.containsKey(it) } ?: -1
+        val imported = MetaPerson(
+            newId, original.name, original.speciesId, family.id,
+            original.bornYear, mother, father, original.generation
+        )
+        imported.deathYear = original.deathYear
+        to.people[newId] = imported
+        from.people.remove(oldId)
+        from.families.values.forEach { it.members.remove(oldId) }
+        partnerMap(source).remove(oldId)
+    }
+
     private fun fingerprint(world: World): String = listOf(
         world.seed, world.w, world.h, world.year, world.time.toBits(),
         world.totalDeaths, world.creatures.size, world.villages.size, world.kingdoms.size
