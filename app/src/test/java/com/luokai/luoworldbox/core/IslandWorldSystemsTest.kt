@@ -53,13 +53,17 @@ class IslandWorldSystemsTest {
         val islandId = parent.islands.single().id
         val islandWorld = IslandWorldSystems.worldFor(parent, islandId)!!
         val species = Sp.all.first { it.kind == Kind.SAPIENT }
-        assertTrue(islandWorld.creatures.any { it.id == 1 })
         val traveller = parent.spawn(species, 24f, 24f, true)!!
         traveller.name = "Astra"
         traveller.realm = 2
         traveller.skill[3] = 47.5f
         traveller.towerPower = 12f
         val oldId = traveller.id
+        if (islandWorld.creatures.none { it.id == oldId }) {
+            val resident = islandWorld.creatures.firstOrNull()
+                ?: islandWorld.spawn(species, 30f, 30f, true)!!
+            resident.id = oldId
+        }
         val sourceIdentity = IdentitySystems.person(parent, oldId)!!
         val sourceFamily = MetaSystems.family(parent, MetaSystems.person(parent, oldId)!!.familyId)!!
         val sourceLineage = SubspeciesSystems.groupForCreature(parent, oldId)!!
