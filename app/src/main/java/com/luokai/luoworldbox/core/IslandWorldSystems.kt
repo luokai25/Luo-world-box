@@ -24,7 +24,11 @@ object IslandWorldSystems {
 
     @Synchronized
     fun ensureWorlds(parent: World): Boolean {
-        if (parent.islands.isEmpty()) return false
+        if (parent.islands.isEmpty()) {
+            val removed = worldsByParent.remove(parent) != null
+            backgroundAccumulators.remove(parent)
+            return removed
+        }
         val worlds = worldsByParent.getOrPut(parent) { LinkedHashMap() }
         var changed = false
         for (island in parent.islands) {
@@ -55,6 +59,7 @@ object IslandWorldSystems {
         // Remove worlds whose parent island was deleted by a future island-management tool.
         val validIds = parent.islands.mapTo(HashSet()) { it.id }
         if (worlds.keys.removeAll { it !in validIds }) changed = true
+        backgroundAccumulators[parent]?.keys?.removeAll { it !in validIds }
         return changed
     }
 
