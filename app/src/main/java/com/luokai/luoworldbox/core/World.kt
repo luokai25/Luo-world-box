@@ -477,16 +477,20 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         return nextCreatureId++
     }
 
-    /** Add a fully initialized migrant without resetting its learned traits or inventory. */
-    fun addTransferredCreature(creature: Creature): Boolean {
+    fun canAcceptTransferredCreature(creature: Creature): Boolean {
         if (!creature.alive || !inBounds(creature.x.toInt(), creature.y.toInt())) return false
         if (creatures.any { it.id == creature.id }) return false
         val counts = countKind()
-        when (creature.sp.kind) {
-            Kind.SAPIENT -> if (counts[0] >= maxSapients) return false
-            Kind.MONSTER -> if (counts[3] >= maxMonsters) return false
-            else -> if (counts[1] + counts[2] >= maxAnimals) return false
+        return when (creature.sp.kind) {
+            Kind.SAPIENT -> counts[0] < maxSapients
+            Kind.MONSTER -> counts[3] < maxMonsters
+            else -> counts[1] + counts[2] < maxAnimals
         }
+    }
+
+    /** Add a fully initialized migrant without resetting its learned traits or inventory. */
+    fun addTransferredCreature(creature: Creature): Boolean {
+        if (!canAcceptTransferredCreature(creature)) return false
         creatures.add(creature)
         if (creature.id >= nextCreatureId) nextCreatureId = creature.id + 1
         kindCountCache?.let { it[creature.sp.kind.ordinal]++ }
