@@ -1391,8 +1391,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         invalidate()
     }
 
+    private fun dismissPanelForAction() {
+        // Replace the current menu with its chosen destination without consuming
+        // the parent's history entry. Back can still return to that parent.
+        panelOpen = false
+        panelMenu = false
+        panelMenuEntries = emptyList()
+        panelPortrait = null
+        panelHealth = -1f
+        panelCreature = null
+        panelCreatureTab = 0
+        panelScroll = 0f
+        mode = MODE_NONE
+        invalidate()
+    }
+
     fun closePanelIfOpen(): Boolean {
-        if (!panelOpen) return false
+        val wasOpen = panelOpen
         val previous = panelHistory.pop()
         if (previous != null) {
             panelTitle = previous.title
@@ -1413,6 +1428,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             invalidate()
             return true
         }
+        if (!wasOpen) return false
         panelOpen = false
         panelMenu = false
         panelMenuEntries = emptyList()
@@ -2588,7 +2604,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 ev.y >= bodyTop && ev.y <= bodyBottom
                             if (insideCard && index in panelMenuEntries.indices) {
                                 val action = panelMenuEntries[index].action
-                                closePanelIfOpen()
+                                dismissPanelForAction()
                                 action()
                             }
                         }
