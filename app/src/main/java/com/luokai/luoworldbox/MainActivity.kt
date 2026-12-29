@@ -60,7 +60,7 @@ class MainActivity : Activity(), GameView.Host {
     private lateinit var appUpdateManager: AppUpdateManager
     private val dialogPauseController = LuoUIControllers.WorldPauseManager()
     private val modalBackStack = LuoUIControllers.PanelManager<() -> Unit>(16)
-    private var modalNavigationSuppression = 0
+    private val navigationDismissDialogs = java.util.WeakHashMap<AlertDialog, Boolean>()
 
     private val prefs by lazy { getSharedPreferences("luo", MODE_PRIVATE) }
 
@@ -185,7 +185,8 @@ class MainActivity : Activity(), GameView.Host {
             // only after the final dialog has closed.
             dialogPauseController.closed()?.let { restored -> view.appPaused = restored }
             enterImmersive()
-            if (modalNavigationSuppression == 0) {
+            val dismissedForNavigation = navigationDismissDialogs.remove(d) == true
+            if (!dismissedForNavigation) {
                 val restoreParent = modalBackStack.pop()
                 if (restoreParent != null) {
                     window.decorView.post {
@@ -308,9 +309,10 @@ class MainActivity : Activity(), GameView.Host {
                 setOnClickListener {
                     // Keep this menu in the back stack while its destination opens.
                     modalBackStack.push { showAtlasModal(title, subtitle, entries) }
-                    modalNavigationSuppression++
-                    dialog?.dismiss()
-                    modalNavigationSuppression = (modalNavigationSuppression - 1).coerceAtLeast(0)
+                    dialog?.let {
+                        navigationDismissDialogs[it] = true
+                        it.dismiss()
+                    }
                     entry.action()
                 }
             }
