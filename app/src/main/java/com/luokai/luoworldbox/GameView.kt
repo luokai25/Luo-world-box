@@ -1409,6 +1409,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             panelMenuEntries = previous.entries
             panelScroll = previous.scroll
             panelOpen = true
+            panelTransition = 0f
             mode = MODE_PANEL
             invalidate()
             return true
@@ -5165,8 +5166,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fill.style = Paint.Style.FILL
         fill.color = 0xA900060A.toInt()
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
-        // Creature, settlement, kingdom and illustrated building dossiers share the
-        // carved green inspection frame; plain notices retain the neutral atlas frame.
+        // Every dossier uses the same restrained graphite surface and silver outline.
         val creatureSkin = panelCreature != null || panelMenu || panelPortrait != null
         fill.color = if (creatureSkin) 0xFF14171C.toInt() else 0xFF14171C.toInt()
         canvas.drawRoundRect(p, 18f * dp, 18f * dp, fill)
@@ -5270,7 +5270,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawLine(close.right - 13f * dp, close.top + 13f * dp, close.left + 13f * dp, close.bottom - 13f * dp, stroke)
 
         val body = RectF(p.left + 17f * dp, headerBottom + 12f * dp, p.right - 17f * dp, p.bottom - 18f * dp)
-        fill.color = if (creatureSkin) 0xFF29352D.toInt() else 0xFF1C2027.toInt()
+        fill.color = 0xFF1C2027.toInt()
         canvas.drawRoundRect(body, 9f * dp, 9f * dp, fill)
         val creaturePanel = panelCreature
         if (creaturePanel != null) {
@@ -5349,7 +5349,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (heading) {
                     val section = RectF(body.left + 8f * dp, y - 15f * dp,
                         body.right - 8f * dp, y + 7f * dp)
-                    fill.color = 0xFF293A32.toInt()
+                    fill.color = 0xFF252A32.toInt()
                     canvas.drawRoundRect(section, 5f * dp, 5f * dp, fill)
                     fill.color = 0xFFC6A66B.toInt()
                     canvas.drawRoundRect(section.left, section.top + 3f * dp,
