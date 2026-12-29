@@ -60,6 +60,7 @@ import com.luo.luoworldbox.core.SpatialIslandWorldLayout
 import com.luo.luoworldbox.core.SpatialIslandWorldPlacement
 import com.luokai.luoworldbox.core.IslandWorldSystems
 import com.luokai.luoworldbox.core.IslandWorldTravelSystems
+import com.luokai.luoworldbox.core.RoadSystems
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
@@ -123,6 +124,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private data class IslandTerrainCache(
         val world: World, val camera: Camera3DState,
         val viewportWidth: Float, val viewportHeight: Float,
+        val maxSamples: Int,
         val frame: com.luo.luoworldbox.core.SpatialTerrainFrame
     )
     private val cachedIslandTerrains = HashMap<Int, IslandTerrainCache>()
@@ -1954,17 +1956,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
 
             val localCamera = SpatialIslandWorldLayout.localCamera(camera, placement)
+            val isActiveIsland = activeIslandWorldId == placement.islandId
+            // A large archipelago must not render 6,500 terrain samples for every tiny
+            // remote box. Full detail is reserved for the box currently being explored.
+            val sampleBudget = if (isActiveIsland) 6500 else 1100
             val cachedIsland = cachedIslandTerrains[placement.islandId]
             val rebuildIslandTerrain = cachedIsland == null || cachedIsland.world !== islandWorld ||
                 cachedIsland.camera != localCamera || cachedIsland.viewportWidth != viewportWidth ||
-                cachedIsland.viewportHeight != viewportHeight || islandWorld.dirtyMax >= islandWorld.dirtyMin
+                cachedIsland.viewportHeight != viewportHeight || cachedIsland.maxSamples != sampleBudget ||
+                islandWorld.dirtyMax >= islandWorld.dirtyMin
             val islandTerrain = if (rebuildIslandTerrain) {
                 com.luo.luoworldbox.core.SpatialTerrainViewport.build(
                     islandWorld.w, islandWorld.h, localCamera, islandWorld.seed,
-                    viewportWidth, viewportHeight, maxTerrainSamples = 6500
+                    viewportWidth, viewportHeight, maxTerrainSamples = sampleBudget
                 ) { x, y -> islandWorld.tileAt(x, y) }.also { built ->
                     cachedIslandTerrains[placement.islandId] = IslandTerrainCache(
-                        islandWorld, localCamera, viewportWidth, viewportHeight, built
+                        islandWorld, localCamera, viewportWidth, viewportHeight, sampleBudget, built
                     )
                     islandWorld.clearDirty()
                 }
@@ -1982,18 +1989,71 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     else islandLighting.terrainTopIntensity
                 )
                 canvas.drawPath(path, fill)
-                if (quad.isVerticalFace) {
+                if (!quad.isVerticalFace) {
+                    val roadSurface = RoadSystems.surfaceAt(islandWorld, index)
+                    if (roadSurface != 0) {
+                        fill.color = RoadSystems.groundColor(base, roadSurface, quad.tileX, quad.tileY)
+                        canvas.drawPath(path, fill)
+                    }
+                } else {
                     stroke.color = 0x66301810
                     stroke.strokeWidth = max(0.55f * dp, 0.65f)
                     canvas.drawPath(path, stroke)
                 }
             }
 
+            // Render real settlement structures as small raised buildings on the box surface.
+            var renderedBuildings = 0
+            val buildingLimit = if (isActiveIsland) 280 else 60
+            val wallPalette = intArrayOf(0xFF8A7865.toInt(), 0xFF777F89.toInt(), 0xFF9A805E.toInt(), 0xFF697C84.toInt())
+            for (village in islandWorld.villages) {
+                if (renderedBuildings >= buildingLimit) break
+                val roofColor = islandWorld.kingdomById(village.kingdomId)?.color ?: 0xFF9E7655.toInt()
+                for (building in village.buildings) {
+                    if (renderedBuildings >= buildingLimit) break
+                    if (!islandWorld.inBounds(building.x, building.y)) continue
+                    val cx = left + building.x + 0.5f
+                    val cy = top + building.y + 0.5f
+                    val baseA = transform.project(cx - 0.30f, cy - 0.30f, 0.30f)
+                    val baseB = transform.project(cx + 0.30f, cy - 0.30f, 0.30f)
+                    val baseC = transform.project(cx + 0.30f, cy + 0.30f, 0.30f)
+                    val baseD = transform.project(cx - 0.30f, cy + 0.30f, 0.30f)
+                    val roofHeight = 0.9f + building.level.coerceIn(1, 8) * 0.12f
+                    val roofA = transform.project(cx - 0.30f, cy - 0.30f, roofHeight)
+                    val roofB = transform.project(cx + 0.30f, cy - 0.30f, roofHeight)
+                    val roofC = transform.project(cx + 0.30f, cy + 0.30f, roofHeight)
+                    val roofD = transform.project(cx - 0.30f, cy + 0.30f, roofHeight)
+                    if (roofA.x < -12f * dp || roofA.x > width + 12f * dp ||
+                        roofA.y < -12f * dp || roofA.y > height + 12f * dp) continue
+                    val wall = wallPalette[Math.floorMod(building.type * 7 + building.level, wallPalette.size)]
+                    path.reset()
+                    path.moveTo(baseA.x, baseA.y); path.lineTo(baseB.x, baseB.y)
+                    path.lineTo(roofB.x, roofB.y); path.lineTo(roofA.x, roofA.y); path.close()
+                    fill.color = wall
+                    canvas.drawPath(path, fill)
+                    path.reset()
+                    path.moveTo(baseB.x, baseB.y); path.lineTo(baseC.x, baseC.y)
+                    path.lineTo(roofC.x, roofC.y); path.lineTo(roofB.x, roofB.y); path.close()
+                    fill.color = TileRender.scale(wall, 0.72f)
+                    canvas.drawPath(path, fill)
+                    path.reset()
+                    path.moveTo(roofA.x, roofA.y); path.lineTo(roofB.x, roofB.y)
+                    path.lineTo(roofC.x, roofC.y); path.lineTo(roofD.x, roofD.y); path.close()
+                    fill.color = roofColor
+                    canvas.drawPath(path, fill)
+                    stroke.color = 0xAA111820.toInt()
+                    stroke.strokeWidth = 0.65f * dp
+                    canvas.drawPath(path, stroke)
+                    renderedBuildings++
+                }
+            }
+
             // The box is a living world: show its settlements and moving organisms,
             // not just a terrain thumbnail.
             var renderedCreatures = 0
+            val creatureLimit = if (isActiveIsland) 700 else 120
             for (creature in islandWorld.creatures) {
-                if (!creature.alive || renderedCreatures >= 700) continue
+                if (!creature.alive || renderedCreatures >= creatureLimit) continue
                 val point = transform.project(left + creature.x, top + creature.y, 0.85f)
                 if (point.x < -8f * dp || point.x > width + 8f * dp ||
                     point.y < -8f * dp || point.y > height + 8f * dp) continue
@@ -2010,7 +2070,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 fill.color = tint
                 canvas.drawCircle(point.x, point.y, radius, fill)
             }
-            for (village in islandWorld.villages.take(80)) {
+            for (village in islandWorld.villages.take(if (isActiveIsland) 80 else 22)) {
                 val center = transform.project(left + village.cx, top + village.cy, 1.4f)
                 if (center.x < -12f * dp || center.x > width + 12f * dp ||
                     center.y < -12f * dp || center.y > height + 12f * dp) continue
