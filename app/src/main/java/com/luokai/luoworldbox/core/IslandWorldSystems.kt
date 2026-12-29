@@ -19,6 +19,7 @@ object IslandWorldSystems {
     const val MINI_WORLD_SIZE_INDEX = 2 // 128x128: enough room for a small ecosystem.
     private const val SIDEcar_VERSION = 1
     private val worldsByParent = WeakHashMap<World, LinkedHashMap<Int, World>>()
+    private val backgroundAccumulators = WeakHashMap<World, HashMap<Int, Float>>()
 
     @Synchronized
     fun ensureWorlds(parent: World): Boolean {
@@ -110,10 +111,38 @@ object IslandWorldSystems {
         ensureWorlds(parent)
     }
 
+    /**
+     * Island worlds remain alive when the player is elsewhere. The active box receives
+     * normal fixed-step updates; remote boxes receive a coarser 4 Hz simulation budget.
+     */
+    @Synchronized
+    fun step(parent: World, dt: Float, activeIslandId: Int = -1) {
+        if (dt <= 0f) return
+        val worlds = worldsByParent[parent] ?: return
+        val accumulators = backgroundAccumulators.getOrPut(parent) { HashMap() }
+        for ((id, islandWorld) in worlds) {
+            if (id == activeIslandId) {
+                accumulators[id] = 0f
+                islandWorld.step(dt)
+            } else {
+                val accumulated = (accumulators[id] ?: 0f) + dt
+                if (accumulated >= BACKGROUND_STEP_SECONDS) {
+                    islandWorld.step(accumulated.coerceAtMost(0.5f))
+                    accumulators[id] = 0f
+                } else {
+                    accumulators[id] = accumulated
+                }
+            }
+        }
+    }
+
     @Synchronized
     fun forget(parent: World) {
         worldsByParent.remove(parent)
+        backgroundAccumulators.remove(parent)
     }
+
+    private const val BACKGROUND_STEP_SECONDS = 0.25f
 
     private fun sidecar(directory: File, slot: String): File =
         File(directory, "$slot.island-worlds-v1")
