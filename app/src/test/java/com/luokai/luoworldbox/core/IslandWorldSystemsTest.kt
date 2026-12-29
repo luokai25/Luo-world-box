@@ -91,6 +91,36 @@ class IslandWorldSystemsTest {
         assertTrue(!IslandWorldTravelSystems.transferCreature(islandWorld, parent, traveller.id))
     }
 
+    @Test fun dimensionalCrossingTakesTimeAndTransfersOnlyOnArrival() {
+        val parent = parentWorld()
+        val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
+        val species = Sp.all.first { it.kind == Kind.SAPIENT }
+        val traveller = parent.spawn(species, 24f, 24f, true)!!
+        traveller.name = "Wayfarer"
+        traveller.realm = 2
+
+        assertTrue(IslandWorldTravelSystems.beginJourney(parent, parent, islandWorld, traveller))
+        assertTrue(traveller.islandTravelling)
+        assertTrue(traveller.islandTravelProgress > 0f)
+        assertTrue(parent.creatures.any { it === traveller })
+        assertTrue(islandWorld.creatures.none { it === traveller })
+
+        val initialProgress = traveller.islandTravelProgress
+        IslandWorldTravelSystems.step(parent, 0.5f)
+        assertTrue(traveller.islandTravelProgress < initialProgress)
+        assertTrue(parent.creatures.any { it === traveller })
+
+        var safety = 0
+        while (traveller.islandTravelling && safety++ < 200) {
+            IslandWorldTravelSystems.step(parent, 0.5f)
+        }
+        assertTrue("journey should complete within the bounded test window", !traveller.islandTravelling)
+        assertTrue(parent.creatures.none { it === traveller })
+        assertTrue(islandWorld.creatures.any { it === traveller })
+        assertEquals("Wayfarer", traveller.name)
+        assertTrue(traveller.islandTravelCooldown > 0f)
+    }
+
     @Test fun editingIslandTerrainCannotChangeMainWorldTerrain() {
         val parent = parentWorld()
         val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
@@ -110,6 +140,10 @@ class IslandWorldSystemsTest {
             islandWorld.time = 123.5
             val sapient = Sp.all.first { it.kind == Kind.SAPIENT }
             val traveller = islandWorld.spawn(sapient, 20f, 20f, true)!!
+            traveller.islandTravelling = true
+            traveller.islandTravelTargetId = -1
+            traveller.islandTravelProgress = 12.5f
+            traveller.islandTravelDuration = 20f
             val identityBefore = IdentitySystems.person(islandWorld, traveller.id)!!
             val familyBefore = MetaSystems.person(islandWorld, traveller.id)!!
             val subspeciesBefore = SubspeciesSystems.groupForCreature(islandWorld, traveller.id)!!
@@ -124,6 +158,11 @@ class IslandWorldSystemsTest {
             assertNotNull(restoredIsland)
             assertEquals(123.5, restoredIsland!!.time, 0.0001)
             assertEquals(islandWorld.tiles[0], restoredIsland.tiles[0])
+            val restoredTraveller = restoredIsland.creatures.first { it.name == traveller.name }
+            assertTrue(restoredTraveller.islandTravelling)
+            assertEquals(-1, restoredTraveller.islandTravelTargetId)
+            assertEquals(12.5f, restoredTraveller.islandTravelProgress, 0.0001f)
+            assertEquals(20f, restoredTraveller.islandTravelDuration, 0.0001f)
             val restoredIdentity = IdentitySystems.person(restoredIsland, traveller.id)
             val restoredFamily = MetaSystems.person(restoredIsland, traveller.id)
             val restoredSubspecies = SubspeciesSystems.groupForCreature(restoredIsland, traveller.id)
