@@ -5,7 +5,7 @@ import java.io.Serializable
 import java.util.Random
 
 class Creature(
-    val id: Int,
+    var id: Int,
     var spId: Int,
     var x: Float,
     var y: Float,
@@ -88,6 +88,9 @@ class Creature(
     var divineTrainingClock: Float = 0f
     var divineSuccessor: Boolean = false
     var divineAscended: Boolean = false
+    // Progression toward crossing the dimensional void between independent world boxes.
+    var islandTravelSkill: Float = 0f
+    var islandTravelCooldown: Float = 0f
 
     val isAdult: Boolean get() = age >= sp.adultAge
     val maxHp: Float get() = sp.hp * Math.pow(Content.REALMS[realm.coerceIn(0, 10)].powerMul.toDouble(), 0.85).toFloat() * (1f + towerPower.coerceIn(0f, 40f) * 0.025f)
