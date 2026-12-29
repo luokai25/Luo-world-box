@@ -2,11 +2,16 @@ package com.luokai.luoworldbox
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CompoundButton
+import android.widget.EditText
+import android.widget.SeekBar
 import android.widget.TextView
 
 /**
@@ -39,6 +44,7 @@ object LuoUITheme {
             val width = (context.resources.displayMetrics.widthPixels - 32f * density).toInt()
             window.setLayout(width.coerceAtLeast(1), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         }
+        dialog.window?.decorView?.let { styleDialogTree(it, context) }
         val titleId = context.resources.getIdentifier("alertTitle", "id", "android")
         if (titleId != 0) dialog.findViewById<TextView>(titleId)?.apply {
             setTextColor(TEXT)
@@ -60,6 +66,45 @@ object LuoUITheme {
                 background = surface(context, SECONDARY, 10f)
                 stateListAnimator = null
             }
+        }
+    }
+
+    private fun styleDialogTree(view: View, context: Context) {
+        val density = context.resources.displayMetrics.density
+        when (view) {
+            is EditText -> {
+                view.setTextColor(TEXT)
+                view.setHintTextColor(MUTED)
+                view.textSize = 15f
+                view.background = surface(context, SECONDARY, 9f)
+                view.setPadding((12f * density).toInt(), (9f * density).toInt(),
+                    (12f * density).toInt(), (9f * density).toInt())
+            }
+            is CompoundButton -> {
+                view.setTextColor(TEXT)
+                view.textSize = 14f
+                view.buttonTintList = ColorStateList.valueOf(GOLD)
+                view.minHeight = (48f * density).toInt()
+            }
+            is SeekBar -> {
+                view.progressTintList = ColorStateList.valueOf(GOLD)
+                view.thumbTintList = ColorStateList.valueOf(TEXT)
+            }
+            is Button -> {
+                view.setTextColor(TEXT)
+                view.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                view.isAllCaps = false
+                view.minHeight = (48f * density).toInt()
+                view.stateListAnimator = null
+            }
+            is TextView -> {
+                view.setTextColor(TEXT)
+                view.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                view.textSize = 14f
+            }
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) styleDialogTree(view.getChildAt(index), context)
         }
     }
 
