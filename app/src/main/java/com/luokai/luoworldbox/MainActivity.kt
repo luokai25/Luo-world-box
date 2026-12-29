@@ -58,8 +58,7 @@ class MainActivity : Activity(), GameView.Host {
     private lateinit var view: GameView
     private lateinit var sfx: Sfx
     private lateinit var appUpdateManager: AppUpdateManager
-    private var openDialogs = 0
-    private var appPausedBeforeDialogs = false
+    private val dialogPauseController = LuoUIControllers.DialogPauseController()
 
     private val prefs by lazy { getSharedPreferences("luo", MODE_PRIVATE) }
 
@@ -123,7 +122,7 @@ class MainActivity : Activity(), GameView.Host {
     override fun onResume() {
         super.onResume()
         enterImmersive()
-        if (::view.isInitialized) view.appPaused = openDialogs > 0
+        if (::view.isInitialized) view.appPaused = dialogPauseController.isOpen
         if (::appUpdateManager.isInitialized) appUpdateManager.onResume()
     }
 
@@ -174,14 +173,12 @@ class MainActivity : Activity(), GameView.Host {
     // ------------------------------------------------------------------ dialog plumbing
     private fun present(b: AlertDialog.Builder): AlertDialog {
         val d = b.create()
-        if (openDialogs == 0) appPausedBeforeDialogs = view.appPaused
-        openDialogs++
+        dialogPauseController.opened(view.appPaused)
         view.appPaused = true
         d.setOnDismissListener {
-            openDialogs = (openDialogs - 1).coerceAtLeast(0)
-            // Restore the exact pre-dialog state instead of always unpausing.
-            // This keeps an already-paused simulation or lifecycle pause intact.
-            if (openDialogs == 0) view.appPaused = appPausedBeforeDialogs
+            // Nested dialogs share one pause lease and restore the original state
+            // only after the final dialog has closed.
+            dialogPauseController.closed()?.let { restored -> view.appPaused = restored }
             enterImmersive()
         }
         d.show()
