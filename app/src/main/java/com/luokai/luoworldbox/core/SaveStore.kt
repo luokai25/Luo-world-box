@@ -97,9 +97,9 @@ object SaveStore {
                 IndustrialChemistrySystems.load(dir, slot, w)
                 MedicalSystems.load(dir, slot, w)
                 EpidemicSystems.load(dir, slot, w)
-                IslandWorldSystems.load(dir, slot, w)
                 // Legacy worlds are upgraded once; the sidecar marker preserves intentional zero-island saves.
                 if (!marker.exists() && w.islands.isEmpty()) WorldGen.ensureSkyIslands(w)
+                IslandWorldSystems.load(dir, slot, w)
                 // Rebuild derived building and district effects for old and new saves.
                 for (v in w.villages) w.civRecompute(v)
                 w.markAllDirty()
