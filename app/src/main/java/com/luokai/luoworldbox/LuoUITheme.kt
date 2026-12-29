@@ -127,10 +127,10 @@ object LuoUITheme {
             }
             is Switch -> {
                 view.setTextColor(TEXT)
-                view.textSize = 14f
+                view.textSize = Typography.BodySp
                 view.thumbTintList = ColorStateList.valueOf(TEXT)
                 view.trackTintList = ColorStateList.valueOf(BORDER)
-                view.minHeight = (48f * density).toInt()
+                view.minHeight = (Spacing.TouchTargetDp * density).toInt()
             }
             is CompoundButton -> {
                 view.setTextColor(TEXT)
@@ -169,7 +169,7 @@ object LuoUITheme {
         view.setTextColor(if (destructive) DANGER else if (selected) GOLD else TEXT)
         view.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         view.isAllCaps = false
-        view.minHeight = (48f * context.resources.displayMetrics.density).toInt()
+        view.minHeight = (Spacing.TouchTargetDp * context.resources.displayMetrics.density).toInt()
         view.background = interactiveSurface(context, if (selected) SECONDARY else ELEVATED, Shapes.ButtonRadiusDp)
         view.stateListAnimator = null
     }
