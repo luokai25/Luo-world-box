@@ -60,8 +60,11 @@ object CreatureMotionRenderer {
         canvas.rotate(angle + pose.flightBank * 10f)
         canvas.scale(unit * (0.88f + age * 0.12f), unit * (0.84f + age * 0.16f))
         // Contact shadow stays on the ground while the body rises or jumps.
-        fill(0x30251D, (a * (if (flying || pose.mode == CreatureMotionMode.JUMP) 0.32f else 0.55f)).toInt())
-        oval.set(-0.60f, 0.31f, 0.60f, 0.53f); canvas.drawOval(oval, paint)
+        val contact = pose.footContact.coerceIn(0f, 1f)
+        val shadowStrength = if (flying || pose.mode == CreatureMotionMode.JUMP || pose.mode == CreatureMotionMode.FALL) 0.22f else 0.24f + contact * 0.34f
+        fill(0x30251D, (a * shadowStrength).toInt())
+        val shadowWidth = 0.40f + contact * 0.20f
+        oval.set(-shadowWidth, 0.31f, shadowWidth, 0.53f); canvas.drawOval(oval, paint)
 
         if (sapient) {
             drawHumanoid(canvas, c, pose, body, dark, light, a)
@@ -137,7 +140,7 @@ object CreatureMotionRenderer {
                     stroke(0xD5DCE5, a, 0.075f); canvas.drawLine(tipX-0.04f, tipY-0.10f, tipX+0.10f, tipY+0.10f, paint)
                     stroke(0xF0D28A, a, 0.09f); canvas.drawLine(handX-0.04f, handY+0.02f, handX+0.08f, handY-0.08f, paint)
                 }
-                c.job == com.luokai.luoworldbox.core.Job.WOOD -> {
+                c.job == com.luokai.luoworldbox.core.Job.WOOD || p.mode == CreatureMotionMode.CHOP -> {
                     stroke(0xAAB5C1, a, 0.12f); canvas.drawLine(tipX-0.10f,tipY-0.10f,tipX+0.06f,tipY+0.08f,paint)
                     ellipse(canvas,tipX+0.04f,tipY-0.03f,0.10f,0.15f,0xAEB8C2,a)
                 }
@@ -145,9 +148,23 @@ object CreatureMotionRenderer {
                     stroke(0xB9C3CE,a,0.075f); canvas.drawLine(tipX-0.15f,tipY-0.09f,tipX+0.15f,tipY+0.03f,paint)
                     stroke(0xD7E0E8,a,0.065f); canvas.drawLine(tipX-0.13f,tipY-0.11f,tipX+0.13f,tipY+0.01f,paint)
                 }
-                c.job == com.luokai.luoworldbox.core.Job.FARM -> {
+                c.job == com.luokai.luoworldbox.core.Job.FARM || p.mode == CreatureMotionMode.FARM -> {
                     stroke(0xD5DCE5,a,0.045f); canvas.drawLine(tipX,tipY,tipX+0.22f,tipY-0.10f,paint)
                     canvas.drawArc(tipX+0.08f,tipY-0.20f,tipX+0.30f,tipY+0.04f,190f,150f,false,paint)
+                }
+                c.job == com.luokai.luoworldbox.core.Job.SMITH || p.mode == CreatureMotionMode.SMITH -> {
+                    stroke(0x805638, a, 0.06f); canvas.drawLine(tipX, tipY, tipX + 0.18f, tipY - 0.12f, paint)
+                    stroke(0xC6D0DA, a, 0.12f); canvas.drawLine(tipX + 0.12f, tipY - 0.16f, tipX + 0.28f, tipY - 0.08f, paint)
+                    fill(0xFFC27A, (a * (0.35f + abs(sin(p.phase)) * 0.55f)).toInt())
+                    canvas.drawCircle(tipX + 0.27f, tipY - 0.12f, 0.045f, paint)
+                }
+                c.job == com.luokai.luoworldbox.core.Job.SCHOLAR || p.mode == CreatureMotionMode.STUDY -> {
+                    fill(0xE5D8B5, a); canvas.drawRoundRect(tipX - 0.12f, tipY - 0.10f, tipX + 0.12f, tipY + 0.10f, 0.025f, 0.025f, paint)
+                    stroke(0x80613E, a, 0.018f); canvas.drawLine(tipX - 0.06f, tipY - 0.04f, tipX + 0.06f, tipY - 0.04f, paint)
+                }
+                c.job == com.luokai.luoworldbox.core.Job.MERCHANT || p.mode == CreatureMotionMode.TRADE -> {
+                    fill(0xA87943, a); canvas.drawRoundRect(tipX - 0.09f, tipY - 0.07f, tipX + 0.11f, tipY + 0.10f, 0.04f, 0.04f, paint)
+                    stroke(0xE3C88E, a, 0.025f); canvas.drawLine(tipX - 0.04f, tipY - 0.07f, tipX + 0.05f, tipY - 0.14f, paint)
                 }
                 c.job == com.luokai.luoworldbox.core.Job.MAGE || c.job == com.luokai.luoworldbox.core.Job.PRIEST || c.job == com.luokai.luoworldbox.core.Job.CULTIVATOR -> {
                     stroke(0xB99AE8,a,0.06f); canvas.drawLine(tipX,tipY,tipX+0.08f,tipY-0.15f,paint)

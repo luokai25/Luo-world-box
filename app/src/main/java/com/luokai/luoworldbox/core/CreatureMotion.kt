@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Render-only action state. Nothing here is serialized, preserving old world saves. */
-enum class CreatureMotionMode { IDLE, WALK, RUN, SPRINT, JUMP, CLIMB, SWIM, FLY, CRAWL, WORK, ATTACK, SWORD, ARCHERY, MINE, BUILD, CAST, CULTIVATE, MEDITATE, SLEEP, FALL }
+enum class CreatureMotionMode { IDLE, WALK, RUN, SPRINT, JUMP, CLIMB, SWIM, FLY, CRAWL, WORK, CHOP, FARM, HUNT, SMITH, STUDY, TRADE, ATTACK, SWORD, ARCHERY, MINE, BUILD, CAST, CULTIVATE, MEDITATE, SLEEP, FALL }
 
 data class CreatureMotionPose(
     val mode: CreatureMotionMode, val phase: Float, val stride: Float, val bob: Float, val lean: Float,
@@ -36,8 +36,14 @@ object CreatureMotion {
             c.chase != null && job == Job.HUNT -> CreatureMotionMode.ARCHERY
             c.chase != null && job == Job.SOLDIER -> CreatureMotionMode.SWORD
             c.chase != null -> CreatureMotionMode.ATTACK
+            c.act == Act.WORK && job == Job.WOOD -> CreatureMotionMode.CHOP
+            c.act == Act.WORK && job == Job.FARM -> CreatureMotionMode.FARM
             c.act == Act.WORK && job == Job.MINE -> CreatureMotionMode.MINE
             c.act == Act.WORK && job == Job.BUILD -> CreatureMotionMode.BUILD
+            c.act == Act.WORK && job == Job.HUNT -> CreatureMotionMode.HUNT
+            c.act == Act.WORK && job == Job.SMITH -> CreatureMotionMode.SMITH
+            c.act == Act.WORK && job == Job.SCHOLAR -> CreatureMotionMode.STUDY
+            c.act == Act.WORK && job == Job.MERCHANT -> CreatureMotionMode.TRADE
             c.act == Act.WORK && (job == Job.MAGE || job == Job.PRIEST) -> CreatureMotionMode.CAST
             c.act == Act.WORK && job == Job.CULTIVATOR -> CreatureMotionMode.CULTIVATE
             c.act == Act.WORK -> CreatureMotionMode.WORK
@@ -79,7 +85,9 @@ object CreatureMotion {
             CreatureMotionMode.SWIM -> 5.5f
             CreatureMotionMode.FLY -> 7.2f
             CreatureMotionMode.CRAWL -> 4.5f
-            CreatureMotionMode.WORK, CreatureMotionMode.MINE, CreatureMotionMode.BUILD -> 4.2f
+            CreatureMotionMode.WORK, CreatureMotionMode.MINE, CreatureMotionMode.BUILD, CreatureMotionMode.CHOP, CreatureMotionMode.FARM, CreatureMotionMode.SMITH -> 4.2f
+            CreatureMotionMode.HUNT -> 3.6f
+            CreatureMotionMode.STUDY, CreatureMotionMode.TRADE -> 1.9f
             CreatureMotionMode.SWORD, CreatureMotionMode.ATTACK, CreatureMotionMode.ARCHERY -> 8.5f
             CreatureMotionMode.CAST, CreatureMotionMode.CULTIVATE -> 2.8f
             else -> 1.8f
@@ -111,7 +119,13 @@ object CreatureMotion {
         }
         val arm = when (mode) {
             CreatureMotionMode.MINE -> sin(phase * 1.3f) * (1.05f + mastery * 0.16f)
+            CreatureMotionMode.CHOP -> sin(phase * 1.42f) * (1.15f + mastery * 0.12f)
+            CreatureMotionMode.FARM -> sin(phase * 1.15f) * 0.82f
             CreatureMotionMode.BUILD -> sin(phase * 1.55f) * 0.9f
+            CreatureMotionMode.SMITH -> sin(phase * 1.65f) * 1.12f
+            CreatureMotionMode.HUNT -> -0.62f + sin(phase * 0.4f) * 0.08f
+            CreatureMotionMode.STUDY -> sin(phase * 0.45f) * 0.12f
+            CreatureMotionMode.TRADE -> sin(phase * 0.8f) * 0.32f
             CreatureMotionMode.WORK -> sin(phase * 1.3f) * (0.9f + mastery * 0.16f)
             CreatureMotionMode.SWORD, CreatureMotionMode.ATTACK -> sin(phase * 1.7f) * 1.25f
             CreatureMotionMode.ARCHERY -> -0.72f + sin(phase * 0.25f) * 0.08f

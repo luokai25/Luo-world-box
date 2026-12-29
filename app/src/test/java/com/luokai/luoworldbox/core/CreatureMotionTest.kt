@@ -82,6 +82,21 @@ class CreatureMotionTest {
         assertEquals(CreatureMotionMode.BUILD, CreatureMotion.sample(builder, 2.0, Tile.GRASS).mode)
     }
 
+    @Test fun everydayProfessionsHaveIndividualActionCycles() {
+        val jobs = listOf(
+            Job.WOOD to CreatureMotionMode.CHOP,
+            Job.FARM to CreatureMotionMode.FARM,
+            Job.SMITH to CreatureMotionMode.SMITH,
+            Job.SCHOLAR to CreatureMotionMode.STUDY,
+            Job.MERCHANT to CreatureMotionMode.TRADE,
+            Job.HUNT to CreatureMotionMode.HUNT
+        )
+        for ((job, expected) in jobs) {
+            val worker = Creature(30 + job, Sp.HUMAN.id, 2f, 2f, true).apply { act = Act.WORK; this.job = job }
+            assertEquals(expected, CreatureMotion.sample(worker, 2.0, Tile.GRASS).mode)
+        }
+    }
+
     @Test fun poseIsDeterministicAndFinite() {
         val c = Creature(8, Sp.ELF.id, 2f, 2f, true).apply { hasTarget = true; velocityX = 2f; velocityY = 0.5f }
         val first = CreatureMotion.sample(c, 5.25, Tile.FOREST)
