@@ -107,7 +107,7 @@ object IslandWorldTravelSystems {
         if (source === destination || creature.islandTravelling ||
             source.creatures.none { it === creature } ||
             creature.islandTravelCooldown > 0f || TowerSystems.isChallenging(source, creature.id)) return false
-        val sourceGate = nearestTransitGate(source, creature.x, creature.y)
+        val sourceGate = nearestTransitGate(transitGatePositions(source), creature.x, creature.y)
         val destinationGate = firstTransitGate(destination)
         val naturalCrossing = canCrossVoid(creature)
         if (!naturalCrossing && (sourceGate == null || destinationGate == null)) return false
