@@ -16,6 +16,7 @@ object SpatialTerrainViewport {
     fun build(
         worldWidth: Int, worldHeight: Int, camera: Camera3DState, worldSeed: Long,
         viewportWidth: Float, viewportHeight: Float, elevationMarginTiles: Int = 6,
+        maxTerrainSamples: Int = MAX_TERRAIN_SAMPLES,
         tileAt: (Int, Int) -> Int
     ): SpatialTerrainFrame {
         require(worldWidth > 0 && worldHeight > 0)
@@ -44,8 +45,9 @@ object SpatialTerrainViewport {
         val visibleWidth = (maxX - minX + 1).coerceAtLeast(0)
         val visibleHeight = (maxY - minY + 1).coerceAtLeast(0)
         val visibleSamples = visibleWidth.toLong() * visibleHeight.toLong()
-        val sampleStep = if (visibleSamples <= MAX_TERRAIN_SAMPLES) 1 else
-            ceil(kotlin.math.sqrt(visibleSamples.toDouble() / MAX_TERRAIN_SAMPLES)).toInt().coerceAtLeast(1)
+        val sampleBudget = maxTerrainSamples.coerceAtLeast(256)
+        val sampleStep = if (visibleSamples <= sampleBudget) 1 else
+            ceil(kotlin.math.sqrt(visibleSamples.toDouble() / sampleBudget)).toInt().coerceAtLeast(1)
 
         val samples = HashMap<Long, SpatialTerrainSample>()
         fun key(x: Int, y: Int) = (y.toLong() shl 32) xor (x.toLong() and 0xffffffffL)
