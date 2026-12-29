@@ -36,6 +36,8 @@ class IslandWorldSystemsTest {
         val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
         val before = islandWorld.time
         IslandWorldSystems.step(parent, 0.30f)
+        assertEquals(before, islandWorld.time, 0.0001)
+        IslandWorldSystems.step(parent, 0.30f)
         assertTrue(islandWorld.time > before)
     }
 
