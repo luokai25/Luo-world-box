@@ -211,6 +211,24 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var panelMenu = false
     @Volatile private var panelMenuEntries: List<CanvasMenuEntry> = emptyList()
     @Volatile private var panelScroll = 0f
+    private data class PanelHistory(
+        val title: String, val body: String, val subtitle: String,
+        val portrait: Bitmap?, val health: Float, val creature: Creature?,
+        val creatureTab: Int, val partnerId: Int, val childrenCount: Int,
+        val menu: Boolean, val entries: List<CanvasMenuEntry>, val scroll: Float
+    )
+    private val panelHistory = java.util.ArrayDeque<PanelHistory>()
+    private fun rememberPanelForNavigation() {
+        if (!panelOpen) return
+        val previous = panelHistory.peekLast()
+        if (previous?.title == panelTitle && previous.menu == panelMenu) return
+        panelHistory.addLast(PanelHistory(
+            panelTitle, panelBody, panelSubtitle, panelPortrait, panelHealth,
+            panelCreature, panelCreatureTab, panelCreaturePartnerId,
+            panelCreatureChildrenCount, panelMenu, panelMenuEntries, panelScroll
+        ))
+        while (panelHistory.size > 12) panelHistory.removeFirst()
+    }
     private var panelLastY = 0f
     private var panelDragged = false
     private var lastInspectionScreenX = Float.NaN
@@ -832,6 +850,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     /** Shared in-world Canvas panel. The simulation is frozen while it is visible. */
     fun showPanel(title: String, body: String) {
+        rememberPanelForNavigation()
         panelTitle = title
         panelBody = body
         panelSubtitle = ""
@@ -857,6 +876,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         subtitle: String = "",
         creature: Creature? = null
     ) {
+        rememberPanelForNavigation()
         panelTitle = title
         panelBody = body
         panelSubtitle = subtitle
@@ -1350,6 +1370,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     fun showCanvasMenu(title: String, subtitle: String, entries: List<CanvasMenuEntry>) {
+        rememberPanelForNavigation()
         panelTitle = title
         panelBody = ""
         panelSubtitle = subtitle
@@ -1367,6 +1388,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     fun closePanelIfOpen(): Boolean {
         if (!panelOpen) return false
+        val previous = if (panelHistory.isEmpty()) null else panelHistory.removeLast()
+        if (previous != null) {
+            panelTitle = previous.title
+            panelBody = previous.body
+            panelSubtitle = previous.subtitle
+            panelPortrait = previous.portrait
+            panelHealth = previous.health
+            panelCreature = previous.creature
+            panelCreatureTab = previous.creatureTab
+            panelCreaturePartnerId = previous.partnerId
+            panelCreatureChildrenCount = previous.childrenCount
+            panelMenu = previous.menu
+            panelMenuEntries = previous.entries
+            panelScroll = previous.scroll
+            panelOpen = true
+            mode = MODE_PANEL
+            invalidate()
+            return true
+        }
         panelOpen = false
         panelMenu = false
         panelMenuEntries = emptyList()
@@ -1376,6 +1416,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelCreatureTab = 0
         panelScroll = 0f
         mode = MODE_NONE
+        invalidate()
         return true
     }
 
