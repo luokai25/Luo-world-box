@@ -41,6 +41,8 @@ object CreatureMotionRenderer {
         if (size <= 1f || alpha <= 0) return
         val pose = CreatureMotion.sample(c, time, terrain)
         val unit = (size / 2.25f).coerceAtLeast(1f)
+        val age = (c.age / c.sp.adultAge.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val juvenile = 1f - age
         val body = c.sp.color and 0x00FFFFFF
         val dark = com.luokai.luoworldbox.core.CreatureGen.lighten(body, 0.66f)
         val light = com.luokai.luoworldbox.core.CreatureGen.lighten(body, 1.22f)
@@ -55,8 +57,8 @@ object CreatureMotionRenderer {
 
         canvas.save()
         canvas.translate(cx, cy - lift - bob)
-        canvas.rotate(angle)
-        canvas.scale(unit, unit)
+        canvas.rotate(angle + pose.flightBank * 10f)
+        canvas.scale(unit * (0.88f + age * 0.12f), unit * (0.84f + age * 0.16f))
         // Contact shadow stays on the ground while the body rises or jumps.
         fill(0x30251D, (a * (if (flying || pose.mode == CreatureMotionMode.JUMP) 0.32f else 0.55f)).toInt())
         oval.set(-0.60f, 0.31f, 0.60f, 0.53f); canvas.drawOval(oval, paint)
@@ -118,15 +120,20 @@ object CreatureMotionRenderer {
         // Near arm swings with the gait or performs the selected job / attack / spell.
         val action = if (p.mode == CreatureMotionMode.CAST || p.mode == CreatureMotionMode.MEDITATE) -0.45f else p.armSwing
         val handX = 0.13f + action*0.16f
-        val handY = 0.15f + if (p.mode == CreatureMotionMode.WORK) -abs(action)*0.18f else action*0.08f
+        val strike = when (p.mode) {
+            CreatureMotionMode.SWORD, CreatureMotionMode.ATTACK -> sin(p.phase * 1.7f).coerceAtLeast(0f)
+            CreatureMotionMode.MINE, CreatureMotionMode.BUILD, CreatureMotionMode.WORK -> abs(sin(p.phase * 1.3f))
+            else -> 0f
+        }
+        val handY = 0.15f + if (p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.MINE || p.mode == CreatureMotionMode.BUILD) -abs(action)*0.24f else action*0.08f
         limb(canvas, 0.18f, -0.20f, 0.25f+action*0.10f, -0.01f, handX, handY, torso, body, 0.16f, a)
         // Tools are not generic props: each profession visibly performs its craft.
         if (c.tool > 0 || c.weapon > 0 || p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.ATTACK || p.mode == CreatureMotionMode.CAST) {
             val tipX = handX + if (c.weapon > 0 || p.mode == CreatureMotionMode.ATTACK) 0.35f else 0.24f
-            val tipY = handY - if (p.mode == CreatureMotionMode.WORK) 0.28f + abs(action)*0.22f else 0.18f
+            val tipY = handY - if (p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.MINE || p.mode == CreatureMotionMode.BUILD) 0.18f + strike*0.34f else 0.18f
             stroke(0x63452D, a, 0.055f); canvas.drawLine(handX, handY, tipX, tipY, paint)
             when {
-                c.weapon > 0 || p.mode == CreatureMotionMode.ATTACK -> {
+                c.weapon > 0 || p.mode == CreatureMotionMode.ATTACK || p.mode == CreatureMotionMode.SWORD -> {
                     stroke(0xD5DCE5, a, 0.075f); canvas.drawLine(tipX-0.04f, tipY-0.10f, tipX+0.10f, tipY+0.10f, paint)
                     stroke(0xF0D28A, a, 0.09f); canvas.drawLine(handX-0.04f, handY+0.02f, handX+0.08f, handY-0.08f, paint)
                 }
@@ -134,7 +141,7 @@ object CreatureMotionRenderer {
                     stroke(0xAAB5C1, a, 0.12f); canvas.drawLine(tipX-0.10f,tipY-0.10f,tipX+0.06f,tipY+0.08f,paint)
                     ellipse(canvas,tipX+0.04f,tipY-0.03f,0.10f,0.15f,0xAEB8C2,a)
                 }
-                c.job == com.luokai.luoworldbox.core.Job.MINE -> {
+                c.job == com.luokai.luoworldbox.core.Job.MINE || p.mode == CreatureMotionMode.MINE -> {
                     stroke(0xB9C3CE,a,0.075f); canvas.drawLine(tipX-0.15f,tipY-0.09f,tipX+0.15f,tipY+0.03f,paint)
                     stroke(0xD7E0E8,a,0.065f); canvas.drawLine(tipX-0.13f,tipY-0.11f,tipX+0.13f,tipY+0.01f,paint)
                 }
@@ -171,6 +178,16 @@ object CreatureMotionRenderer {
         if (c.sp.key == "dwarf" || c.sp.key == "orc") {
             fill(if (c.sp.key == "dwarf") 0xA66A36 else 0x302820, a)
             canvas.drawOval(0.22f,-0.42f,0.46f,-0.26f,paint)
+        }
+        if (p.mode == CreatureMotionMode.ARCHERY) {
+            stroke(0x795A3C, a, 0.045f); canvas.drawLine(0.28f, -0.20f, 0.52f, 0.16f, paint)
+            stroke(0xD7DDE5, a, 0.018f); canvas.drawLine(0.28f, -0.20f, 0.30f, 0.16f, paint)
+            stroke(0xC8D4E0, a, 0.035f); canvas.drawLine(0.30f, -0.02f, 0.62f, -0.20f - p.recoil, paint)
+        }
+        if (p.mode == CreatureMotionMode.CULTIVATE) {
+            val pulse = 0.07f + abs(sin(p.phase * 0.5f)) * 0.055f
+            fill(0x9BCBFF, (a * 0.72f).toInt()); canvas.drawCircle(0.02f, 0.03f, pulse, paint)
+            stroke(0xB6E4FF, (a * 0.55f).toInt(), 0.025f); canvas.drawArc(-0.32f, -0.38f, 0.34f, 0.30f, p.phase * 18f, 210f, false, paint)
         }
         if (c.armor > 0) {
             fill(0xAEBAC8, a); canvas.drawArc(0.12f,-0.72f,0.52f,-0.43f,180f,180f,true,paint)

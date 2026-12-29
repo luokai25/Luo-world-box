@@ -3300,6 +3300,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     if (sx + st.w >= vx0 && sx <= vx1 && sy + st.h >= vy0 && sy <= vy1) {
                         dst.set(ox + sx * s, oy + sy * s, ox + (sx + st.w) * s, oy + (sy + st.h) * s)
                         canvas.drawBitmap(sprites.site(v.siteProgress), null, dst, bmpPaint)
+                        if (s >= 3.0f) BuildingEvolutionRenderer.drawConstruction(canvas, dst, v.siteProgress, w.time, buildingAlpha)
                     }
                 }
                 for (b in v.buildings) {
@@ -3312,6 +3313,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     canvas.drawRoundRect(dst.left + 1f * dp, dst.top + 2f * dp,
                         dst.right + 2f * dp, dst.bottom + 3f * dp, 2f * dp, 2f * dp, fill)
                     canvas.drawBitmap(sprites.building(b.type, style, roof, buildingVariant(b.type, b.x, b.y)), null, dst, bmpPaint)
+                    if (s >= 3.5f) BuildingEvolutionRenderer.draw(canvas, b, dst, style, Content.techById[bt.tech]?.era ?: 0, w.time, buildingAlpha)
 
                     val arch = bt.arch
                     val night = w.nightLevel()
