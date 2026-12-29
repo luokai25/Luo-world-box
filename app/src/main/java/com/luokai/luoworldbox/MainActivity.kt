@@ -1340,6 +1340,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("🗺  Kingdom borders", if (view.showBorders) "ON" else "OFF", "Toggle colored political borders on the world map") {
                 view.showBorders = !view.showBorders
                 prefs.edit().putBoolean("borders", view.showBorders).apply()
+                modalBackStack.pop()
                 showSettingsHub()
             },
             AtlasEntry("🔎  Minimap", if (view.showMini) "ON" else "OFF", "Toggle the minimap and world navigation") {
@@ -1472,6 +1473,7 @@ class MainActivity : Activity(), GameView.Host {
                                 6 -> l.exploding = !l.exploding
                             }
                         }
+                        modalBackStack.pop()
                         showLaws()
                     }
                 })
