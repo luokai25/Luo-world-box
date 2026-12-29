@@ -116,8 +116,7 @@ object IslandWorldTravelSystems {
         if (!naturalCrossing && (sourceGate == null || destinationGate == null)) return false
         val destinationId = if (destination === parent) -1 else
             IslandWorldSystems.allWorlds(parent).firstOrNull { it.second === destination }?.first ?: return false
-        val arrival = if (!naturalCrossing && destinationGate != null) destinationGate
-            else destination.w * 0.5f to destination.h * 0.5f
+        val arrival = arrivalPoint(destination, creature)
         val landing = findLanding(destination, creature, arrival.first, arrival.second) ?: return false
         if (!destination.canAcceptTransferredCreature(creature, Int.MIN_VALUE, landing.first, landing.second)) return false
 
@@ -167,9 +166,7 @@ object IslandWorldTravelSystems {
                     val destination = if (traveller.islandTravelTargetId == -1) parent
                         else IslandWorldSystems.worldFor(parent, traveller.islandTravelTargetId)
                     if (destination != null) {
-                        val arrival = if (!canCrossVoid(traveller)) firstTransitGate(destination)
-                            ?: (destination.w * 0.5f to destination.h * 0.5f)
-                        else destination.w * 0.5f to destination.h * 0.5f
+                        val arrival = arrivalPoint(destination, traveller)
                         if (transferCreature(source, destination, traveller.id, arrival.first, arrival.second)) continue
                     }
                     traveller.islandTravelling = false
@@ -222,6 +219,12 @@ object IslandWorldTravelSystems {
             val destination = destinations[source.rnd.nextInt(destinations.size)]
             beginJourney(parent, source, destination, traveller)
         }
+    }
+
+    /** Shared landing anchor used by both travel simulation and the visible journey arc. */
+    fun arrivalPoint(destination: World, creature: Creature): Pair<Float, Float> {
+        val center = destination.w * 0.5f to destination.h * 0.5f
+        return if (canCrossVoid(creature)) center else firstTransitGate(destination) ?: center
     }
 
     /** Civilization-built dimensional infrastructure: portal gates, celestial gates and spaceports. */
