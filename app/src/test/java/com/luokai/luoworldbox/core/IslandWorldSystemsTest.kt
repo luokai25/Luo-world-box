@@ -56,6 +56,11 @@ class IslandWorldSystemsTest {
             val islandId = parent.islands.single().id
             val islandWorld = IslandWorldSystems.worldFor(parent, islandId)!!
             islandWorld.time = 123.5
+            val sapient = Sp.all.first { it.kind == Kind.SAPIENT }
+            val traveller = islandWorld.spawn(sapient, 20f, 20f, true)!!
+            val identityBefore = IdentitySystems.person(islandWorld, traveller.id)!!
+            val familyBefore = MetaSystems.person(islandWorld, traveller.id)!!
+            val subspeciesBefore = SubspeciesSystems.groupForCreature(islandWorld, traveller.id)!!
             islandWorld.tiles[0] = (islandWorld.tiles[0].toInt() xor 1).toByte()
 
             SaveStore.save(directory, "island-test", parent)
@@ -67,6 +72,15 @@ class IslandWorldSystemsTest {
             assertNotNull(restoredIsland)
             assertEquals(123.5, restoredIsland!!.time, 0.0001)
             assertEquals(islandWorld.tiles[0], restoredIsland.tiles[0])
+            val restoredIdentity = IdentitySystems.person(restoredIsland, traveller.id)
+            val restoredFamily = MetaSystems.person(restoredIsland, traveller.id)
+            val restoredSubspecies = SubspeciesSystems.groupForCreature(restoredIsland, traveller.id)
+            assertNotNull(restoredIdentity)
+            assertNotNull(restoredFamily)
+            assertNotNull(restoredSubspecies)
+            assertEquals(identityBefore.cultureId, restoredIdentity!!.cultureId)
+            assertEquals(familyBefore.familyId, restoredFamily!!.familyId)
+            assertEquals(subspeciesBefore.id, restoredSubspecies!!.id)
             assertNotSame(restoredParent.tiles, restoredIsland.tiles)
         } finally {
             directory.deleteRecursively()
