@@ -45,6 +45,8 @@ class IslandWorldSystemsTest {
         IslandWorldSystems.step(parent, 0.30f)
         assertEquals(before, islandWorld.time, 0.0001)
         IslandWorldSystems.step(parent, 0.30f)
+        assertEquals(before, islandWorld.time, 0.0001)
+        IslandWorldSystems.step(parent, 0.30f)
         assertTrue(islandWorld.time > before)
     }
 
