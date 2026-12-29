@@ -911,6 +911,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelMenuEntries = emptyList()
         panelScroll = 0f
         panelOpen = true
+        panelClosing = false
         panelTransition = 0f
         mode = MODE_PANEL
         invalidate()
@@ -1370,6 +1371,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelMenuEntries = emptyList()
         panelScroll = 0f
         panelOpen = true
+        panelClosing = false
         panelTransition = 0f
         mode = MODE_PANEL
         invalidate()
@@ -1388,6 +1390,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelMenuEntries = entries
         panelScroll = 0f
         panelOpen = true
+        panelClosing = false
         panelTransition = 0f
         mode = MODE_PANEL
         invalidate()
