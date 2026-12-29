@@ -3405,8 +3405,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.drawPath(roofPlane, fill)
             val foundationReturn = Path().apply {
                 moveTo(right - 8f * dp, baseY - 20f * dp)
-                lineTo(right + 13f * dp, baseY - 15f * dp)
-                lineTo(right + 13f * dp, baseY - 8f * dp)
+                lineTo(right - 1f * dp, baseY - 15f * dp)
+                lineTo(right - 1f * dp, baseY - 8f * dp)
                 lineTo(right - 8f * dp, baseY - 13f * dp)
                 close()
             }
@@ -3476,7 +3476,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             for (floorIndex in 0 until 11) {
                 val y = top + 38f * dp + floorIndex * ((buildingH - 76f * dp) / 11f)
                 for (column in 0..1) {
-                    val wx = if (column == 0) left + 22f * dp else right - 29f * dp
+                    val wx = if (column == 0) left + 22f * dp else right - 18f * dp
                     fill.color = blackMarble
                     canvas.drawRoundRect(wx, y, wx + 7f * dp, y + 6f * dp,
                         1.2f * dp, 1.2f * dp, fill)
