@@ -257,16 +257,29 @@ object TowerSystems {
         return true
     }
 
+    /** Hit-test the visible building footprint, not a huge circle around its entrance. */
     fun nearest(world: World, x: Float, y: Float, radius: Float): TrialTower? {
-        val r2 = radius * radius
+        val r2 = radius.coerceAtLeast(0f).let { it * it }
         var best: TrialTower? = null
         var bestDistance = r2
+        val halfWidth = WORLD_FOOTPRINT_WIDTH * 0.5f
         for (tower in state(world).towers) {
-            val dx = tower.x - x
-            val dy = tower.y - y
-            val d2 = dx * dx + dy * dy
-            if (d2 <= bestDistance) {
-                bestDistance = d2
+            val left = tower.x - halfWidth
+            val right = tower.x + halfWidth
+            val top = tower.y - WORLD_FOOTPRINT_HEIGHT
+            val dx = when {
+                x < left -> left - x
+                x > right -> x - right
+                else -> 0f
+            }
+            val dy = when {
+                y < top -> top - y
+                y > tower.y -> y - tower.y
+                else -> 0f
+            }
+            val distanceSquared = dx * dx + dy * dy
+            if (distanceSquared <= bestDistance) {
+                bestDistance = distanceSquared
                 best = tower
             }
         }
