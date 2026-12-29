@@ -471,6 +471,40 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
 
     fun population(): Int = creatures.count { it.alive && it.sp.kind == Kind.SAPIENT }
 
+    /** Allocate a world-local ID for a creature arriving from another world box. */
+    fun allocateTransferCreatureId(): Int {
+        while (creatures.any { it.id == nextCreatureId }) nextCreatureId++
+        return nextCreatureId++
+    }
+
+    /** Add a fully initialized migrant without resetting its learned traits or inventory. */
+    fun addTransferredCreature(creature: Creature): Boolean {
+        if (!creature.alive || !inBounds(creature.x.toInt(), creature.y.toInt())) return false
+        if (creatures.any { it.id == creature.id }) return false
+        val counts = countKind()
+        when (creature.sp.kind) {
+            Kind.SAPIENT -> if (counts[0] >= maxSapients) return false
+            Kind.MONSTER -> if (counts[3] >= maxMonsters) return false
+            else -> if (counts[1] + counts[2] >= maxAnimals) return false
+        }
+        creatures.add(creature)
+        if (creature.id >= nextCreatureId) nextCreatureId = creature.id + 1
+        kindCountCache?.let { it[creature.sp.kind.ordinal]++ }
+        return true
+    }
+
+    /** Remove a migrant without recording a death or destroying its living lineage. */
+    fun removeTransferredCreature(creature: Creature): Boolean {
+        if (!creatures.remove(creature)) return false
+        kindCountCache?.let { counts ->
+            val kind = creature.sp.kind.ordinal
+            if (kind in counts.indices) counts[kind] = (counts[kind] - 1).coerceAtLeast(0)
+        }
+        for (resident in creatures) if (resident.chase === creature) resident.chase = null
+        creature.chase = null
+        return true
+    }
+
     fun spawn(sp: Species, x: Float, y: Float, adult: Boolean = true): Creature? {
         val n = countKind()
         when (sp.kind) {
