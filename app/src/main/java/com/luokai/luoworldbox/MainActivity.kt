@@ -437,7 +437,7 @@ class MainActivity : Activity(), GameView.Host {
             },
             AtlasEntry("💾  Save a recovery copy", "WORLD ARCHIVE", "Open a manual save slot before a major or destructive edit") { showSlots(true) }
         )
-        showAtlasPanel("CREATOR CONTROL SUITE", "Precise tools for shaping, navigating and safely recovering your world", entries)
+        showAtlasModal("CREATOR CONTROL SUITE", "Precise tools for shaping, navigating and safely recovering your world", entries)
     }
 
     private fun showCoordinateNavigator() {
