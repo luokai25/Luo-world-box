@@ -1491,7 +1491,7 @@ class MainActivity : Activity(), GameView.Host {
                 exists -> "Unreadable archive · original save preserved"
                 else -> "Empty archive slot"
             }
-            CanvasMenuEntry(
+            AtlasEntry(
                 "Slot ${index + 1}",
                 when {
                     header != null && saving -> "OVERWRITE SAVED WORLD"
@@ -1529,7 +1529,7 @@ class MainActivity : Activity(), GameView.Host {
                 }
             }
         }
-        view.showCanvasMenu(if (saving) "SAVE WORLD" else "LOAD WORLD",
+        showAtlasModal(if (saving) "SAVE WORLD" else "LOAD WORLD",
             "Three local archive slots · Auto-save remains separate", entries)
     }
 
