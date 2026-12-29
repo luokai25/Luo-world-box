@@ -199,6 +199,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val MODE_CAMERA_TOPDOWN = 15
     private val MODE_CAMERA_FIT = 16
     @Volatile private var panelOpen = false
+    @Volatile private var panelClosing = false
     @Volatile private var panelTransition = 1f
     @Volatile private var panelTitle = ""
     @Volatile private var panelBody = ""
@@ -864,6 +865,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelMenuEntries = emptyList()
         panelScroll = 0f
         panelOpen = true
+        panelClosing = false
         panelTransition = 0f
         mode = MODE_PANEL
         invalidate()
@@ -1395,6 +1397,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         // Replace the current menu with its chosen destination without consuming
         // the parent's history entry. Back can still return to that parent.
         panelOpen = false
+        panelClosing = false
         panelMenu = false
         panelMenuEntries = emptyList()
         panelPortrait = null
@@ -1407,6 +1410,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     fun closePanelIfOpen(): Boolean {
+        if (panelClosing) return true
         val wasOpen = panelOpen
         val previous = panelHistory.pop()
         if (previous != null) {
@@ -1423,6 +1427,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             panelMenuEntries = previous.entries
             panelScroll = previous.scroll
             panelOpen = true
+            panelClosing = false
             panelTransition = 0f
             mode = MODE_PANEL
             invalidate()
@@ -1430,13 +1435,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         if (!wasOpen) return false
         panelOpen = false
-        panelMenu = false
-        panelMenuEntries = emptyList()
-        panelPortrait = null
-        panelHealth = -1f
-        panelCreature = null
-        panelCreatureTab = 0
-        panelScroll = 0f
+        panelClosing = true
+        panelTransition = 1f
         mode = MODE_NONE
         invalidate()
         return true
@@ -1453,7 +1453,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             frameDt = dt
             last = now
             while (true) { (cmds.poll() ?: break).run() }
-            if (panelOpen && panelTransition < 1f) panelTransition = (panelTransition + dt * 8.5f).coerceAtMost(1f)
+            if (panelOpen && !panelClosing && panelTransition < 1f) {
+                panelTransition = (panelTransition + dt * 8.5f).coerceAtMost(1f)
+            }
+            if (panelClosing) {
+                panelTransition = (panelTransition - dt * 8.5f).coerceAtLeast(0f)
+                if (panelTransition <= 0f) {
+                    panelClosing = false
+                    panelTitle = ""
+                    panelBody = ""
+                    panelSubtitle = ""
+                    panelPortrait = null
+                    panelHealth = -1f
+                    panelCreature = null
+                    panelCreatureTab = 0
+                    panelMenu = false
+                    panelMenuEntries = emptyList()
+                    panelScroll = 0f
+                }
+            }
             var ti = 0
             while (ti < toasts.size) {
                 toastLife[ti] = toastLife[ti] - dt
@@ -1462,7 +1480,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val w = world
             if (w != null && !loading) {
                 handleHeld(w, now / 1_000_000L)
-                if (!paused && !appPaused && !panelOpen) {
+                if (!paused && !appPaused && !panelOpen && !panelClosing) {
                     acc += dt * speeds[speedIdx]
                     var n = 0
                     // At the new ×8 setting (32× the former base), the 100 ms frame-delta
@@ -2218,7 +2236,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     // ------------------------------------------------------------------ touch
     override fun onTouchEvent(ev: MotionEvent): Boolean {
-        if (loading || world == null) return true
+        if (loading || world == null || panelClosing) return true
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (panelOpen) {
@@ -3239,7 +3257,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         else canvas.drawBitmap(bitmap!!, null, dst, mapPaint)
         canvas.save()
         if (spatialViewEnabled) canvas.concat(spatialCanvasMatrix())
-        val effDt = if (paused || appPaused || panelOpen) 0f else frameDt
+        val effDt = if (paused || appPaused || panelOpen || panelClosing) 0f else frameDt
         fx.begin(width, height, s, camX - width / 2f / s, camY - height / 2f / s, camX + width / 2f / s, camY + height / 2f / s)
         fx.update(w, effDt)
 
@@ -3470,7 +3488,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         fx.drawScreen(canvas)
         drawBrush(canvas)
         drawHud(canvas, w)
-        if (panelOpen) drawCanvasPanel(canvas)
+        if (panelOpen || panelClosing) drawCanvasPanel(canvas)
     }
 
     /**
@@ -4549,7 +4567,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val sel = selected
         val line2 = "Pop $popCache   Mobs $mobCache   " + (if (sel != null) "${sel.name}" else "Move mode") +
             "   X ${camX.toInt()} Y ${camY.toInt()}" +
-            (if (paused || appPaused || panelOpen) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx] / 4}"
+            (if (paused || appPaused || panelOpen || panelClosing) "   ⏸ PAUSED" else "") + "   ×${speeds[speedIdx] / 4}"
         text.textSize = 12f * dp
         val tw = max(text.measureText(line1), text.measureText(line2)) + 20 * dp
         roundBox(canvas, width / 2f - tw / 2, barTop - 46 * dp, width / 2f + tw / 2, barTop - 6 * dp, 0xAA101418.toInt(), 0x55FFFFFF)
@@ -5221,7 +5239,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun drawCanvasPanel(canvas: Canvas) {
         val p = panelRect()
         fill.style = Paint.Style.FILL
-        fill.color = 0xA900060A.toInt()
+        val dimAlpha = (0xA9 * panelTransition.coerceIn(0f, 1f)).toInt()
+        fill.color = (dimAlpha shl 24) or 0x0000060A
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         // Every dossier uses the same restrained graphite surface and silver outline.
         val creatureSkin = panelCreature != null || panelMenu || panelPortrait != null
