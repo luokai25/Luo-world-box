@@ -113,7 +113,7 @@ class MainActivity : Activity(), GameView.Host {
                                 view.newWorld(Templates.ALL[0].cfg.copyConfig())
                             }
                             .setNegativeButton("Keep saved world", null)
-                            .show()
+                            .let(::present)
                     }
                 }
             } else {
@@ -185,10 +185,7 @@ class MainActivity : Activity(), GameView.Host {
             enterImmersive()
         }
         d.show()
-        d.window?.setBackgroundDrawable(panelSurface(Color.rgb(30, 37, 31)))
-        d.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.rgb(255, 210, 122))
-        d.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.rgb(190, 211, 190))
-        d.getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.rgb(190, 211, 190))
+        LuoUITheme.applyDialog(d, this)
         return d
     }
 
@@ -269,12 +266,8 @@ class MainActivity : Activity(), GameView.Host {
         }
     }
 
-    private fun panelSurface(color: Int = Color.rgb(43, 51, 41)): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(13).toFloat()
-            setStroke(dp(1), Color.rgb(91, 105, 78))
-        }
+    private fun panelSurface(color: Int = LuoUITheme.PANEL): GradientDrawable =
+        LuoUITheme.surface(this, color, 12f)
 
     private fun showAtlasPanel(title: String, subtitle: String, entries: List<AtlasEntry>) {
         view.showCanvasMenu(title, subtitle, entries.map {
