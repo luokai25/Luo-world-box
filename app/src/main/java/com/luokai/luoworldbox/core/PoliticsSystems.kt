@@ -465,6 +465,17 @@ object PoliticsSystems {
         }
     }
 
+    /** Remove a migrant from source-world military rosters without recording a death. */
+    @Synchronized
+    fun onCreatureMigrated(world: World, creatureId: Int) {
+        val s = state(world)
+        for (army in s.armies) {
+            army.soldierIds.remove(creatureId)
+            if (army.captainId == creatureId) army.captainId = -1
+        }
+        for (clan in s.clans) if (clan.chiefId == creatureId) clan.chiefId = -1
+    }
+
     @Synchronized
     fun hasActiveWarPlan(world: World, aId: Int, bId: Int): Boolean =
         state(world).plans.any {
