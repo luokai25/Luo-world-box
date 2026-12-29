@@ -67,6 +67,10 @@ object IslandWorldTravelSystems {
         creature.act = Act.IDLE
         creature.actTimer = 0f
         creature.vesselType = 0
+        creature.islandTravelling = false
+        creature.islandTravelTargetId = -1
+        creature.islandTravelProgress = 0f
+        creature.islandTravelDuration = 0f
         creature.sectId = -1
         creature.divinePatronId = -1
         creature.islandTravelCooldown = ARRIVAL_COOLDOWN
@@ -90,25 +94,88 @@ object IslandWorldTravelSystems {
     }
 
     /** Called by the parent-world clock; at most one migrant leaves each box per check. */
+    /**
+     * Begin a real crossing. The creature remains part of its source world while
+     * travelling, but is removed from normal creature AI until it reaches the other box.
+     */
+    @Synchronized
+    fun beginJourney(parent: World, source: World, destination: World, creature: Creature): Boolean {
+        if (source === destination || creature.islandTravelling ||
+            source.creatures.none { it === creature } || !canCrossVoid(creature) ||
+            creature.islandTravelCooldown > 0f || TowerSystems.isChallenging(source, creature.id)) return false
+        val destinationId = if (destination === parent) -1 else
+            IslandWorldSystems.allWorlds(parent).firstOrNull { it.second === destination }?.first ?: return false
+        val landing = findLanding(destination, creature, destination.w * 0.5f, destination.h * 0.5f) ?: return false
+        val incomingId = destination.allocateTransferCreatureId()
+        if (!destination.canAcceptTransferredCreature(creature, incomingId, landing.first, landing.second)) return false
+
+        val worlds = ArrayList<World>(1 + parent.islands.size)
+        worlds.add(parent)
+        IslandWorldSystems.allWorlds(parent).forEach { worlds.add(it.second) }
+        fun center(world: World): Pair<Float, Float> {
+            if (world === parent) return parent.w * 0.5f to parent.h * 0.5f
+            val placement = SpatialIslandWorldLayout.placements(
+                parent.w, IslandWorldSystems.allWorlds(parent).map { (id, box) -> Triple(id, box.w, box.h) }
+            ).firstOrNull { IslandWorldSystems.worldFor(parent, it.islandId) === world }
+            return if (placement == null) world.w * 0.5f to world.h * 0.5f
+            else SpatialIslandWorldLayout.globalCenter(placement)
+        }
+        val from = center(source)
+        val to = center(destination)
+        val distance = kotlin.math.sqrt(
+            (to.first - from.first) * (to.first - from.first) +
+                (to.second - from.second) * (to.second - from.second)
+        )
+        val speed = (1f + creature.islandTravelSkill * 2f +
+            (if (creature.flies) 1.5f else 0f) + creature.realm * 0.35f).coerceAtLeast(1f)
+        val duration = (8f + distance * 0.055f / speed).coerceIn(8f, 90f)
+        creature.islandTravelling = true
+        creature.islandTravelTargetId = destinationId
+        creature.islandTravelDuration = duration
+        creature.islandTravelProgress = duration
+        source.log("${creature.name.ifBlank { creature.sp.name }} began a dimensional crossing")
+        return true
+    }
+
     @Synchronized
     fun step(parent: World, dt: Float) {
         if (dt <= 0f) return
+        val worlds = ArrayList<World>(1 + parent.islands.size)
+        worlds.add(parent)
+        IslandWorldSystems.allWorlds(parent).forEach { worlds.add(it.second) }
+        if (worlds.size < 2) return
+
+        // Advance journeys continuously, independently of the slower background-world tick.
+        for (source in worlds) {
+            val travellers = source.creatures.filter { it.alive && it.islandTravelling }
+            for (traveller in travellers) {
+                traveller.islandTravelProgress = (traveller.islandTravelProgress - dt).coerceAtLeast(0f)
+                if (traveller.islandTravelProgress > 0f) continue
+                val destination = if (traveller.islandTravelTargetId == -1) parent
+                    else IslandWorldSystems.worldFor(parent, traveller.islandTravelTargetId)
+                if (destination != null && transferCreature(source, destination, traveller.id)) continue
+                traveller.islandTravelling = false
+                traveller.islandTravelTargetId = -1
+                traveller.islandTravelProgress = 0f
+                traveller.islandTravelDuration = 0f
+                traveller.islandTravelCooldown = 30f
+                source.log("${traveller.name.ifBlank { traveller.sp.name }} turned back from a failed dimensional crossing")
+            }
+        }
+
         val accumulated = (checkAccumulators[parent] ?: 0f) + dt
         if (accumulated < CHECK_INTERVAL) {
             checkAccumulators[parent] = accumulated
             return
         }
         checkAccumulators[parent] = accumulated - CHECK_INTERVAL
-        val worlds = ArrayList<World>(1 + parent.islands.size)
-        worlds.add(parent)
-        IslandWorldSystems.allWorlds(parent).forEach { worlds.add(it.second) }
-        if (worlds.size < 2) return
 
         for (source in worlds) {
             var candidate: Creature? = null
             var candidateWeightTotal = 0f
             for (creature in source.creatures) {
-                if (!creature.alive || creature.inside || creature.islandTravelCooldown > 0f) continue
+                if (!creature.alive || creature.inside || creature.islandTravelling ||
+                    creature.islandTravelCooldown > 0f) continue
                 val affinityGain = when {
                     creature.divineAscended -> 0.0025f
                     creature.realm >= 1 -> 0.0012f
@@ -119,8 +186,6 @@ object IslandWorldTravelSystems {
                     creature.islandTravelSkill = (creature.islandTravelSkill + affinityGain * CHECK_INTERVAL).coerceAtMost(1f)
                 }
                 if (!canCrossVoid(creature)) continue
-                // Weighted reservoir selection lets every capable resident get a chance;
-                // it avoids one early list entry monopolizing all migration attempts.
                 val weight = 1f + creature.islandTravelSkill * 3f
                 candidateWeightTotal += weight
                 if (source.rnd.nextFloat() * candidateWeightTotal < weight) candidate = creature
@@ -131,7 +196,7 @@ object IslandWorldTravelSystems {
             val destinations = worlds.filter { it !== source }
             if (destinations.isEmpty()) continue
             val destination = destinations[source.rnd.nextInt(destinations.size)]
-            transferCreature(source, destination, traveller.id)
+            beginJourney(parent, source, destination, traveller)
         }
     }
 
