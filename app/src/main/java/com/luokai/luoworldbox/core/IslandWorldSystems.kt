@@ -122,7 +122,7 @@ object IslandWorldSystems {
 
     /**
      * Island worlds remain alive when the player is elsewhere. The active box receives
-     * normal fixed-step updates; remote boxes receive a coarser 4 Hz simulation budget.
+     * normal fixed-step updates; remote boxes receive a coarser 1 Hz simulation budget.
      */
     @Synchronized
     fun step(parent: World, dt: Float, activeIslandId: Int = -1) {
@@ -157,7 +157,7 @@ object IslandWorldSystems {
         backgroundAccumulators.remove(parent)
     }
 
-    private const val BACKGROUND_STEP_SECONDS = 0.5f
+    private const val BACKGROUND_STEP_SECONDS = 1f
 
     /** Per-world systems keep state in their own versioned sidecars, outside World serialization. */
     private fun saveWorldSidecars(directory: File, parentSlot: String, islandId: Int, world: World) {
