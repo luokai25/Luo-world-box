@@ -2632,7 +2632,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 return@Runnable
             }
 
-            val tower = TowerSystems.nearest(w, wx, wy, max(8f, reach))
+            val tower = TowerSystems.nearest(w, wx, wy, max(1.5f, reach))
             if (tower != null) {
                 ui.post {
                     val runs = TowerSystems.runs(w).filter { it.towerId == tower.id }
