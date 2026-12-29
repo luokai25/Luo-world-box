@@ -54,8 +54,10 @@ object LuoUITheme {
         dialog.window?.let { window ->
             window.setBackgroundDrawable(surface(context, PANEL, 16f))
             window.setDimAmount(0.58f)
-            val width = (context.resources.displayMetrics.widthPixels - 32f * density).toInt()
-            window.setLayout(width.coerceAtLeast(1), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
+            val availableWidth = (context.resources.displayMetrics.widthPixels - 32f * density).toInt()
+            val professionalMaxWidth = (620f * density).toInt()
+            val width = minOf(availableWidth, professionalMaxWidth).coerceAtLeast(1)
+            window.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         }
         dialog.window?.decorView?.let { styleDialogTree(it, context) }
         val titleId = context.resources.getIdentifier("alertTitle", "id", "android")
