@@ -418,6 +418,34 @@ object SubspeciesSystems {
         return group.members.mapNotNull { s.people[it] }.toList()
     }
 
+    /** Keep evolved habitat lineage and adaptation strength when a creature migrates. */
+    @Synchronized
+    fun transferCreature(source: World, destination: World, oldId: Int, newId: Int, creature: Creature) {
+        if (source === destination) return
+        val from = state(source)
+        val original = from.people[oldId] ?: return
+        val originalGroup = from.groups[original.groupId] ?: return
+        val to = state(destination)
+        val group = to.groups.values.firstOrNull {
+            it.speciesId == originalGroup.speciesId &&
+                it.terrainId == originalGroup.terrainId && it.name == originalGroup.name
+        } ?: SubspeciesGroup(
+            to.nextId++, originalGroup.speciesId, originalGroup.name,
+            originalGroup.terrainId, originalGroup.foundedYear, -1
+        ).also { copy ->
+            copy.splits = originalGroup.splits
+            copy.adaptationStrength = originalGroup.adaptationStrength
+            copy.exposureYears = originalGroup.exposureYears
+            copy.generations = originalGroup.generations
+            copy.parentGroupId = -1
+            to.groups[copy.id] = copy
+        }
+        to.people[newId] = SubspeciesPerson(newId, group.id)
+        group.members.add(newId)
+        from.people.remove(oldId)
+        from.groups.values.forEach { it.members.remove(oldId) }
+    }
+
     private fun fingerprint(world: World): String = listOf(
         world.seed, world.w, world.h, world.year, world.time.toBits(),
         world.totalDeaths, world.creatures.size, world.villages.size, world.kingdoms.size
