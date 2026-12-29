@@ -2330,7 +2330,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 }
             }
             MotionEvent.ACTION_UP -> {
-                val tap = !moved && ev.eventTime - downT < 400
+                val pressDuration = ev.eventTime - downT
+                val tap = !moved && pressDuration < 420
+                val longPress = !moved && pressDuration >= 420
                 when (mode) {
                     MODE_PANEL -> if (!panelDragged && tap) {
                         val pr = panelRect()
@@ -2592,7 +2594,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                         }
                     }
                     MODE_HUD -> if (tap) hudTap(ev.x, ev.y)
-                    MODE_PAN -> if (tap) inspectAt(ev.x, ev.y)
+                    MODE_PAN -> if (tap || longPress) inspectAt(ev.x, ev.y, longPress)
                     MODE_DIMENSION_UI -> if (tap) world?.let { handleDimensionalAction(it, dimensionalUiAction) }
                     MODE_DIMENSION_CREATE -> if (tap) createDimensionalObjectAt(ev.x, ev.y)
                     MODE_DIMENSION_MOVE -> if (tap) moveSelectedDimensionalObjectTo(ev.x, ev.y)
@@ -2673,7 +2675,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
     }
 
-    private fun inspectAt(sx: Float, sy: Float) {
+    private fun inspectAt(sx: Float, sy: Float, showContextActions: Boolean = false) {
         if (selectSpatialWorldAtScreen(sx, sy)) return
         val worldPoint = worldAtScreen(sx, sy)
         val wx = worldPoint.x
@@ -2825,14 +2827,35 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     val health = if (creature.maxHp > 0f) creature.hp / creature.maxHp else 0f
                     val identity = "${creature.sp.name}  •  ${if (creature.isAdult) "Adult" else "Young"}"
                     ui.post {
-                        showCreaturePanel(
-                            creature.name.ifBlank { creature.sp.name },
-                            report,
-                            portrait,
-                            health,
-                            identity,
-                            creature
-                        )
+                        val creatureName = creature.name.ifBlank { creature.sp.name }
+                        val openDossier = {
+                            showCreaturePanel(creatureName, report, portrait, health, identity, creature)
+                        }
+                        if (showContextActions) {
+                            showCanvasMenu(
+                                creatureName,
+                                "CREATURE ACTIONS  ·  ${identity}",
+                                listOf(
+                                    CanvasMenuEntry("Open creature dossier", "DETAILS", "View identity, health, family, equipment, abilities and history") {
+                                        openDossier()
+                                    },
+                                    CanvasMenuEntry("Relocate creature", "MOVE", "Choose a safe destination tile for this living creature") {
+                                        creatureRelocationArmed = true
+                                        creatureRelocationId = creature.id
+                                        queueToast("Relocation armed · tap safe land to place ${creatureName}", 4f)
+                                    },
+                                    CanvasMenuEntry("Focus camera", "CAMERA", "Center the world view on this creature") {
+                                        cmds.add(Runnable {
+                                            camX = creature.x
+                                            camY = creature.y
+                                            clampCamera()
+                                        })
+                                    }
+                                )
+                            )
+                        } else {
+                            openDossier()
+                        }
                     }
                 })
             }
@@ -2892,12 +2915,31 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                 appendLine("${wx.toInt()}, ${wy.toInt()}")
                             }
                             ui.post {
-                                showBuildingPanel(
-                                    bt.name,
-                                    body,
-                                    portrait,
-                                    "${v.name}  •  ${bt.cat}"
-                                )
+                                val subtitle = "${v.name}  •  ${bt.cat}"
+                                val openDossier = { showBuildingPanel(bt.name, body, portrait, subtitle) }
+                                if (showContextActions) {
+                                    showCanvasMenu(
+                                        bt.name,
+                                        "BUILDING ACTIONS  ·  ${v.name}",
+                                        listOf(
+                                            CanvasMenuEntry("Open building dossier", "DETAILS", "Inspect construction, technology, capacity, settlement and production effects") {
+                                                openDossier()
+                                            },
+                                            CanvasMenuEntry("Focus building", "CAMERA", "Center the world view on this building") {
+                                                cmds.add(Runnable {
+                                                    camX = building.x + bt.w / 2f
+                                                    camY = building.y + bt.h / 2f
+                                                    clampCamera()
+                                                })
+                                            },
+                                            CanvasMenuEntry("Inspect settlement", "SETTLEMENT", "Open the settlement that owns this building") {
+                                                openVillageInspection(v.id)
+                                            }
+                                        )
+                                    )
+                                } else {
+                                    openDossier()
+                                }
                             }
                         })
                     }
