@@ -62,6 +62,13 @@ object GodSystems {
         return world.nextDivineId++
     }
 
+    /** A migrating creature cannot remain a dangling world-local divine link. */
+    fun onCreatureMigrated(world: World, creatureId: Int) {
+        for (being in beings(world)) {
+            if (being.linkedCreatureId == creatureId) being.linkedCreatureId = -1
+        }
+    }
+
     fun summon(world: World, key: String, x: Float, y: Float): DivineBeing? {
         val a = archetypes[key] ?: return null
         if (beings(world).count { it.alive && it.tier == DivineTier.GOD } >= 48) return null
