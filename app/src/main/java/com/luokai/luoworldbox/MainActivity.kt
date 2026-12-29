@@ -1506,38 +1506,13 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showConfig(t: Template) {
         val cfg = t.cfg.copyConfig()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(8))
-            background = panelSurface(Color.rgb(30, 37, 31))
-        }
-        fun label(s: String) = TextView(this).apply {
-            text = s; textSize = 14f; setTextColor(Color.rgb(224, 232, 223))
-            setPadding(0, dp(10), 0, 0)
-        }
+        val root = LuoUIComponents.verticalContent(this)
+        fun label(value: String) = LuoUIComponents.label(this, value)
         fun seek(title: String, max: Int, get: () -> Int, set: (Int) -> Unit, show: (Int) -> String) {
-            val tv = label("")
-            fun upd() { tv.text = "$title: ${show(get())}" }
-            upd()
-            val sb = SeekBar(this).apply {
-                this.max = max
-                progress = get()
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { set(p); upd() }
-                    override fun onStartTrackingTouch(s: SeekBar?) {}
-                    override fun onStopTrackingTouch(s: SeekBar?) {}
-                })
-            }
-            root.addView(tv); root.addView(sb)
+            root.addView(LuoUIComponents.sliderRow(this, title, max, get(), show) { value -> set(value) })
         }
         fun sw(title: String, get: () -> Boolean, set: (Boolean) -> Unit) {
-            root.addView(Switch(this).apply {
-                text = title
-                setTextColor(Color.rgb(224, 232, 223))
-                isChecked = get()
-                setPadding(0, dp(6), 0, dp(6))
-                setOnCheckedChangeListener { _, c -> set(c) }
-            })
+            root.addView(LuoUIComponents.toggle(this, title, get()) { value -> set(value) })
         }
         root.addView(TextView(this).apply {
             text = "Choose a size and other options. Creating a new world will replace the current one."
@@ -1556,36 +1531,22 @@ class MainActivity : Activity(), GameView.Host {
                 else -> "Sky islands: ${cfg.skyIslands}"
             }
         }
-        val skyIslandSeek = SeekBar(this).apply {
-            max = 65
-            progress = when {
-                cfg.skyIslands < 0 -> 0
-                cfg.skyIslands == 0 -> 1
-                else -> (cfg.skyIslands + 1).coerceIn(2, 65)
+        val skyIslandSeek = LuoUIComponents.sliderBar(this, 65, when {
+            cfg.skyIslands < 0 -> 0
+            cfg.skyIslands == 0 -> 1
+            else -> (cfg.skyIslands + 1).coerceIn(2, 65)
+        }) { progress ->
+            cfg.skyIslands = when (progress) {
+                0 -> -1
+                1 -> 0
+                else -> progress - 1
             }
-            contentDescription = "Sky island generation amount"
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    if (fromUser) {
-                        cfg.skyIslands = when (progress) {
-                            0 -> -1
-                            1 -> 0
-                            else -> progress - 1
-                        }
-                        updateSkyIslandLabel()
-                    }
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-            })
-        }
+            updateSkyIslandLabel()
+        }.apply { contentDescription = "Sky island generation amount" }
         updateSkyIslandLabel()
         root.addView(skyIslandLabel)
         root.addView(skyIslandSeek)
-        val climateBtn = Button(this).apply {
-            setTextColor(Color.rgb(255, 226, 168))
-            background = panelSurface(Color.rgb(48, 62, 52))
-        }
+        val climateBtn = LuoUIComponents.actionButton(this, "Climate") { }
         fun updClimate() { climateBtn.text = "Climate: " + cfg.climate.name.lowercase().replaceFirstChar { it.uppercase() } }
         updClimate()
         climateBtn.setOnClickListener {
@@ -1610,7 +1571,7 @@ class MainActivity : Activity(), GameView.Host {
         sw("High Ground", { cfg.highGround }, { cfg.highGround = it })
         sw("Remove Mountains", { cfg.removeMountains }, { cfg.removeMountains = it })
 
-        val sv = ScrollView(this).apply { addView(root) }
+        val sv = LuoUIComponents.scrollable(this, root)
         present(AlertDialog.Builder(this).setTitle("Template: ${t.name}").setView(sv)
             .setPositiveButton("CREATE") { _, _ -> view.newWorld(cfg) }
             .setNegativeButton("Cancel", null))
