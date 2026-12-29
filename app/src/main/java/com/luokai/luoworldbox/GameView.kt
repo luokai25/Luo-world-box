@@ -1958,7 +1958,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val isActiveIsland = activeIslandWorldId == placement.islandId
             // A large archipelago must not render 6,500 terrain samples for every tiny
             // remote box. Full detail is reserved for the box currently being explored.
-            val sampleBudget = if (isActiveIsland) 6500 else 1100
+            val sampleBudget = if (isActiveIsland) 6500 else 256
             val cachedIsland = cachedIslandTerrains[placement.islandId]
             val rebuildIslandTerrain = cachedIsland == null || cachedIsland.world !== islandWorld ||
                 cachedIsland.camera != localCamera || cachedIsland.viewportWidth != viewportWidth ||
