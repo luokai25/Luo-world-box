@@ -243,4 +243,14 @@ class TowerSystemsTest {
         assertTrue(TowerSystems.nearest(w, 32f, 21f, 1f) == null)
     }
 
+    @Test
+    fun towerFootprintUsesExactlyFourBySixTiles() {
+        val w = world()
+        // These tiles are immediately outside the four-by-six footprint.
+        w.setTile(20 * w.w + 26, Tile.DEEP)
+        w.setTile(18 * w.w + 23, Tile.LAVA)
+        assertTrue(TowerSystems.plant(w, 24.5f, 24.5f))
+        assertEquals(1, TowerSystems.towers(w).size)
+    }
+
 }
