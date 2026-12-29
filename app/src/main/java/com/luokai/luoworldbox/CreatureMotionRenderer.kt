@@ -75,12 +75,12 @@ object CreatureMotionRenderer {
             drawMonster(canvas, c, pose, body, dark, light, a)
         }
         if (c.burning > 0f) {
-            fill(0xFFFF8A24, (a * 0.9f).toInt())
+            fill(0xFFFF8A24.toInt(), (a * 0.9f).toInt())
             canvas.drawCircle(0.05f, -0.56f, 0.12f + abs(sin(pose.phase * 2f)) * 0.06f, paint)
-            fill(0xFFFFD45C, (a * 0.8f).toInt()); canvas.drawCircle(0.08f, -0.64f, 0.055f, paint)
+            fill(0xFFFFD45C.toInt(), (a * 0.8f).toInt()); canvas.drawCircle(0.08f, -0.64f, 0.055f, paint)
         }
         if (c.infected >= 0f) {
-            fill(0xFF68D76A, a); canvas.drawCircle(0.45f, -0.42f, 0.055f, paint)
+            fill(0xFF68D76A.toInt(), a); canvas.drawCircle(0.45f, -0.42f, 0.055f, paint)
         }
         canvas.restore()
     }
