@@ -121,9 +121,8 @@ object LuoUITheme {
                 view.stateListAnimator = null
             }
             is TextView -> {
+                // Preserve the component's authored size and weight; only unify its color.
                 view.setTextColor(TEXT)
-                view.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                view.textSize = 14f
             }
         }
         if (view is ViewGroup) {
