@@ -99,8 +99,12 @@ object TowerSystems {
     const val FLOOR_DURATION_SECONDS = 3.2f
     const val RISE_DURATION_SECONDS = 14f
     const val GATE_RADIUS = 5.5f
+    /** The tower occupies a compact, fixed world footprint like an ordinary building. */
+    const val WORLD_FOOTPRINT_WIDTH = 4f
+    const val WORLD_FOOTPRINT_HEIGHT = 6f
+    const val MIN_TOWER_SPACING = 7f
     private const val STATE_VERSION = 1
-    private const val OVERLAP_RADIUS = 16f
+    private const val OVERLAP_RADIUS = MIN_TOWER_SPACING
 
     private val states = WeakHashMap<World, TowerState>()
 
@@ -220,12 +224,19 @@ object TowerSystems {
         activeCreatureIds(world).contains(creatureId)
 
     fun plant(world: World, x: Float, y: Float): Boolean {
-        if (x < 8f || y < 8f || x >= world.w - 8f || y >= world.h - 8f) return false
-        val tx = x.toInt()
-        val ty = y.toInt()
-        if (!world.inBounds(tx, ty)) return false
-        val ground = world.tileAt(tx, ty)
-        if (Tile.isWater(ground) || ground == Tile.LAVA) return false
+        val halfWidth = WORLD_FOOTPRINT_WIDTH * 0.5f
+        if (x < 8f || y < WORLD_FOOTPRINT_HEIGHT + 1f ||
+            x >= world.w - 8f || y >= world.h - 8f) return false
+        val left = kotlin.math.floor(x - halfWidth).toInt()
+        val right = kotlin.math.floor(x + halfWidth).toInt()
+        val top = kotlin.math.floor(y - WORLD_FOOTPRINT_HEIGHT).toInt()
+        val bottom = kotlin.math.floor(y).toInt()
+        // Validate the complete building footprint, not just its entrance tile.
+        for (tileY in top..bottom) for (tileX in left..right) {
+            if (!world.inBounds(tileX, tileY)) return false
+            val ground = world.tileAt(tileX, tileY)
+            if (Tile.isWater(ground) || ground == Tile.LAVA) return false
+        }
         val s = state(world)
         if (s.towers.size >= MAX_TOWERS) return false
         val overlap2 = OVERLAP_RADIUS * OVERLAP_RADIUS
