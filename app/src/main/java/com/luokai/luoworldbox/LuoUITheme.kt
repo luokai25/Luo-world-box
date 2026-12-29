@@ -13,6 +13,7 @@ import android.widget.Button
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 
 /**
@@ -91,6 +92,13 @@ object LuoUITheme {
                 view.background = surface(context, SECONDARY, 9f)
                 view.setPadding((12f * density).toInt(), (9f * density).toInt(),
                     (12f * density).toInt(), (9f * density).toInt())
+            }
+            is Switch -> {
+                view.setTextColor(TEXT)
+                view.textSize = 14f
+                view.thumbTintList = ColorStateList.valueOf(TEXT)
+                view.trackTintList = ColorStateList.valueOf(BORDER)
+                view.minHeight = (48f * density).toInt()
             }
             is CompoundButton -> {
                 view.setTextColor(TEXT)
