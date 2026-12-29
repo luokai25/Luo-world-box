@@ -1912,6 +1912,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val placements = SpatialIslandWorldLayout.placements(
             w.w, islandWorlds.map { (id, islandWorld) -> Triple(id, islandWorld.w, islandWorld.h) }
         )
+        val visibleIslandIds = placements.mapTo(HashSet()) { it.islandId }
+        cachedIslandTerrains.keys.removeAll { it !in visibleIslandIds }
         for (placement in placements) {
             val islandWorld = islandWorlds[placement.islandId] ?: continue
             val left = placement.offsetX
