@@ -131,7 +131,11 @@ object CreatureMotionRenderer {
         val handY = 0.15f + if (p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.MINE || p.mode == CreatureMotionMode.BUILD) -abs(action)*0.24f else action*0.08f
         limb(canvas, 0.18f, -0.20f, 0.25f+action*0.10f, -0.01f, handX, handY, torso, body, 0.16f, a)
         // Tools are not generic props: each profession visibly performs its craft.
-        if (c.tool > 0 || c.weapon > 0 || p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.ATTACK || p.mode == CreatureMotionMode.CAST) {
+        if (c.tool > 0 || c.weapon > 0 || p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.CHOP ||
+            p.mode == CreatureMotionMode.FARM || p.mode == CreatureMotionMode.HUNT || p.mode == CreatureMotionMode.SMITH ||
+            p.mode == CreatureMotionMode.STUDY || p.mode == CreatureMotionMode.TRADE || p.mode == CreatureMotionMode.MINE ||
+            p.mode == CreatureMotionMode.BUILD || p.mode == CreatureMotionMode.ATTACK || p.mode == CreatureMotionMode.SWORD ||
+            p.mode == CreatureMotionMode.ARCHERY || p.mode == CreatureMotionMode.CAST || p.mode == CreatureMotionMode.CULTIVATE) {
             val tipX = handX + if (c.weapon > 0 || p.mode == CreatureMotionMode.ATTACK) 0.35f else 0.24f
             val tipY = handY - if (p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.MINE || p.mode == CreatureMotionMode.BUILD) 0.18f + strike*0.34f else 0.18f
             stroke(0x63452D, a, 0.055f); canvas.drawLine(handX, handY, tipX, tipY, paint)
