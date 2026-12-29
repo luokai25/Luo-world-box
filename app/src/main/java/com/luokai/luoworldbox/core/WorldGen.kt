@@ -281,6 +281,8 @@ object WorldGen {
             populate(world, Random(seed * 7 + 1))
         }
         world.markAllDirty()
+        // Every visible sky island now owns a separate, fully generated simulation world.
+        IslandWorldSystems.ensureWorlds(world)
         progress("Splitting atoms...")
         return world
     }
