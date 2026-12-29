@@ -1646,8 +1646,21 @@ class MainActivity : Activity(), GameView.Host {
         sw("Remove Mountains", { cfg.removeMountains }, { cfg.removeMountains = it })
 
         val sv = LuoUIComponents.scrollable(this, root)
-        present(AlertDialog.Builder(this).setTitle("Template: ${t.name}").setView(sv)
-            .setPositiveButton("CREATE") { _, _ -> view.newWorld(cfg) }
+        var configDialog: AlertDialog? = null
+        configDialog = present(AlertDialog.Builder(this)
+            .setTitle("Template: ${t.name}")
+            .setView(sv)
+            .setPositiveButton("Review creation") { _, _ ->
+                configDialog?.let { navigationDismissDialogs[it] = true }
+                present(AlertDialog.Builder(this)
+                    .setTitle("Create a new world?")
+                    .setMessage("Creating this world will replace the world currently in memory. Your autosave remains separate, but unsaved changes in this session will be lost.")
+                    .setPositiveButton("Create world") { _, _ ->
+                        modalBackStack.clear()
+                        view.newWorld(cfg)
+                    }
+                    .setNegativeButton("Cancel", null))
+            }
             .setNegativeButton("Cancel", null))
     }
 }
