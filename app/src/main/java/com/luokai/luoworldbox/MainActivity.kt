@@ -1341,21 +1341,25 @@ class MainActivity : Activity(), GameView.Host {
                 view.showBorders = !view.showBorders
                 prefs.edit().putBoolean("borders", view.showBorders).apply()
                 modalBackStack.pop()
+                modalBackStack.pop()
                 showSettingsHub()
             },
             AtlasEntry("🔎  Minimap", if (view.showMini) "ON" else "OFF", "Toggle the minimap and world navigation") {
                 view.showMini = !view.showMini
                 prefs.edit().putBoolean("mini", view.showMini).apply()
+                modalBackStack.pop()
                 showSettingsHub()
             },
             AtlasEntry("🧭  Minimap layer", view.minimapLayerName.uppercase(), "Cycle through political borders, population heat, technology and spiritual geography") {
                 view.cycleMinimapLayer()
                 prefs.edit().putInt("minimapLayer", view.minimapLayer).apply()
+                modalBackStack.pop()
                 showSettingsHub()
             },
             AtlasEntry("🔊  Sound", if (sfx.enabled) "ON" else "OFF", "Toggle game sound effects") {
                 sfx.enabled = !sfx.enabled
                 prefs.edit().putBoolean("sound", sfx.enabled).apply()
+                modalBackStack.pop()
                 showSettingsHub()
             },
             AtlasEntry("📖  How to play", "CONTROLS & SYSTEMS", "Learn the core controls and simulation loop") { showWelcome() },
