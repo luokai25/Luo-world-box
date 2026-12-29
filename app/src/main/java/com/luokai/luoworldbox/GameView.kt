@@ -4852,7 +4852,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val x = statusCard.left + 7f * dp + i * statusW
             text.textSize = 6.2f * dp
             val alert = i == 0 && healthRatio < 0.5f || i == 1 && (c.burning > 0f || c.infected >= 0f || c.frozen > 0f || c.mad > 0f)
-            text.color = if (alert) 0xFFFFA28D.toInt() else 0xFFB9D8BC.toInt()
+            text.color = if (alert) 0xFFD66B68.toInt() else 0xFF80B99A.toInt()
             canvas.drawText(fitPanelSingleLine(statuses[i], statusW - 3f * dp), x, statusCard.top + 27f * dp, text)
         }
         val inventoryCard = RectF(body.left + 49f * dp, body.top + 43f * dp, body.right - 5f * dp, body.top + 78f * dp)
@@ -4871,27 +4871,27 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (i in inventory.indices) {
             val x = inventoryCard.left + 7f * dp + i * inventoryW
             text.textSize = 7f * dp
-            text.color = 0xFFD5E0D5.toInt()
+            text.color = 0xFFF0F1F4.toInt()
             canvas.drawText(fitPanelSingleLine(inventory[i], inventoryW - 4f * dp), x, inventoryCard.top + 27f * dp, text)
         }
 
         for (i in tabIcons.indices) {
             val top = rail.top + 6f * dp + i * 39f * dp
             val r = RectF(rail.left + 4f * dp, top, rail.right - 4f * dp, top + 33f * dp)
-            fill.color = if (i == panelCreatureTab) 0xFF315D43.toInt() else 0xFF26342C.toInt()
+            fill.color = if (i == panelCreatureTab) 0xFF252A32.toInt() else 0xFF1C2027.toInt()
             canvas.drawRoundRect(r, 5f * dp, 5f * dp, fill)
-            stroke.color = if (i == panelCreatureTab) 0xFF79E7FF.toInt() else 0xFF536858.toInt()
+            stroke.color = if (i == panelCreatureTab) 0xFFC6A66B.toInt() else 0xFF555E69.toInt()
             stroke.strokeWidth = if (i == panelCreatureTab) 1.4f * dp else 0.8f * dp
             canvas.drawRoundRect(r, 5f * dp, 5f * dp, stroke)
             text.textAlign = Paint.Align.CENTER
             text.typeface = android.graphics.Typeface.DEFAULT_BOLD
             text.textSize = 16f * dp
-            text.color = if (i == panelCreatureTab) 0xFFFFE7B0.toInt() else 0xFFB8C9B8.toInt()
+            text.color = if (i == panelCreatureTab) 0xFFC6A66B.toInt() else 0xFFA3AAB4.toInt()
             canvas.drawText(tabIcons[i], r.centerX(), r.centerY() + 5f * dp, text)
         }
         val content = RectF(body.left + 49f * dp, body.top + 84f * dp,
             body.right - 5f * dp, body.bottom - 5f * dp)
-        fill.color = 0xFF202B26.toInt()
+        fill.color = 0xFF14171C.toInt()
         canvas.drawRoundRect(content, 7f * dp, 7f * dp, fill)
 
         // Build the selected page from live simulation records, then render it in a clipped scroll region.
@@ -5102,17 +5102,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val left = content.left + 8f * dp + col * (tileW + tileGap)
                 val top = content.top + 18f * dp + row * (tileH + 3f * dp)
                 val tile = RectF(left, top, left + tileW, top + tileH)
-                fill.color = 0xFF17221C.toInt()
+                fill.color = 0xFF252A32.toInt()
                 canvas.drawRoundRect(tile, 4f * dp, 4f * dp, fill)
-                stroke.color = 0xFF526B55.toInt()
+                stroke.color = 0xFF555E69.toInt()
                 stroke.strokeWidth = 0.7f * dp
                 canvas.drawRoundRect(tile, 4f * dp, 4f * dp, stroke)
                 text.textAlign = Paint.Align.LEFT
                 text.textSize = 6.5f * dp
-                text.color = 0xFF9DB49F.toInt()
+                text.color = 0xFFA3AAB4.toInt()
                 canvas.drawText(overviewTiles[i].first, left + 4f * dp, top + 9f * dp, text)
                 text.textSize = 9f * dp
-                text.color = 0xFF79D58A.toInt()
+                text.color = 0xFFC6A66B.toInt()
                 canvas.drawText(fitPanelSingleLine(overviewTiles[i].second, tileW - 8f * dp), left + 4f * dp, top + 20f * dp, text)
             }
         }
@@ -5120,7 +5120,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (row in rows) {
             if (row.first.isNotEmpty()) {
                 val r = RectF(content.left + 5f * dp, y, content.right - 5f * dp, y + 24f * dp)
-                fill.color = 0xFF34463A.toInt()
+                fill.color = 0xFF252A32.toInt()
                 canvas.drawRoundRect(r, 4f * dp, 4f * dp, fill)
                 text.textAlign = Paint.Align.LEFT
                 text.typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -5132,11 +5132,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 text.textAlign = Paint.Align.LEFT
                 text.typeface = android.graphics.Typeface.DEFAULT
                 text.textSize = 10.5f * dp
-                text.color = 0xFFB6C5B8.toInt()
+                text.color = 0xFFA3AAB4.toInt()
                 canvas.drawText(fitPanelSingleLine(row.second, content.width() * 0.46f), content.left + 12f * dp, y + 13f * dp, text)
                 text.textAlign = Paint.Align.RIGHT
                 text.typeface = android.graphics.Typeface.DEFAULT_BOLD
-                text.color = 0xFF7ED18A.toInt()
+                text.color = 0xFF80B99A.toInt()
                 canvas.drawText(fitPanelSingleLine(row.third, content.width() * 0.46f), content.right - 12f * dp, y + 13f * dp, text)
                 y += 20f * dp
             }
@@ -5144,7 +5144,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.restore()
         if (scrollMax > 0f) {
             val track = RectF(content.right - 4f * dp, content.top + 5f * dp, content.right - 2f * dp, content.bottom - 5f * dp)
-            fill.color = 0xFF46564A.toInt()
+            fill.color = 0xFF555E69.toInt()
             canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
             val thumbH = max(22f * dp, track.height() * content.height() / (totalRowsHeight + overviewOffset))
             val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / scrollMax)
