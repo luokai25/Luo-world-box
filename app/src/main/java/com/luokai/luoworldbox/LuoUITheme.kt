@@ -83,6 +83,7 @@ object LuoUITheme {
         val density = context.resources.displayMetrics.density
         dialog.window?.let { window ->
             window.setBackgroundDrawable(surface(context, PANEL, Shapes.DialogRadiusDp))
+            window.decorView.elevation = 16f * density
             window.setDimAmount(Shadows.DialogDimAmount)
             val availableWidth = (context.resources.displayMetrics.widthPixels - 32f * density).toInt()
             val professionalMaxWidth = (Shapes.MaxDialogWidthDp * density).toInt()
