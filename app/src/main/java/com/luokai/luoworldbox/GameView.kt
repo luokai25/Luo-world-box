@@ -119,6 +119,12 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private var cachedSpatialTerrainCamera: Camera3DState? = null
     private var cachedSpatialViewportWidth = 0f
     private var cachedSpatialViewportHeight = 0f
+    private data class IslandTerrainCache(
+        val world: World, val camera: Camera3DState,
+        val viewportWidth: Float, val viewportHeight: Float,
+        val frame: com.luo.luoworldbox.core.SpatialTerrainFrame
+    )
+    private val cachedIslandTerrains = HashMap<Int, IslandTerrainCache>()
     private val settlementBoundaryRadii = FloatArray(36)
     private val ui = Handler(Looper.getMainLooper())
     private val cmds = ConcurrentLinkedQueue<Runnable>()
@@ -1913,10 +1919,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
 
             val localCamera = SpatialIslandWorldLayout.localCamera(camera, placement)
-            val islandTerrain = com.luo.luoworldbox.core.SpatialTerrainViewport.build(
-                islandWorld.w, islandWorld.h, localCamera, islandWorld.seed,
-                viewportWidth, viewportHeight, maxTerrainSamples = 6500
-            ) { x, y -> islandWorld.tileAt(x, y) }
+            val cachedIsland = cachedIslandTerrains[placement.islandId]
+            val rebuildIslandTerrain = cachedIsland == null || cachedIsland.world !== islandWorld ||
+                cachedIsland.camera != localCamera || cachedIsland.viewportWidth != viewportWidth ||
+                cachedIsland.viewportHeight != viewportHeight || islandWorld.dirtyMax >= islandWorld.dirtyMin
+            val islandTerrain = if (rebuildIslandTerrain) {
+                com.luo.luoworldbox.core.SpatialTerrainViewport.build(
+                    islandWorld.w, islandWorld.h, localCamera, islandWorld.seed,
+                    viewportWidth, viewportHeight, maxTerrainSamples = 6500
+                ) { x, y -> islandWorld.tileAt(x, y) }.also { built ->
+                    cachedIslandTerrains[placement.islandId] = IslandTerrainCache(
+                        islandWorld, localCamera, viewportWidth, viewportHeight, built
+                    )
+                    islandWorld.clearDirty()
+                }
+            } else cachedIsland!!.frame
             val islandLighting = SpatialLighting.sample(islandWorld.time, islandWorld.nightLevel())
             for (quad in islandTerrain.quads) {
                 path.reset()
