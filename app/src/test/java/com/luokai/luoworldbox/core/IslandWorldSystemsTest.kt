@@ -31,6 +31,13 @@ class IslandWorldSystemsTest {
         assertTrue(islandWorld.seed != parent.seed)
     }
 
+    @Test fun removingTheLastIslandReleasesItsIndependentWorld() {
+        val parent = parentWorld()
+        assertEquals(1, IslandWorldSystems.allWorlds(parent).size)
+        parent.islands.clear()
+        assertTrue(IslandWorldSystems.allWorlds(parent).isEmpty())
+    }
+
     @Test fun islandWorldsContinueSimulatingAwayFromTheMainWorld() {
         val parent = parentWorld()
         val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
@@ -53,7 +60,7 @@ class IslandWorldSystemsTest {
         traveller.towerPower = 12f
         val oldId = traveller.id
         val sourceIdentity = IdentitySystems.person(parent, oldId)!!
-        val sourceFamily = MetaSystems.person(parent, oldId)!!
+        val sourceFamily = MetaSystems.family(parent, MetaSystems.person(parent, oldId)!!.familyId)!!
         val sourceLineage = SubspeciesSystems.groupForCreature(parent, oldId)!!
 
         assertTrue(IslandWorldTravelSystems.canCrossVoid(traveller))
