@@ -312,6 +312,45 @@ object IdentitySystems {
         return group.members.mapNotNull { s.people[it] }.toList()
     }
 
+    /** Move culture, language and faith membership with a travelling creature. */
+    @Synchronized
+    fun transferCreature(source: World, destination: World, oldId: Int, newId: Int, creature: Creature) {
+        if (source === destination) return
+        val from = state(source)
+        val person = from.people[oldId] ?: return
+        val to = state(destination)
+        fun importGroup(groupId: Int, kind: Int): Int {
+            if (groupId < 0) return -1
+            val original = from.groups[groupId] ?: return -1
+            val matching = to.groups.values.firstOrNull {
+                it.kind == original.kind && it.speciesId == original.speciesId && it.name == original.name
+            }
+            if (matching != null) return matching.id
+            val copy = IdentityGroup(
+                to.nextGroupId++, original.kind, original.name, original.speciesId,
+                original.foundedYear, -1, original.element
+            )
+            copy.warlike = original.warlike
+            copy.scholarly = original.scholarly
+            copy.spiritual = original.spiritual
+            copy.mercantile = original.mercantile
+            copy.conversions = original.conversions
+            copy.splits = original.splits
+            to.groups[copy.id] = copy
+            return copy.id
+        }
+        val imported = IdentityPerson(
+            newId, person.name,
+            importGroup(person.cultureId, CULTURE),
+            importGroup(person.languageId, LANGUAGE),
+            importGroup(person.religionId, RELIGION)
+        )
+        to.people[newId] = imported
+        listOf(imported.cultureId, imported.languageId, imported.religionId).forEach { to.groups[it]?.members?.add(newId) }
+        from.people.remove(oldId)
+        from.groups.values.forEach { it.members.remove(oldId) }
+    }
+
     private fun fingerprint(world: World): String = listOf(
         world.seed, world.w, world.h, world.year, world.time.toBits(),
         world.totalDeaths, world.creatures.size, world.villages.size, world.kingdoms.size
