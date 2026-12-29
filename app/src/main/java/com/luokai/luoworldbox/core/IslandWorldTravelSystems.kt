@@ -78,6 +78,7 @@ object IslandWorldTravelSystems {
         }
 
         PoliticsSystems.onCreatureMigrated(source, oldId)
+        GodSystems.onCreatureMigrated(source, oldId)
         MetaSystems.transferCreature(source, destination, oldId, newId, creature)
         IdentitySystems.transferCreature(source, destination, oldId, newId, creature)
         SubspeciesSystems.transferCreature(source, destination, oldId, newId, creature)
