@@ -149,7 +149,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var selected: Power? = null
     @Volatile private var inspectionReachDp = 18f
     private data class TileSnapshot(val tile: Byte, val fire: Byte)
-    private data class TerrainEdit(val before: Map<Int, TileSnapshot>, val after: Map<Int, TileSnapshot>)
+    private data class TerrainEdit(val world: World, val before: Map<Int, TileSnapshot>, val after: Map<Int, TileSnapshot>)
     private val terrainUndo = java.util.ArrayDeque<TerrainEdit>()
     private val terrainRedo = java.util.ArrayDeque<TerrainEdit>()
     private var activeTerrainBefore: LinkedHashMap<Int, TileSnapshot>? = null
@@ -356,6 +356,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             bitmap?.recycle()
             bitmap = bmp
             bmpWorld = w
+            cachedIslandTerrains.clear()
             w.clearDirty()
             terrainUndo.clear()
             terrainRedo.clear()
@@ -692,7 +693,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun undoEdit() {
         cmds.add(Runnable {
             val edit = if (terrainUndo.isEmpty()) null else terrainUndo.removeLast()
-            val w = world?.let { interactionWorld(it) }
+            val w = edit?.world
             if (edit == null || w == null) {
                 toasts.add("No reversible terrain stroke"); toastLife.add(3f)
             } else {
@@ -711,7 +712,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     toastLife.add(4f)
                 } else {
                     restoreSnapshot(w, restore)
-                    terrainRedo.addLast(TerrainEdit(restore, redoState))
+                    terrainRedo.addLast(TerrainEdit(w, restore, redoState))
                     while (terrainRedo.size > 15) terrainRedo.removeFirst()
                     val changed = restore.size
                     undoCount = terrainUndo.size; redoCount = terrainRedo.size
@@ -744,7 +745,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     toastLife.add(4f)
                 } else {
                     restoreSnapshot(w, applyAfter)
-                    terrainUndo.addLast(TerrainEdit(undoBefore, applyAfter))
+                    terrainUndo.addLast(TerrainEdit(w, undoBefore, applyAfter))
                     while (terrainUndo.size > 15) terrainUndo.removeFirst()
                     undoCount = terrainUndo.size; redoCount = terrainRedo.size
                     val changed = applyAfter.size
@@ -790,7 +791,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (old != now) { changedBefore[index] = old; changedAfter[index] = now }
             }
             if (changedBefore.isNotEmpty()) {
-                terrainUndo.addLast(TerrainEdit(changedBefore, changedAfter))
+                terrainUndo.addLast(TerrainEdit(w, changedBefore, changedAfter))
                 while (terrainUndo.size > 15) terrainUndo.removeFirst()
                 terrainRedo.clear()
                 undoCount = terrainUndo.size; redoCount = 0
@@ -1863,7 +1864,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             viewportWidth = viewportWidth,
             viewportHeight = viewportHeight,
             timeSeconds = w.time,
-            islands = w.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) },
+            islands = emptyList(),
             cachedTerrain = cachedSpatialTerrain,
             rebuildTerrain = rebuildTerrain
         ) { x, y -> w.tiles[y * w.w + x].toInt() }
@@ -1984,6 +1985,40 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     stroke.strokeWidth = max(0.55f * dp, 0.65f)
                     canvas.drawPath(path, stroke)
                 }
+            }
+
+            // The box is a living world: show its settlements and moving organisms,
+            // not just a terrain thumbnail.
+            var renderedCreatures = 0
+            for (creature in islandWorld.creatures) {
+                if (!creature.alive || renderedCreatures >= 700) continue
+                val point = transform.project(left + creature.x, top + creature.y, 0.85f)
+                if (point.x < -8f * dp || point.x > width + 8f * dp ||
+                    point.y < -8f * dp || point.y > height + 8f * dp) continue
+                renderedCreatures++
+                val tint = when (creature.sp.kind) {
+                    Kind.SAPIENT -> 0xFFFFD58A.toInt()
+                    Kind.HERBIVORE -> 0xFF9DE28C.toInt()
+                    Kind.CARNIVORE -> 0xFFFF8D78.toInt()
+                    Kind.MONSTER -> 0xFFB99AFF.toInt()
+                }
+                val radius = max(1.2f * dp, camera.zoom * 0.16f).coerceAtMost(4.2f * dp)
+                fill.color = 0xAA08111B.toInt()
+                canvas.drawCircle(point.x + radius * 0.18f, point.y + radius * 0.3f, radius * 1.25f, fill)
+                fill.color = tint
+                canvas.drawCircle(point.x, point.y, radius, fill)
+            }
+            for (village in islandWorld.villages.take(80)) {
+                val center = transform.project(left + village.cx, top + village.cy, 1.4f)
+                if (center.x < -12f * dp || center.x > width + 12f * dp ||
+                    center.y < -12f * dp || center.y > height + 12f * dp) continue
+                fill.color = 0xFFB7C8D8.toInt()
+                dst.set(center.x - 2.2f * dp, center.y - 2.2f * dp,
+                    center.x + 2.2f * dp, center.y + 2.2f * dp)
+                canvas.drawRect(dst, fill)
+                stroke.color = 0xFF24394C.toInt()
+                stroke.strokeWidth = 0.8f * dp
+                canvas.drawRect(dst, stroke)
             }
 
             path.reset()
