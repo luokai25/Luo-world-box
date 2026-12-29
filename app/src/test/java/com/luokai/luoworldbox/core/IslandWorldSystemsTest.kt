@@ -31,6 +31,14 @@ class IslandWorldSystemsTest {
         assertTrue(islandWorld.seed != parent.seed)
     }
 
+    @Test fun islandWorldsContinueSimulatingAwayFromTheMainWorld() {
+        val parent = parentWorld()
+        val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
+        val before = islandWorld.time
+        IslandWorldSystems.step(parent, 0.30f)
+        assertTrue(islandWorld.time > before)
+    }
+
     @Test fun editingIslandTerrainCannotChangeMainWorldTerrain() {
         val parent = parentWorld()
         val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
