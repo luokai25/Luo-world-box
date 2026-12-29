@@ -60,7 +60,6 @@ import com.luo.luoworldbox.core.SpatialIslandWorldLayout
 import com.luo.luoworldbox.core.SpatialIslandWorldPlacement
 import com.luokai.luoworldbox.core.IslandWorldSystems
 import com.luokai.luoworldbox.core.IslandWorldTravelSystems
-import com.luokai.luoworldbox.core.RoadSystems
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
@@ -1989,13 +1988,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     else islandLighting.terrainTopIntensity
                 )
                 canvas.drawPath(path, fill)
-                if (!quad.isVerticalFace) {
-                    val roadSurface = RoadSystems.surfaceAt(islandWorld, index)
-                    if (roadSurface != 0) {
-                        fill.color = RoadSystems.groundColor(base, roadSurface, quad.tileX, quad.tileY)
-                        canvas.drawPath(path, fill)
-                    }
-                } else {
+                if (quad.isVerticalFace) {
                     stroke.color = 0x66301810
                     stroke.strokeWidth = max(0.55f * dp, 0.65f)
                     canvas.drawPath(path, stroke)
