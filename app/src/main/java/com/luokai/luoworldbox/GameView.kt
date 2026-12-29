@@ -1548,9 +1548,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 .unprojectGround(screenX, screenY)
         }
 
-    /** Terrain editing must intersect the visible elevated surface, not the zero-height ground plane. */
+    /**
+     * Terrain editing intersects the visible elevated ground surface. Floating-island
+     * meshes are currently separate render objects, not editable terrain: reject their
+     * screen footprint instead of silently painting the hidden main-world tile beneath.
+     * Island-local editing will be enabled when each island owns its own World box.
+     */
     private fun terrainPointAtScreen(screenX: Float, screenY: Float, target: World): Camera3DGroundPoint? {
         if (!spatialViewEnabled) return worldAtScreen(screenX, screenY)
+        val islandHit = SpatialIslandPicker.pick(
+            target.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) },
+            spatialCamera,
+            width.toFloat().coerceAtLeast(1f),
+            height.toFloat().coerceAtLeast(1f),
+            screenX, screenY, target.time
+        )
+        if (islandHit != null) return null
         val hit = SpatialTerrainPicker.pick(
             spatialCamera, target.w, target.h, target.seed,
             width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
