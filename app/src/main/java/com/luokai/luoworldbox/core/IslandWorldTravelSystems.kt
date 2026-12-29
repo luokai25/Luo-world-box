@@ -14,7 +14,9 @@ import kotlin.math.sin
 object IslandWorldTravelSystems {
     private const val CHECK_INTERVAL = 3f
     private const val ARRIVAL_COOLDOWN = 180f
+    private const val JOURNEY_UPDATE_SECONDS = 0.25f
     private val checkAccumulators = WeakHashMap<World, Float>()
+    private val journeyAccumulators = WeakHashMap<World, Float>()
 
     fun canCrossVoid(creature: Creature): Boolean =
         creature.alive && (
@@ -142,21 +144,26 @@ object IslandWorldTravelSystems {
         IslandWorldSystems.allWorlds(parent).forEach { worlds.add(it.second) }
         if (worlds.size < 2) return
 
-        // Advance journeys continuously, independently of the slower background-world tick.
-        for (source in worlds) {
-            val travellers = source.creatures.filter { it.alive && it.islandTravelling }
-            for (traveller in travellers) {
-                traveller.islandTravelProgress = (traveller.islandTravelProgress - dt).coerceAtLeast(0f)
-                if (traveller.islandTravelProgress > 0f) continue
-                val destination = if (traveller.islandTravelTargetId == -1) parent
-                    else IslandWorldSystems.worldFor(parent, traveller.islandTravelTargetId)
-                if (destination != null && transferCreature(source, destination, traveller.id)) continue
-                traveller.islandTravelling = false
-                traveller.islandTravelTargetId = -1
-                traveller.islandTravelProgress = 0f
-                traveller.islandTravelDuration = 0f
-                traveller.islandTravelCooldown = 30f
-                source.log("${traveller.name.ifBlank { traveller.sp.name }} turned back from a failed dimensional crossing")
+        // Journey progress is updated four times per simulated second, not every render tick.
+        val journeyAccumulated = (journeyAccumulators[parent] ?: 0f) + dt
+        if (journeyAccumulated >= JOURNEY_UPDATE_SECONDS) {
+            val journeyDt = journeyAccumulated.coerceAtMost(0.5f)
+            journeyAccumulators[parent] = (journeyAccumulated - journeyDt).coerceAtLeast(0f)
+            for (source in worlds) {
+                val travellers = source.creatures.filter { it.alive && it.islandTravelling }
+                for (traveller in travellers) {
+                    traveller.islandTravelProgress = (traveller.islandTravelProgress - journeyDt).coerceAtLeast(0f)
+                    if (traveller.islandTravelProgress > 0f) continue
+                    val destination = if (traveller.islandTravelTargetId == -1) parent
+                        else IslandWorldSystems.worldFor(parent, traveller.islandTravelTargetId)
+                    if (destination != null && transferCreature(source, destination, traveller.id)) continue
+                    traveller.islandTravelling = false
+                    traveller.islandTravelTargetId = -1
+                    traveller.islandTravelProgress = 0f
+                    traveller.islandTravelDuration = 0f
+                    traveller.islandTravelCooldown = 30f
+                    source.log("${traveller.name.ifBlank { traveller.sp.name }} turned back from a failed dimensional crossing")
+                }
             }
         }
 
