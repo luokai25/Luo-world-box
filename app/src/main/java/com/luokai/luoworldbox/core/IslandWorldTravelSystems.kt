@@ -39,6 +39,7 @@ object IslandWorldTravelSystems {
         if (!canCrossVoid(creature) || creature.islandTravelCooldown > 0f) return false
         val landing = findLanding(destination, creature, preferredX, preferredY) ?: return false
 
+        if (!destination.canAcceptTransferredCreature(creature)) return false
         val oldId = creature.id
         val newId = destination.allocateTransferCreatureId()
         if (!source.removeTransferredCreature(creature)) return false
