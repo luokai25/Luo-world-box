@@ -75,6 +75,7 @@ object IslandWorldTravelSystems {
             return false
         }
 
+        PoliticsSystems.onCreatureMigrated(source, oldId)
         MetaSystems.transferCreature(source, destination, oldId, newId, creature)
         IdentitySystems.transferCreature(source, destination, oldId, newId, creature)
         SubspeciesSystems.transferCreature(source, destination, oldId, newId, creature)
@@ -154,7 +155,7 @@ object IslandWorldTravelSystems {
         val ty = y.toInt()
         if (!world.inBounds(tx, ty)) return false
         val tile = world.tileAt(tx, ty)
-        if (!creature.flies && (tile == Tile.DEEP || tile == Tile.LAVA)) return false
-        return world.canEnter(creature, x, y)
+        if (!creature.flies && tile in setOf(Tile.DEEP, Tile.LAVA, Tile.MOUNTAIN, Tile.CRYSTAL)) return false
+        return true
     }
 }
