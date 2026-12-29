@@ -58,7 +58,7 @@ class MainActivity : Activity(), GameView.Host {
     private lateinit var view: GameView
     private lateinit var sfx: Sfx
     private lateinit var appUpdateManager: AppUpdateManager
-    private val dialogPauseController = LuoUIControllers.DialogPauseController()
+    private val dialogPauseController = LuoUIControllers.WorldPauseManager()
 
     private val prefs by lazy { getSharedPreferences("luo", MODE_PRIVATE) }
 
