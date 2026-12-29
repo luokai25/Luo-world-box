@@ -363,7 +363,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             activeTerrainBefore = null
             activeTerrainTarget = null
             activeTerrainOverflow = false
-            activeIslandWorldId = -1
             creatureMoveUndo.clear()
             creatureMoveRedo.clear()
             creatureRelocationArmed = false
@@ -726,7 +725,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun redoEdit() {
         cmds.add(Runnable {
             val edit = if (terrainRedo.isEmpty()) null else terrainRedo.removeLast()
-            val w = world?.let { interactionWorld(it) }
+            val w = edit?.world
             if (edit == null || w == null) {
                 toasts.add("No terrain stroke to redo"); toastLife.add(3f)
             } else {
@@ -864,7 +863,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelCreatureTab = 0
         panelCreaturePartnerId = -1
         panelCreatureChildrenCount = 0
-        val currentWorld = world
+        val currentWorld = world?.let { interactionWorld(it) }
         if (creature != null && currentWorld != null) {
             val children = currentWorld.creatures.filter { child ->
                 val record = MetaSystems.person(currentWorld, child.id)
