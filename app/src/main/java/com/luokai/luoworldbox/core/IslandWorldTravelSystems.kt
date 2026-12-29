@@ -163,7 +163,12 @@ object IslandWorldTravelSystems {
                     if (traveller.islandTravelProgress > 0f) continue
                     val destination = if (traveller.islandTravelTargetId == -1) parent
                         else IslandWorldSystems.worldFor(parent, traveller.islandTravelTargetId)
-                    if (destination != null && transferCreature(source, destination, traveller.id)) continue
+                    if (destination != null) {
+                        val arrival = if (!canCrossVoid(traveller)) firstTransitGate(destination)
+                            ?: (destination.w * 0.5f to destination.h * 0.5f)
+                        else destination.w * 0.5f to destination.h * 0.5f
+                        if (transferCreature(source, destination, traveller.id, arrival.first, arrival.second)) continue
+                    }
                     traveller.islandTravelling = false
                     traveller.islandTravelTargetId = -1
                     traveller.islandTravelProgress = 0f
