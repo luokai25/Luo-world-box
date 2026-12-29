@@ -1,0 +1,127 @@
+package com.luokai.luoworldbox.core
+
+import java.io.File
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
+import java.io.Serializable
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.WeakHashMap
+
+/**
+ * Owns the independent simulation worlds attached to sky-island IDs.
+ *
+ * This registry deliberately lives outside World/SkyIsland so existing Java-serialized
+ * save classes keep their historical serialVersionUIDs. The island worlds are persisted
+ * in a versioned sidecar next to the parent save.
+ */
+object IslandWorldSystems {
+    const val MINI_WORLD_SIZE_INDEX = 2 // 128x128: enough room for a small ecosystem.
+    private const val SIDEcar_VERSION = 1
+    private val worldsByParent = WeakHashMap<World, LinkedHashMap<Int, World>>()
+
+    @Synchronized
+    fun ensureWorlds(parent: World): Boolean {
+        if (parent.islands.isEmpty()) return false
+        val worlds = worldsByParent.getOrPut(parent) { LinkedHashMap() }
+        var changed = false
+        for (island in parent.islands) {
+            if (worlds.containsKey(island.id)) continue
+            val seed = parent.seed xor (island.id.toLong() * -7046029254386353131L) xor 0x4F1BBCDCBFA54001L
+            val climate = when (Math.floorMod(island.id, 4)) {
+                0 -> Climate.TEMPERATE
+                1 -> Climate.LUSH
+                2 -> Climate.FROZEN
+                else -> Climate.DESERT
+            }
+            val config = WorldConfig(
+                sizeIndex = MINI_WORLD_SIZE_INDEX,
+                randomShapes = true,
+                noiseMain = 6,
+                noiseDetails = 6,
+                noiseBonus = 4,
+                randomBiomes = true,
+                spawnVegetation = true,
+                spawnResources = true,
+                climate = climate,
+                populate = true,
+                skyIslands = 0
+            )
+            worlds[island.id] = WorldGen.generate(config, seed)
+            changed = true
+        }
+        // Remove worlds whose parent island was deleted by a future island-management tool.
+        val validIds = parent.islands.mapTo(HashSet()) { it.id }
+        if (worlds.keys.removeAll { it !in validIds }) changed = true
+        return changed
+    }
+
+    @Synchronized
+    fun worldFor(parent: World, islandId: Int): World? {
+        ensureWorlds(parent)
+        return worldsByParent[parent]?.get(islandId)
+    }
+
+    @Synchronized
+    fun allWorlds(parent: World): List<Pair<Int, World>> {
+        ensureWorlds(parent)
+        return worldsByParent[parent]?.entries?.map { it.key to it.value } ?: emptyList()
+    }
+
+    @Synchronized
+    fun save(directory: File, slot: String, parent: World) {
+        ensureWorlds(parent)
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw java.io.IOException("Could not create island-world save directory")
+        }
+        val destination = sidecar(directory, slot)
+        val temporary = File(directory, "${slot}.island-worlds.tmp")
+        val payload = IslandWorldSavePayload(SIDEcar_VERSION, worldsByParent[parent] ?: LinkedHashMap())
+        try {
+            ObjectOutputStream(temporary.outputStream().buffered()).use { it.writeObject(payload) }
+            try {
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } catch (error: Exception) {
+            temporary.delete()
+            throw error
+        }
+    }
+
+    @Synchronized
+    fun load(directory: File, slot: String, parent: World) {
+        val file = sidecar(directory, slot)
+        if (file.exists()) {
+            runCatching {
+                val payload = ObjectInputStream(file.inputStream().buffered()).use {
+                    it.readObject() as IslandWorldSavePayload
+                }
+                require(payload.version in 1..SIDEcar_VERSION) { "Unsupported island-world save version" }
+                val restored = LinkedHashMap<Int, World>()
+                for (island in parent.islands) {
+                    payload.worlds[island.id]?.let { restored[island.id] = it }
+                }
+                worldsByParent[parent] = restored
+            }
+        }
+        // Missing/corrupt sidecars and newly-added islands are safely regenerated from stable seeds.
+        ensureWorlds(parent)
+    }
+
+    @Synchronized
+    fun forget(parent: World) {
+        worldsByParent.remove(parent)
+    }
+
+    private fun sidecar(directory: File, slot: String): File =
+        File(directory, "$slot.island-worlds-v1")
+}
+
+private class IslandWorldSavePayload(
+    val version: Int,
+    val worlds: LinkedHashMap<Int, World>
+) : Serializable {
+    companion object { private const val serialVersionUID: Long = 1L }
+}
