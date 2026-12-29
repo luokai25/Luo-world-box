@@ -7,6 +7,7 @@ import java.io.Serializable
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.WeakHashMap
+import com.luokai.luoworldbox.core.civ.civRecompute
 
 /**
  * Owns the independent simulation worlds attached to sky-island IDs.
@@ -77,7 +78,9 @@ object IslandWorldSystems {
         }
         val destination = sidecar(directory, slot)
         val temporary = File(directory, "${slot}.island-worlds.tmp")
-        val payload = IslandWorldSavePayload(SIDEcar_VERSION, worldsByParent[parent] ?: LinkedHashMap())
+        val worlds = worldsByParent[parent] ?: LinkedHashMap()
+        for ((id, islandWorld) in worlds) saveWorldSidecars(directory, slot, id, islandWorld)
+        val payload = IslandWorldSavePayload(SIDEcar_VERSION, worlds)
         try {
             ObjectOutputStream(temporary.outputStream().buffered()).use { it.writeObject(payload) }
             try {
@@ -105,6 +108,7 @@ object IslandWorldSystems {
                     payload.worlds[island.id]?.let { restored[island.id] = it }
                 }
                 worldsByParent[parent] = restored
+                for ((id, islandWorld) in restored) loadWorldSidecars(directory, slot, id, islandWorld)
             }
         }
         // Missing/corrupt sidecars and newly-added islands are safely regenerated from stable seeds.
@@ -143,6 +147,47 @@ object IslandWorldSystems {
     }
 
     private const val BACKGROUND_STEP_SECONDS = 0.25f
+
+    /** Per-world systems keep state in their own versioned sidecars, outside World serialization. */
+    private fun saveWorldSidecars(directory: File, parentSlot: String, islandId: Int, world: World) {
+        val slot = islandSlot(parentSlot, islandId)
+        SurfaceWaterSystems.save(directory, slot, world)
+        MetaSystems.save(directory, slot, world)
+        IdentitySystems.save(directory, slot, world)
+        PoliticsSystems.save(directory, slot, world)
+        SubspeciesSystems.save(directory, slot, world)
+        TowerSystems.save(directory, slot, world)
+        DimensionalSystems.save(directory, slot, world)
+        RoadSystems.save(directory, slot, world)
+        OreDepositSystems.save(directory, slot, world)
+        ScientificDiscoverySystems.save(directory, slot, world)
+        MetallurgySystems.save(directory, slot, world)
+        IndustrialChemistrySystems.save(directory, slot, world)
+        MedicalSystems.save(directory, slot, world)
+        EpidemicSystems.save(directory, slot, world)
+    }
+
+    private fun loadWorldSidecars(directory: File, parentSlot: String, islandId: Int, world: World) {
+        val slot = islandSlot(parentSlot, islandId)
+        MetaSystems.load(directory, slot, world)
+        IdentitySystems.load(directory, slot, world)
+        PoliticsSystems.load(directory, slot, world)
+        SubspeciesSystems.load(directory, slot, world)
+        TowerSystems.load(directory, slot, world)
+        DimensionalSystems.load(directory, slot, world)
+        SurfaceWaterSystems.load(directory, slot, world)
+        RoadSystems.load(directory, slot, world)
+        OreDepositSystems.load(directory, slot, world)
+        ScientificDiscoverySystems.load(directory, slot, world)
+        MetallurgySystems.load(directory, slot, world)
+        IndustrialChemistrySystems.load(directory, slot, world)
+        MedicalSystems.load(directory, slot, world)
+        EpidemicSystems.load(directory, slot, world)
+        for (village in world.villages) world.civRecompute(village)
+        world.markAllDirty()
+    }
+
+    private fun islandSlot(parentSlot: String, islandId: Int): String = "$parentSlot-island-$islandId"
 
     private fun sidecar(directory: File, slot: String): File =
         File(directory, "$slot.island-worlds-v1")
