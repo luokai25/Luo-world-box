@@ -2104,6 +2104,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         parent: World,
         transform: com.luo.luoworldbox.core.SpatialWorldTransform
     ) {
+        val path = spatialPath
         val islandEntries = IslandWorldSystems.allWorlds(parent)
         val placements = islandWorldPlacements(parent).associateBy { it.islandId }
         val worlds = ArrayList<Pair<Int, World>>(islandEntries.size + 1)
