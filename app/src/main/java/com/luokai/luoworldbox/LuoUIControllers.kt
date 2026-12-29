@@ -35,17 +35,14 @@ object LuoUIControllers {
             depth++
         }
 
-        /**
-         * Returns the state to restore when the final nested dialog closes.
-         * Intermediate dismissals intentionally leave the simulation paused.
-         */
+        /** Restore the original pause state only after the final nested dialog closes. */
         fun closed(): Boolean? {
             if (depth == 0) return null
             depth--
             return if (depth == 0) wasPausedBeforeFirstDialog else null
         }
     }
-}
+
     object InputManager {
         const val LONG_PRESS_MS = 420L
 
@@ -55,4 +52,4 @@ object LuoUIControllers {
         fun isLongPress(durationMs: Long, moved: Boolean): Boolean =
             !moved && durationMs >= LONG_PRESS_MS
     }
-
+}
