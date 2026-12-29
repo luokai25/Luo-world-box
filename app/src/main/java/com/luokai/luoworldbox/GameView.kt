@@ -1439,7 +1439,6 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (!wasOpen) return false
         panelOpen = false
         panelClosing = true
-        panelTransition = 1f
         mode = MODE_NONE
         invalidate()
         return true
