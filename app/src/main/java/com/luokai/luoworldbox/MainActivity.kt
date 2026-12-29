@@ -1341,7 +1341,6 @@ class MainActivity : Activity(), GameView.Host {
                 view.showBorders = !view.showBorders
                 prefs.edit().putBoolean("borders", view.showBorders).apply()
                 modalBackStack.pop()
-                modalBackStack.pop()
                 showSettingsHub()
             },
             AtlasEntry("🔎  Minimap", if (view.showMini) "ON" else "OFF", "Toggle the minimap and world navigation") {
