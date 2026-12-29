@@ -4131,7 +4131,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun drawBrush(canvas: Canvas) {
         val p = selected ?: return
-        if (p.inspect || panelOpen) return
+        if (p.inspect || panelOpen || panelClosing) return
 
         val target = world ?: return
         val worldPoint = terrainPointAtScreen(paintX, paintY, target) ?: return
