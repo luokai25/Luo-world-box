@@ -714,6 +714,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (c.islandTravelCooldown > 0f) {
                 c.islandTravelCooldown = (c.islandTravelCooldown - dt).coerceAtLeast(0f)
             }
+            if (c.islandTravelling) continue
             if (c.id in towerChallengers) continue
             val sp = c.sp
             val ix = c.x.toInt().coerceIn(0, w - 1)
