@@ -1624,6 +1624,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
                 screenX, screenY
             ) { x, y -> islandWorld.tileAt(x, y) } ?: continue
+            // A tap on the already active box is a normal world interaction, not a re-entry.
+            if (activeIslandWorldId == placement.islandId) return false
             activeIslandWorldId = placement.islandId
             selectedSkyIslandId = placement.islandId
             val center = SpatialIslandWorldLayout.globalCenter(placement)
@@ -2213,6 +2215,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                         else -> "Active"
                                     })
                                     appendLine("Cultivation: ${if (creature.realm > 0) Content.REALMS[creature.realm.coerceIn(0, 10)].name else "Mortal"}")
+                                    appendLine("Dimensional travel: ${if (IslandWorldTravelSystems.canCrossVoid(creature)) "Ready" else "${(creature.islandTravelSkill * 100f).toInt()}% affinity"}")
                                     appendLine("Divine status: ${if (creature.divineBlessings != 0L || creature.divinePatronId >= 0) "Blessed" else "Unblessed"}")
                                     appendLine("Shield: ${creature.shield.toInt()}")
                                 }
@@ -4843,6 +4846,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Divine patron" to (w?.divineEntities?.firstOrNull { it.id == c.divinePatronId }?.name ?: "None"),
                     "Divine discipline" to c.divineDisciplineRank.toString(),
                     "Divine successor" to if (c.divineSuccessor) "Yes" else "No",
+                    "Dimensional travel" to if (IslandWorldTravelSystems.canCrossVoid(c)) "Ready" else "${(c.islandTravelSkill * 100f).toInt()}% affinity",
                     "Ascended" to if (c.divineAscended) "Yes" else "No"
                 ))
                 val skills = c.skill.withIndex().filter { it.index in 1..12 && it.value > 0f }.sortedByDescending { it.value }.take(6)
