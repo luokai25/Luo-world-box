@@ -122,6 +122,7 @@ object IslandWorldSystems {
     @Synchronized
     fun step(parent: World, dt: Float, activeIslandId: Int = -1) {
         if (dt <= 0f) return
+        ensureWorlds(parent)
         val worlds = worldsByParent[parent] ?: return
         val accumulators = backgroundAccumulators.getOrPut(parent) { HashMap() }
         for ((id, islandWorld) in worlds) {
@@ -129,10 +130,14 @@ object IslandWorldSystems {
                 accumulators[id] = 0f
                 islandWorld.step(dt)
             } else {
-                val accumulated = (accumulators[id] ?: 0f) + dt
+                // Stagger remote worlds so a large archipelago does not produce one
+                // expensive frame where every mini-world runs its simulation together.
+                val phase = ((id * 37L) % 100L).toFloat() / 100f * BACKGROUND_STEP_SECONDS
+                val accumulated = (accumulators[id] ?: phase) + dt
                 if (accumulated >= BACKGROUND_STEP_SECONDS) {
-                    islandWorld.step(accumulated.coerceAtMost(0.5f))
-                    accumulators[id] = 0f
+                    val stepDt = BACKGROUND_STEP_SECONDS
+                    islandWorld.step(stepDt)
+                    accumulators[id] = (accumulated - stepDt).coerceAtMost(BACKGROUND_STEP_SECONDS)
                 } else {
                     accumulators[id] = accumulated
                 }
@@ -146,7 +151,7 @@ object IslandWorldSystems {
         backgroundAccumulators.remove(parent)
     }
 
-    private const val BACKGROUND_STEP_SECONDS = 0.25f
+    private const val BACKGROUND_STEP_SECONDS = 0.5f
 
     /** Per-world systems keep state in their own versioned sidecars, outside World serialization. */
     private fun saveWorldSidecars(directory: File, parentSlot: String, islandId: Int, world: World) {
