@@ -1662,19 +1662,40 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             return
         }
         val message = if (spatialViewEnabled) {
-            camX = spatialCamera.centerX
-            camY = spatialCamera.centerY
-            zoom = spatialCamera.zoom
+            val currentWorld = world
+            if (currentWorld != null && (activeIslandWorldId >= 0 ||
+                    spatialCamera.centerX > currentWorld.w || spatialCamera.centerY > currentWorld.h)) {
+                camX = currentWorld.w * 0.5f
+                camY = currentWorld.h * 0.5f
+                zoom = min(width / currentWorld.w.toFloat(), (height - barH) / currentWorld.h.toFloat()) * 0.95f
+                activeIslandWorldId = -1
+                selectedSkyIslandId = -1
+            } else {
+                camX = spatialCamera.centerX
+                camY = spatialCamera.centerY
+                zoom = spatialCamera.zoom
+            }
             spatialViewEnabled = false
             // The spatial renderer owns terrain dirtiness while active. Repaint the
             // cached flat-map bitmap once when returning to the classic renderer.
             postGame { it.markAllDirty() }
             "Top-down world view"
         } else {
-            spatialCamera = Camera3DState(
-                camX, camY, yawDegrees = 0f, pitchDegrees = 58f,
-                zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
-            )
+            val currentWorld = world
+            if (currentWorld != null) {
+                val bounds = SpatialIslandWorldLayout.bounds(currentWorld.w, currentWorld.h, islandWorldPlacements(currentWorld))
+                val fitZoom = SpatialCameraFit.zoomToFit(
+                    bounds.width, bounds.height, 0f, 58f,
+                    width.toFloat().coerceAtLeast(1f), (height - barH).toFloat().coerceAtLeast(1f)
+                )
+                spatialCamera = Camera3DState(bounds.width * 0.5f, bounds.height * 0.5f,
+                    yawDegrees = 0f, pitchDegrees = 58f, zoom = fitZoom)
+            } else {
+                spatialCamera = Camera3DState(
+                    camX, camY, yawDegrees = 0f, pitchDegrees = 58f,
+                    zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+                )
+            }
             spatialViewEnabled = true
             "Spatial view • drag to orbit"
         }
@@ -1718,10 +1739,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun setCameraTopDown() {
         if (!spatialViewEnabled) {
-            spatialCamera = Camera3DState(
-                camX, camY, pitchDegrees = 90f,
-                zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
-            )
+            val currentWorld = world
+            if (currentWorld != null) {
+                val bounds = SpatialIslandWorldLayout.bounds(currentWorld.w, currentWorld.h, islandWorldPlacements(currentWorld))
+                val fitZoom = SpatialCameraFit.zoomToFit(
+                    bounds.width, bounds.height, spatialCamera.yawDegrees, 90f,
+                    width.toFloat().coerceAtLeast(1f), (height - barH).toFloat().coerceAtLeast(1f)
+                )
+                spatialCamera = Camera3DState(bounds.width * 0.5f, bounds.height * 0.5f,
+                    pitchDegrees = 90f, zoom = fitZoom)
+            } else {
+                spatialCamera = Camera3DState(
+                    camX, camY, pitchDegrees = 90f,
+                    zoom = zoom.coerceIn(Camera3DState.MIN_ZOOM, Camera3DState.MAX_ZOOM)
+                )
+            }
             spatialViewEnabled = true
         } else {
             spatialCamera = spatialCamera.topDown()
