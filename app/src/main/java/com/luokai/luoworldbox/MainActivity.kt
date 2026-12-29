@@ -1346,10 +1346,10 @@ class MainActivity : Activity(), GameView.Host {
 
         override fun onDraw(c: Canvas) {
             val l = 36 * d; val t = 10 * d; val r = width - 10 * d; val b = height - 24 * d
-            p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = 0xFF888888.toInt()
+            p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = LuoUITheme.BORDER
             c.drawRect(l, t, r, b, p)
             if (data.size < 2) {
-                p.style = Paint.Style.FILL; p.textSize = 13 * d; p.color = 0xFFCCCCCC.toInt()
+                p.style = Paint.Style.FILL; p.textSize = 13 * d; p.color = LuoUITheme.MUTED
                 c.drawText("Not enough data yet", l + 10 * d, (t + b) / 2, p)
                 return
             }
@@ -1358,7 +1358,7 @@ class MainActivity : Activity(), GameView.Host {
             c.drawText("$top", 2 * d, t + 10 * d, p)
             c.drawText("0", 2 * d, b, p)
             c.drawText("time →", l, height - 6 * d, p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = 2.5f * d; p.color = 0xFF3DDC55.toInt()
+            p.style = Paint.Style.STROKE; p.strokeWidth = 2.5f * d; p.color = LuoUITheme.GOLD
             for (i in 1 until data.size) {
                 val x0 = l + (r - l) * (i - 1) / (data.size - 1)
                 val x1 = l + (r - l) * i / (data.size - 1)
