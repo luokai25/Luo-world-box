@@ -63,6 +63,7 @@ class MainActivity : Activity(), GameView.Host {
     private lateinit var sfx: Sfx
     private lateinit var appUpdateManager: AppUpdateManager
     private var openDialogs = 0
+    private var appPausedBeforeDialogs = false
 
     private val prefs by lazy { getSharedPreferences("luo", MODE_PRIVATE) }
 
@@ -177,11 +178,14 @@ class MainActivity : Activity(), GameView.Host {
     // ------------------------------------------------------------------ dialog plumbing
     private fun present(b: AlertDialog.Builder): AlertDialog {
         val d = b.create()
+        if (openDialogs == 0) appPausedBeforeDialogs = view.appPaused
         openDialogs++
         view.appPaused = true
         d.setOnDismissListener {
             openDialogs = (openDialogs - 1).coerceAtLeast(0)
-            view.appPaused = openDialogs > 0
+            // Restore the exact pre-dialog state instead of always unpausing.
+            // This keeps an already-paused simulation or lifecycle pause intact.
+            if (openDialogs == 0) view.appPaused = appPausedBeforeDialogs
             enterImmersive()
         }
         d.show()
