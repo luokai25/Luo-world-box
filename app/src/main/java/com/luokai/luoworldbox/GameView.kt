@@ -4758,7 +4758,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val top = max(18f * dp, height * 0.035f)
         val bottom = min(height - 18f * dp, height * 0.965f)
         val base = if (width > height) {
-            val panelWidth = min(width * 0.48f, 520f * dp)
+            val panelWidth = min(width * 0.88f, max(280f * dp, width * 0.48f))
             RectF(width - panelWidth - 12f * dp, top, width - 12f * dp, bottom)
         } else {
             RectF(width * 0.035f, max(48f * dp, height * 0.075f),
