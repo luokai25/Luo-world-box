@@ -218,17 +218,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val creatureTab: Int, val partnerId: Int, val childrenCount: Int,
         val menu: Boolean, val entries: List<CanvasMenuEntry>, val scroll: Float
     )
-    private val panelHistory = java.util.ArrayDeque<PanelHistory>()
+    private val panelHistory = LuoUIControllers.NavigationStack<PanelHistory>(12)
     private fun rememberPanelForNavigation() {
         if (!panelOpen) return
-        val previous = panelHistory.peekLast()
+        val previous = panelHistory.peek()
         if (previous?.title == panelTitle && previous.menu == panelMenu) return
-        panelHistory.addLast(PanelHistory(
+        panelHistory.push(PanelHistory(
             panelTitle, panelBody, panelSubtitle, panelPortrait, panelHealth,
             panelCreature, panelCreatureTab, panelCreaturePartnerId,
             panelCreatureChildrenCount, panelMenu, panelMenuEntries, panelScroll
         ))
-        while (panelHistory.size > 12) panelHistory.removeFirst()
     }
     private var panelLastY = 0f
     private var panelDragged = false
@@ -1394,7 +1393,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     fun closePanelIfOpen(): Boolean {
         if (!panelOpen) return false
-        val previous = if (panelHistory.isEmpty()) null else panelHistory.removeLast()
+        val previous = panelHistory.pop()
         if (previous != null) {
             panelTitle = previous.title
             panelBody = previous.body
