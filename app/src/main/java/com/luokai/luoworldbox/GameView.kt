@@ -3367,6 +3367,52 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 canvas.drawRect(x1, top + 29f * dp, x1 + bayW + 0.6f * dp, baseY - 25f * dp, fill)
             }
 
+            // Give the facade real architectural volume: a shaded return wall on
+            // the right, a visible roof slab, and a projecting foundation cheek.
+            // All of these remain inside the same world-scaled building silhouette.
+            val sideFace = Path().apply {
+                moveTo(right - 13f * dp, top + 31f * dp)
+                lineTo(right, top + 25f * dp)
+                lineTo(right, baseY - 23f * dp)
+                lineTo(right - 13f * dp, baseY - 26f * dp)
+                close()
+            }
+            fill.color = stoneDark
+            canvas.drawPath(sideFace, fill)
+            val sideHighlight = Path().apply {
+                moveTo(right - 13f * dp, top + 31f * dp)
+                lineTo(right - 8f * dp, top + 29f * dp)
+                lineTo(right - 8f * dp, baseY - 25f * dp)
+                lineTo(right - 13f * dp, baseY - 26f * dp)
+                close()
+            }
+            fill.color = marbleMid
+            canvas.drawPath(sideHighlight, fill)
+            for (course in 1..10) {
+                val y = top + 34f * dp + (buildingH - 64f * dp) * course / 11f
+                stroke.color = carvedShadow
+                stroke.strokeWidth = 1.2f * dp
+                canvas.drawLine(right - 11f * dp, y - 1f * dp, right - 1f * dp, y - 2.5f * dp, stroke)
+            }
+            val roofPlane = Path().apply {
+                moveTo(left - 5f * dp, top + 21f * dp)
+                lineTo(right + 5f * dp, top + 21f * dp)
+                lineTo(right, top + 25f * dp)
+                lineTo(left, top + 25f * dp)
+                close()
+            }
+            fill.color = marbleMid
+            canvas.drawPath(roofPlane, fill)
+            val foundationReturn = Path().apply {
+                moveTo(right - 8f * dp, baseY - 20f * dp)
+                lineTo(right + 13f * dp, baseY - 15f * dp)
+                lineTo(right + 13f * dp, baseY - 8f * dp)
+                lineTo(right - 8f * dp, baseY - 13f * dp)
+                close()
+            }
+            fill.color = blackMarble
+            canvas.drawPath(foundationReturn, fill)
+
             // Heavy marble corner pillars and carved horizontal courses.
             for (side in 0..1) {
                 val px = if (side == 0) left + 7f * dp else right - 13f * dp
@@ -3423,6 +3469,22 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val y = baseY - 25f * dp - (buildingH - 58f * dp) * arc / 11f
                 stroke.color = if (arc % 2 == 0) marbleWhite else marbleMid
                 canvas.drawLine(left + 15f * dp, y, right - 15f * dp, y, stroke)
+            }
+
+            // Repeated recessed windows make the eleven structural levels legible
+            // as a tall occupied building instead of a single decorated wall.
+            for (floorIndex in 0 until 11) {
+                val y = top + 38f * dp + floorIndex * ((buildingH - 76f * dp) / 11f)
+                for (column in 0..1) {
+                    val wx = if (column == 0) left + 22f * dp else right - 29f * dp
+                    fill.color = blackMarble
+                    canvas.drawRoundRect(wx, y, wx + 7f * dp, y + 6f * dp,
+                        1.2f * dp, 1.2f * dp, fill)
+                    fill.color = marbleMid
+                    canvas.drawRect(wx, y, wx + 1.2f * dp, y + 6f * dp, fill)
+                    fill.color = 0x664F91B8
+                    canvas.drawRect(wx + 2f * dp, y + 1f * dp, wx + 5.5f * dp, y + 4.8f * dp, fill)
+                }
             }
 
             // Engraved face plaque: 99 above the unmistakable RUINS inscription.
