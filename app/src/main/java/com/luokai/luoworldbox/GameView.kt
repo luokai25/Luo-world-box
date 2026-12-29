@@ -114,6 +114,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val sprites = SpriteBank()
     private val settlementBoundaryPath = Path()
     private val spatialPath = Path()
+    private val buildingPennantPath = Path()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var cachedSpatialTerrain: com.luo.luoworldbox.core.SpatialTerrainFrame? = null
     private var cachedSpatialTerrainWorld: World? = null

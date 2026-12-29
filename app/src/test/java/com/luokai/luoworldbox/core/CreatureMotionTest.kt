@@ -1,0 +1,51 @@
+package com.luokai.luoworldbox.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CreatureMotionTest {
+    @Test fun stationaryCreatureUsesIdlePose() {
+        val c = Creature(1, Sp.HUMAN.id, 2f, 2f, true)
+        val pose = CreatureMotion.sample(c, 1.0, Tile.GRASS)
+        assertEquals(CreatureMotionMode.IDLE, pose.mode)
+        assertTrue(pose.bob.isFinite())
+    }
+
+    @Test fun targetMovementProducesWalkingPose() {
+        val c = Creature(2, Sp.HUMAN.id, 2f, 2f, true)
+        c.hasTarget = true
+        c.velocityX = 0.8f
+        val pose = CreatureMotion.sample(c, 2.0, Tile.GRASS)
+        assertEquals(CreatureMotionMode.WALK, pose.mode)
+        assertTrue(kotlin.math.abs(pose.legSwing) > 0f)
+    }
+
+    @Test fun swimmersUseWaterLocomotion() {
+        val c = Creature(3, Sp.FROG.id, 2f, 2f, true)
+        c.hasTarget = true
+        c.velocityX = 0.7f
+        assertEquals(CreatureMotionMode.SWIM, CreatureMotion.sample(c, 3.0, Tile.SHALLOW).mode)
+    }
+
+    @Test fun flyingSpeciesUseWingPose() {
+        val c = Creature(4, Sp.DRAGON.id, 2f, 2f, true)
+        assertEquals(CreatureMotionMode.FLY, CreatureMotion.sample(c, 3.0, Tile.GRASS).mode)
+        assertTrue(kotlin.math.abs(CreatureMotion.sample(c, 3.0, Tile.GRASS).wingFlap) > 0f)
+    }
+
+    @Test fun workAndCombatHaveDifferentActionPoses() {
+        val worker = Creature(5, Sp.HUMAN.id, 2f, 2f, true).apply { act = Act.WORK; job = Job.MINE }
+        val fighter = Creature(6, Sp.HUMAN.id, 2f, 2f, true).apply { chase = Creature(7, Sp.WOLF.id, 3f, 2f, false) }
+        assertEquals(CreatureMotionMode.WORK, CreatureMotion.sample(worker, 1.0, Tile.GRASS).mode)
+        assertEquals(CreatureMotionMode.ATTACK, CreatureMotion.sample(fighter, 1.0, Tile.GRASS).mode)
+    }
+
+    @Test fun poseIsDeterministicAndFinite() {
+        val c = Creature(8, Sp.ELF.id, 2f, 2f, true).apply { hasTarget = true; velocityX = 2f; velocityY = 0.5f }
+        val first = CreatureMotion.sample(c, 5.25, Tile.FOREST)
+        val second = CreatureMotion.sample(c, 5.25, Tile.FOREST)
+        assertEquals(first, second)
+        assertTrue(first.stride.isFinite() && first.armSwing.isFinite() && first.jumpLift.isFinite())
+    }
+}
