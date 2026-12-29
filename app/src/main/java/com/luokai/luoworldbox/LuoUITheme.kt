@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -36,6 +37,17 @@ object LuoUITheme {
             setStroke(context.resources.displayMetrics.density.toInt().coerceAtLeast(1), BORDER)
         }
 
+    fun interactiveSurface(
+        context: Context,
+        color: Int = ELEVATED,
+        radiusDp: Float = 10f
+    ): StateListDrawable = StateListDrawable().apply {
+        addState(intArrayOf(-android.R.attr.state_enabled), surface(context, PANEL, radiusDp))
+        addState(intArrayOf(android.R.attr.state_pressed), surface(context, SECONDARY, radiusDp))
+        addState(intArrayOf(android.R.attr.state_focused), surface(context, SECONDARY, radiusDp))
+        addState(intArrayOf(), surface(context, color, radiusDp))
+    }
+
     fun applyDialog(dialog: AlertDialog, context: Context) {
         val density = context.resources.displayMetrics.density
         dialog.window?.let { window ->
@@ -63,7 +75,7 @@ object LuoUITheme {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 isAllCaps = false
                 minHeight = (48f * density).toInt()
-                background = surface(context, SECONDARY, 10f)
+                background = interactiveSurface(context, SECONDARY, 10f)
                 stateListAnimator = null
             }
         }
@@ -95,6 +107,7 @@ object LuoUITheme {
                 view.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 view.isAllCaps = false
                 view.minHeight = (48f * density).toInt()
+                view.background = interactiveSurface(context, ELEVATED, 10f)
                 view.stateListAnimator = null
             }
             is TextView -> {
@@ -118,7 +131,7 @@ object LuoUITheme {
         view.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         view.isAllCaps = false
         view.minHeight = (48f * context.resources.displayMetrics.density).toInt()
-        view.background = surface(context, if (selected) SECONDARY else ELEVATED, 10f)
+        view.background = interactiveSurface(context, if (selected) SECONDARY else ELEVATED, 10f)
         view.stateListAnimator = null
     }
 }
