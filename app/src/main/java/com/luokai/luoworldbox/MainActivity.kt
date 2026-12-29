@@ -481,9 +481,9 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showCreatorAgePicker() {
-        view.showCanvasMenu("CHOOSE WORLD AGE", "Select an age to reshape the world's era and civilization potential",
+        showAtlasModal("CHOOSE WORLD AGE", "Select an age to reshape the world's era and civilization potential",
             WorldAges.ALL.mapIndexed { index, age ->
-                CanvasMenuEntry(age.name, "AGE ${index + 1} OF ${WorldAges.ALL.size}", age.blurb) {
+                AtlasEntry(age.name, "AGE ${index + 1} OF ${WorldAges.ALL.size}", age.blurb) {
                     view.postGame { w ->
                         val chosen = WorldCreatorSystems.setAge(w, index)
                         runOnUiThread { toast("World age: " + WorldAges.ALL[chosen].name) }
@@ -495,9 +495,9 @@ class MainActivity : Activity(), GameView.Host {
     private fun showCreatorFocusPicker() {
         val labels = arrayOf("Balanced", "Scholarly", "Spiritual", "Martial", "Mercantile")
         val focuses = CivilizationFocus.values()
-        view.showCanvasMenu("CIVILIZATION FOCUS", "Choose the dominant direction for settlements across the world",
+        showAtlasModal("CIVILIZATION FOCUS", "Choose the dominant direction for settlements across the world",
             labels.mapIndexed { index, label ->
-                CanvasMenuEntry(label, "GLOBAL CIVILIZATION POLICY", "Guide settlement priorities toward $label development") {
+                AtlasEntry(label, "GLOBAL CIVILIZATION POLICY", "Guide settlement priorities toward $label development") {
                     val focus = focuses[index]
                     view.postGame { w ->
                         val count = WorldCreatorSystems.setCivilizationFocus(w, focus)
@@ -1437,10 +1437,10 @@ class MainActivity : Activity(), GameView.Host {
                 "Creatures do not die from old age",
                 "Explosive creatures detonate when they die"
             )
-            view.showCanvasMenu("WORLD LAWS", "Tap a law to switch it. Changes apply to the live simulation.",
+            showAtlasModal("WORLD LAWS", "Tap a law to switch it. Changes apply to the live simulation.",
                 names.mapIndexed { index, name ->
                     val enabled = bits.getOrNull(index) == '1'
-                    CanvasMenuEntry(name, if (enabled) "ENABLED  •  TAP TO DISABLE" else "DISABLED  •  TAP TO ENABLE", details[index]) {
+                    AtlasEntry(name, if (enabled) "ENABLED  •  TAP TO DISABLE" else "DISABLED  •  TAP TO ENABLE", details[index]) {
                         view.postGame { w ->
                             val l = w.laws
                             when (index) {
@@ -1465,17 +1465,17 @@ class MainActivity : Activity(), GameView.Host {
             val current = parts.getOrNull(0)?.toIntOrNull() ?: 0
             val moons = parts.getOrNull(1) ?: "?"
             val entries = WorldAges.ALL.mapIndexed { index, age ->
-                CanvasMenuEntry(
+                AtlasEntry(
                     (if (index == current) "▶  " else "") + age.name,
                     if (index == current) "CURRENT WORLD AGE" else "AGE ${index + 1}",
                     age.blurb
                 ) {
                     view.postGame { w -> WorldCreatorSystems.setAge(w, index) }
                 }
-            } + CanvasMenuEntry("Advance to next age", "WORLD PROGRESSION", "$moons moons remain before the natural transition") {
+            } + AtlasEntry("Advance to next age", "WORLD PROGRESSION", "$moons moons remain before the natural transition") {
                 view.postGame { it.skipToNextAge() }
             }
-            view.showCanvasMenu("WORLD AGES", "Current age: ${WorldAges.ALL.getOrNull(current)?.name ?: "Unknown"} · $moons moons to transition", entries)
+            showAtlasModal("WORLD AGES", "Current age: ${WorldAges.ALL.getOrNull(current)?.name ?: "Unknown"} · $moons moons to transition", entries)
         }
     }
 
