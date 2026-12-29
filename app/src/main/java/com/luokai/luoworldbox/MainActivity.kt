@@ -230,24 +230,24 @@ class MainActivity : Activity(), GameView.Host {
             val h = height.toFloat()
             val radius = 12 * d
             paint.shader = LinearGradient(0f, 0f, w, h,
-                intArrayOf(0xFF243E35.toInt(), 0xFF263B45.toInt(), 0xFF4A3427.toInt()),
+                intArrayOf(LuoUITheme.ELEVATED, LuoUITheme.SECONDARY, LuoUITheme.PANEL),
                 null, Shader.TileMode.CLAMP)
             canvas.drawRoundRect(RectF(0f, 0f, w, h), radius, radius, paint)
             paint.shader = null
 
             // Original Luo pixel-landscape motif: layered hills, ruins and stars.
             val baseY = h * 0.70f
-            paint.color = 0x553B7151
+            paint.color = 0x33555E69
             canvas.drawRect(w * 0.54f, baseY, w, h, paint)
-            paint.color = 0xAA1D332A.toInt()
+            paint.color = 0xAA14171C.toInt()
             canvas.drawRect(w * 0.67f, h * 0.58f, w, h, paint)
-            paint.color = 0xFF6D7650.toInt()
+            paint.color = LuoUITheme.BORDER
             for (i in 0..7) {
                 val x = w * 0.67f + i * 7f * d
                 val y = h * (0.58f + (i % 3) * 0.045f)
                 canvas.drawRect(x, y, x + 5f * d, y + 5f * d, paint)
             }
-            paint.color = 0xFFFFD27A.toInt()
+            paint.color = LuoUITheme.GOLD
             for (i in 0..5) {
                 val x = w * 0.76f + i * 13f * d
                 val y = h * (0.18f + (i % 2) * 0.14f)
@@ -256,18 +256,19 @@ class MainActivity : Activity(), GameView.Host {
             paint.textAlign = Paint.Align.LEFT
             paint.typeface = Typeface.DEFAULT_BOLD
             paint.textSize = 18f * d
-            paint.color = 0xFFFFD27A.toInt()
+            paint.color = LuoUITheme.GOLD
             canvas.drawText(heading, 14f * d, 34f * d, paint)
             paint.typeface = Typeface.DEFAULT
             paint.textSize = 10f * d
-            paint.color = 0xFFE3E8D8.toInt()
+            paint.color = LuoUITheme.TEXT
             val safeCaption = if (paint.measureText(caption) > w - 28f * d) caption.take(42) + "…" else caption
             canvas.drawText(safeCaption, 14f * d, 55f * d, paint)
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     private fun panelSurface(color: Int = LuoUITheme.PANEL): GradientDrawable =
-        LuoUITheme.surface(this, color, 12f)
+        LuoUITheme.surface(this, LuoUITheme.ELEVATED, 12f)
 
     private fun showAtlasPanel(title: String, subtitle: String, entries: List<AtlasEntry>) {
         view.showCanvasMenu(title, subtitle, entries.map {
