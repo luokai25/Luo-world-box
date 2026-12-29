@@ -1522,11 +1522,16 @@ class MainActivity : Activity(), GameView.Host {
             ) {
                 if (saving) {
                     val saveAction = { view.saveSlot(slot) { ok -> toast(if (ok) "World saved" else "Could not save") } }
-                    if (exists && header == null) {
+                    if (exists) {
+                        val warning = if (header == null) {
+                            "This archive cannot currently be read. Replacing it will overwrite the original file."
+                        } else {
+                            "This will replace the saved world in Slot ${index + 1}. The current live world will not be changed."
+                        }
                         present(AlertDialog.Builder(this)
-                            .setTitle("Replace unreadable save?")
-                            .setMessage("This slot contains a save that could not be read. Replacing it will overwrite that original file.")
-                            .setPositiveButton("Replace save") { _, _ -> saveAction() }
+                            .setTitle("Overwrite saved world?")
+                            .setMessage(warning)
+                            .setPositiveButton("Overwrite") { _, _ -> saveAction() }
                             .setNegativeButton("Cancel", null))
                     } else {
                         saveAction()
@@ -1541,8 +1546,19 @@ class MainActivity : Activity(), GameView.Host {
                             null
                         }
                         runOnUiThread {
-                            if (savedWorld == null) toast("That saved world could not be opened. Its file was preserved.")
-                            else { view.loadWorld(savedWorld); toast("World loaded") }
+                            if (savedWorld == null) {
+                                toast("That saved world could not be opened. Its file was preserved.")
+                            } else {
+                                present(AlertDialog.Builder(this)
+                                    .setTitle("Replace the current world?")
+                                    .setMessage("Loading Slot ${index + 1} will replace the world currently in memory. Your current autosave is kept separately, but unsaved changes in this session will be lost.")
+                                    .setPositiveButton("Load saved world") { _, _ ->
+                                        modalBackStack.clear()
+                                        view.loadWorld(savedWorld)
+                                        toast("World loaded")
+                                    }
+                                    .setNegativeButton("Cancel", null))
+                            }
                         }
                     }.start()
                 }
