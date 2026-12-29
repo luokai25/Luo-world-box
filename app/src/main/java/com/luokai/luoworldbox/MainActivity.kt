@@ -59,6 +59,8 @@ class MainActivity : Activity(), GameView.Host {
     private lateinit var sfx: Sfx
     private lateinit var appUpdateManager: AppUpdateManager
     private val dialogPauseController = LuoUIControllers.WorldPauseManager()
+    private val modalBackStack = LuoUIControllers.PanelManager<() -> Unit>(16)
+    private var modalNavigationSuppression = 0
 
     private val prefs by lazy { getSharedPreferences("luo", MODE_PRIVATE) }
 
@@ -147,7 +149,10 @@ class MainActivity : Activity(), GameView.Host {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (!view.closePanelIfOpen()) openMenu()
+        if (!view.closePanelIfOpen()) {
+            val restoreParent = modalBackStack.pop()
+            if (restoreParent != null) restoreParent() else openMenu()
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -180,6 +185,14 @@ class MainActivity : Activity(), GameView.Host {
             // only after the final dialog has closed.
             dialogPauseController.closed()?.let { restored -> view.appPaused = restored }
             enterImmersive()
+            if (modalNavigationSuppression == 0) {
+                val restoreParent = modalBackStack.pop()
+                if (restoreParent != null) {
+                    window.decorView.post {
+                        if (!isFinishing && !isDestroyed) restoreParent()
+                    }
+                }
+            }
         }
         d.show()
         LuoUITheme.applyDialog(d, this)
@@ -293,7 +306,11 @@ class MainActivity : Activity(), GameView.Host {
                 setPadding(dp(13), dp(9), dp(13), dp(9))
                 background = LuoUITheme.interactiveSurface(this@MainActivity, LuoUITheme.SECONDARY, 10f)
                 setOnClickListener {
+                    // Keep this menu in the back stack while its destination opens.
+                    modalBackStack.push { showAtlasModal(title, subtitle, entries) }
+                    modalNavigationSuppression++
                     dialog?.dismiss()
+                    modalNavigationSuppression = (modalNavigationSuppression - 1).coerceAtLeast(0)
                     entry.action()
                 }
             }
