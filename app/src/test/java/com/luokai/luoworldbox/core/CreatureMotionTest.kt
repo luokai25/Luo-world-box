@@ -41,6 +41,19 @@ class CreatureMotionTest {
         assertEquals(CreatureMotionMode.ATTACK, CreatureMotion.sample(fighter, 1.0, Tile.GRASS).mode)
     }
 
+    @Test fun fastKnockbackUsesFallPose() {
+        val c = Creature(9, Sp.HUMAN.id, 2f, 2f, true)
+        c.velocityX = 4.5f
+        assertEquals(CreatureMotionMode.FALL, CreatureMotion.sample(c, 2.0, Tile.GRASS).mode)
+    }
+
+    @Test fun climbersAndHoppersUseSpeciesLocomotion() {
+        val dwarf = Creature(10, Sp.DWARF.id, 2f, 2f, true)
+        assertEquals(CreatureMotionMode.CLIMB, CreatureMotion.sample(dwarf, 2.0, Tile.MOUNTAIN).mode)
+        val frog = Creature(11, Sp.FROG.id, 2f, 2f, true).apply { hasTarget = true; velocityX = 0.8f }
+        assertEquals(CreatureMotionMode.JUMP, CreatureMotion.sample(frog, 2.0, Tile.GRASS).mode)
+    }
+
     @Test fun poseIsDeterministicAndFinite() {
         val c = Creature(8, Sp.ELF.id, 2f, 2f, true).apply { hasTarget = true; velocityX = 2f; velocityY = 0.5f }
         val first = CreatureMotion.sample(c, 5.25, Tile.FOREST)

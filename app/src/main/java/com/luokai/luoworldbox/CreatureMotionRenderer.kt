@@ -120,15 +120,36 @@ object CreatureMotionRenderer {
         val handX = 0.13f + action*0.16f
         val handY = 0.15f + if (p.mode == CreatureMotionMode.WORK) -abs(action)*0.18f else action*0.08f
         limb(canvas, 0.18f, -0.20f, 0.25f+action*0.10f, -0.01f, handX, handY, torso, body, 0.16f, a)
-        // Tool / weapon is held by the animated hand, with a visible shaft and head.
+        // Tools are not generic props: each profession visibly performs its craft.
         if (c.tool > 0 || c.weapon > 0 || p.mode == CreatureMotionMode.WORK || p.mode == CreatureMotionMode.ATTACK || p.mode == CreatureMotionMode.CAST) {
             val tipX = handX + if (c.weapon > 0 || p.mode == CreatureMotionMode.ATTACK) 0.35f else 0.24f
             val tipY = handY - if (p.mode == CreatureMotionMode.WORK) 0.28f + abs(action)*0.22f else 0.18f
             stroke(0x63452D, a, 0.055f); canvas.drawLine(handX, handY, tipX, tipY, paint)
-            if (c.weapon > 0 || p.mode == CreatureMotionMode.ATTACK) {
-                stroke(0xD5DCE5, a, 0.075f); canvas.drawLine(tipX-0.04f, tipY-0.10f, tipX+0.10f, tipY+0.10f, paint)
-            } else {
-                stroke(0xAAB5C1, a, 0.11f); canvas.drawLine(tipX-0.09f, tipY-0.05f, tipX+0.09f, tipY+0.05f, paint)
+            when {
+                c.weapon > 0 || p.mode == CreatureMotionMode.ATTACK -> {
+                    stroke(0xD5DCE5, a, 0.075f); canvas.drawLine(tipX-0.04f, tipY-0.10f, tipX+0.10f, tipY+0.10f, paint)
+                    stroke(0xF0D28A, a, 0.09f); canvas.drawLine(handX-0.04f, handY+0.02f, handX+0.08f, handY-0.08f, paint)
+                }
+                c.job == com.luokai.luoworldbox.core.Job.WOOD -> {
+                    stroke(0xAAB5C1, a, 0.12f); canvas.drawLine(tipX-0.10f,tipY-0.10f,tipX+0.06f,tipY+0.08f,paint)
+                    ellipse(canvas,tipX+0.04f,tipY-0.03f,0.10f,0.15f,0xAEB8C2,a)
+                }
+                c.job == com.luokai.luoworldbox.core.Job.MINE -> {
+                    stroke(0xB9C3CE,a,0.075f); canvas.drawLine(tipX-0.15f,tipY-0.09f,tipX+0.15f,tipY+0.03f,paint)
+                    stroke(0xD7E0E8,a,0.065f); canvas.drawLine(tipX-0.13f,tipY-0.11f,tipX+0.13f,tipY+0.01f,paint)
+                }
+                c.job == com.luokai.luoworldbox.core.Job.FARM -> {
+                    stroke(0xD5DCE5,a,0.045f); canvas.drawLine(tipX,tipY,tipX+0.22f,tipY-0.10f,paint)
+                    canvas.drawArc(tipX+0.08f,tipY-0.20f,tipX+0.30f,tipY+0.04f,190f,150f,false,paint)
+                }
+                c.job == com.luokai.luoworldbox.core.Job.MAGE || c.job == com.luokai.luoworldbox.core.Job.PRIEST || c.job == com.luokai.luoworldbox.core.Job.CULTIVATOR -> {
+                    stroke(0xB99AE8,a,0.06f); canvas.drawLine(tipX,tipY,tipX+0.08f,tipY-0.15f,paint)
+                    fill(0xA9D9FF,a); canvas.drawCircle(tipX+0.08f,tipY-0.18f,0.09f+abs(sin(p.phase))*0.025f,paint)
+                    fill(0xE5F4FF,(a*0.8f).toInt()); canvas.drawCircle(tipX+0.08f,tipY-0.18f,0.035f,paint)
+                }
+                else -> {
+                    stroke(0xAAB5C1, a, 0.11f); canvas.drawLine(tipX-0.09f, tipY-0.05f, tipX+0.09f, tipY+0.05f, paint)
+                }
             }
         }
         // Neck and detailed head silhouette.

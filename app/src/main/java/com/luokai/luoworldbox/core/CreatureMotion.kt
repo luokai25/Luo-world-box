@@ -63,7 +63,9 @@ object CreatureMotion {
             CreatureMotionMode.CAST -> 2.8f
             else -> 1.8f
         }
-        val phase = (time * frequency + c.id * 0.713).toFloat()
+        val mastery = (c.skill.getOrNull(c.job) ?: 0f).coerceIn(0f, 250f) / 250f
+        val skilledFrequency = frequency * (1f + mastery * 0.16f)
+        val phase = (time * skilledFrequency + c.id * 0.713).toFloat()
         val wave = sin(phase)
         val active = mode != CreatureMotionMode.IDLE && mode != CreatureMotionMode.SLEEP && mode != CreatureMotionMode.MEDITATE
         val stride = if (active) wave else sin((time * 1.4 + c.id * 0.31).toFloat()) * 0.045f
@@ -85,7 +87,7 @@ object CreatureMotion {
             else -> 0f
         }
         val arm = when (mode) {
-            CreatureMotionMode.WORK -> sin(phase * 1.3f) * 0.9f
+            CreatureMotionMode.WORK -> sin(phase * 1.3f) * (0.9f + mastery * 0.16f)
             CreatureMotionMode.ATTACK -> sin(phase * 1.7f) * 1.25f
             CreatureMotionMode.CAST -> sin(phase * 0.8f) * 0.45f
             CreatureMotionMode.MEDITATE -> sin(phase * 0.5f) * 0.08f
