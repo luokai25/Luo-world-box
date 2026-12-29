@@ -510,6 +510,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             if (kind in counts.indices) counts[kind] = (counts[kind] - 1).coerceAtLeast(0)
         }
         for (resident in creatures) if (resident.chase === creature) resident.chase = null
+        for (kingdom in kingdoms) if (kingdom.kingId == creature.id) {
+            kingdom.kingId = -1
+            kingdom.kingName = "-"
+        }
         creature.chase = null
         return true
     }
