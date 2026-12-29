@@ -77,6 +77,42 @@ class IslandWorldSystemsTest {
         assertTrue(!IslandWorldTravelSystems.transferCreature(parent, islandWorld, oldId))
     }
 
+    @Test fun advancedCreaturesCanCrossWorldBoxesWithTheirIdentityAndProgression() {
+        val parent = parentWorld()
+        val islandId = parent.islands.single().id
+        val islandWorld = IslandWorldSystems.worldFor(parent, islandId)!!
+        val species = Sp.all.first { it.kind == Kind.SAPIENT }
+        val traveller = parent.spawn(species, 24f, 24f, true)!!
+        traveller.name = "Astra"
+        traveller.realm = 2
+        traveller.skill[3] = 47.5f
+        traveller.towerPower = 12f
+        val oldId = traveller.id
+        val sourceIdentity = IdentitySystems.person(parent, oldId)!!
+        val sourceFamily = MetaSystems.person(parent, oldId)!!
+        val sourceLineage = SubspeciesSystems.groupForCreature(parent, oldId)!!
+
+        assertTrue(IslandWorldTravelSystems.canCrossVoid(traveller))
+        assertTrue(IslandWorldTravelSystems.transferCreature(parent, islandWorld, oldId))
+        assertTrue(parent.creatures.none { it === traveller })
+        assertTrue(islandWorld.creatures.any { it === traveller })
+        assertTrue(traveller.id != oldId)
+        assertEquals("Astra", traveller.name)
+        assertEquals(47.5f, traveller.skill[3], 0.0001f)
+        assertEquals(12f, traveller.towerPower, 0.0001f)
+        assertEquals(sourceIdentity.name, IdentitySystems.person(islandWorld, traveller.id)!!.name)
+        assertEquals(
+            sourceFamily.name,
+            MetaSystems.family(islandWorld, MetaSystems.person(islandWorld, traveller.id)!!.familyId)!!.name
+        )
+        assertEquals(
+            sourceLineage.name,
+            SubspeciesSystems.groupForCreature(islandWorld, traveller.id)!!.name
+        )
+        assertTrue(traveller.islandTravelCooldown > 0f)
+        assertTrue(!IslandWorldTravelSystems.transferCreature(parent, islandWorld, oldId))
+    }
+
     @Test fun editingIslandTerrainCannotChangeMainWorldTerrain() {
         val parent = parentWorld()
         val islandWorld = IslandWorldSystems.worldFor(parent, parent.islands.single().id)!!
