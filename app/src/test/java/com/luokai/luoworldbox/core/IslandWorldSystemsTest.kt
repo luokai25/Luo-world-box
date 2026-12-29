@@ -147,6 +147,9 @@ class IslandWorldSystemsTest {
         assertTrue("portal journey should complete", !traveller.islandTravelling)
         assertTrue(parent.creatures.none { it === traveller })
         assertTrue(islandWorld.creatures.any { it === traveller })
+        val dx = traveller.x - 60.5f
+        val dy = traveller.y - 60.5f
+        assertTrue("portal arrival should land near the destination gate", dx * dx + dy * dy <= 48f * 48f)
     }
 
     @Test fun editingIslandTerrainCannotChangeMainWorldTerrain() {
