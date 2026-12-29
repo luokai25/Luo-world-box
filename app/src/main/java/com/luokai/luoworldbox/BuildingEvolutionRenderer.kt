@@ -105,7 +105,7 @@ object BuildingEvolutionRenderer {
         }
         // Upgrade glints are slow and deterministic; no flicker or per-frame allocation.
         if (level >= 3) {
-            val pulse = (0.55f + 0.25f * sin(time * 1.4 + building.x * 0.3 + building.y * 0.2)).toFloat()
+            val pulse = (0.55f + 0.25f * sin((time * 1.4 + building.x * 0.3 + building.y * 0.2).toFloat())).toFloat()
             line(canvas, bounds.left + unit, bounds.top + unit, bounds.right - unit, bounds.top + unit, trim, (a * pulse).toInt(), max(1f, unit * 0.28f))
         }
         canvas.restore()

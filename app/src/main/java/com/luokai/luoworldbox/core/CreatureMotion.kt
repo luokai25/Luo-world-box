@@ -33,6 +33,7 @@ object CreatureMotion {
         val job = c.job
         val action = when {
             c.meditating -> CreatureMotionMode.CULTIVATE
+            c.chase != null && job == Job.HUNT -> CreatureMotionMode.ARCHERY
             c.chase != null && job == Job.SOLDIER -> CreatureMotionMode.SWORD
             c.chase != null -> CreatureMotionMode.ATTACK
             c.act == Act.WORK && job == Job.MINE -> CreatureMotionMode.MINE

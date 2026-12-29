@@ -50,7 +50,7 @@ object CreatureMotionRenderer {
         val bird = c.sp.key == "chicken" || c.sp.key == "penguin"
         val quadruped = (c.sp.kind == Kind.HERBIVORE || c.sp.kind == Kind.CARNIVORE) && !c.sp.flies && !bird
         val flying = pose.mode == CreatureMotionMode.FLY
-        val bob = pose.bob * unit
+        val bob = pose.bob * (0.65f + 0.35f * pose.transition) * unit
         val lift = pose.jumpLift * unit
         val angle = CreatureMotion.facingRadians(c) * 180f / Math.PI.toFloat()
         val a = alpha.coerceIn(0, 255)
@@ -96,7 +96,7 @@ object CreatureMotionRenderer {
         }
         val pants = if (c.armor > 0) 0x343B49 else 0x4B3B32
         val boot = 0x33271F
-        val sway = p.legSwing
+        val sway = p.legSwing * p.transition + p.stride * (1f - p.transition) * 0.35f
         val hip = -0.10f
         val legSpan = if (c.sp.key == "dwarf") 0.29f else 0.38f
         // Far limbs first, so the torso naturally occludes their joints.
