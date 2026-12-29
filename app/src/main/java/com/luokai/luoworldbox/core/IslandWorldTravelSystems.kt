@@ -154,7 +154,9 @@ object IslandWorldTravelSystems {
         val tx = x.toInt()
         val ty = y.toInt()
         if (!world.inBounds(tx, ty)) return false
-        val tile = world.tileAt(tx, ty)
+        val index = ty * world.w + tx
+        if (world.fire[index].toInt() > 0 || world.bld[index] != 0) return false
+        val tile = world.tiles[index].toInt()
         if (!creature.flies && tile in setOf(Tile.DEEP, Tile.LAVA, Tile.MOUNTAIN, Tile.CRYSTAL)) return false
         return true
     }
