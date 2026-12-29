@@ -14,7 +14,7 @@ import android.widget.TextView
  * Rendering tokens and interactive states are owned by LuoUITheme.
  */
 object LuoUIComponents {
-    fun verticalContent(context: Context, paddingDp: Int = 18): LinearLayout =
+    fun verticalContent(context: Context, paddingDp: Int = LuoUITheme.Spacing.ModalInsetDp): LinearLayout =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val padding = (paddingDp * context.resources.displayMetrics.density).toInt()
@@ -26,7 +26,7 @@ object LuoUIComponents {
             )
         }
 
-    fun label(context: Context, value: String, primary: Boolean = true, sizeSp: Float = 14f): TextView =
+    fun label(context: Context, value: String, primary: Boolean = true, sizeSp: Float = LuoUITheme.Typography.BodySp): TextView =
         TextView(context).apply {
             text = value
             textSize = sizeSp
