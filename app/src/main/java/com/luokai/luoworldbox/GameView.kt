@@ -218,7 +218,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val creatureTab: Int, val partnerId: Int, val childrenCount: Int,
         val menu: Boolean, val entries: List<CanvasMenuEntry>, val scroll: Float
     )
-    private val panelHistory = LuoUIControllers.NavigationStack<PanelHistory>(12)
+    private val panelHistory = LuoUIControllers.PanelManager<PanelHistory>(12)
     private fun rememberPanelForNavigation() {
         if (!panelOpen) return
         val previous = panelHistory.peek()
@@ -2331,8 +2331,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             }
             MotionEvent.ACTION_UP -> {
                 val pressDuration = ev.eventTime - downT
-                val tap = !moved && pressDuration < 420
-                val longPress = !moved && pressDuration >= 420
+                val tap = LuoUIControllers.InputManager.isTap(pressDuration, moved)
+                val longPress = LuoUIControllers.InputManager.isLongPress(pressDuration, moved)
                 when (mode) {
                     MODE_PANEL -> if (!panelDragged && tap) {
                         val pr = panelRect()
