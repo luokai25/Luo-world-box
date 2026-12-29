@@ -181,7 +181,9 @@ object IslandWorldTravelSystems {
         }
         checkAccumulators[parent] = accumulated - CHECK_INTERVAL
 
+        val gatesByWorld = worlds.associateWith { transitGatePositions(it) }
         for (source in worlds) {
+            val sourceGates = gatesByWorld[source].orEmpty()
             var candidate: Creature? = null
             var candidateWeightTotal = 0f
             for (creature in source.creatures) {
@@ -196,7 +198,7 @@ object IslandWorldTravelSystems {
                 if (affinityGain > 0f) {
                     creature.islandTravelSkill = (creature.islandTravelSkill + affinityGain * CHECK_INTERVAL).coerceAtMost(1f)
                 }
-                if (!canCrossVoid(creature) && nearestTransitGate(source, creature.x, creature.y) == null) continue
+                if (!canCrossVoid(creature) && nearestTransitGate(sourceGates, creature.x, creature.y) == null) continue
                 val weight = 1f + creature.islandTravelSkill * 3f
                 candidateWeightTotal += weight
                 if (source.rnd.nextFloat() * candidateWeightTotal < weight) candidate = creature
@@ -206,7 +208,7 @@ object IslandWorldTravelSystems {
             if (source.rnd.nextFloat() >= chance) continue
             val natural = canCrossVoid(traveller)
             val destinations = worlds.filter {
-                it !== source && (natural || firstTransitGate(it) != null)
+                it !== source && (natural || !gatesByWorld[it].isNullOrEmpty())
             }
             if (destinations.isEmpty()) continue
             val destination = destinations[source.rnd.nextInt(destinations.size)]
@@ -214,42 +216,42 @@ object IslandWorldTravelSystems {
         }
     }
 
-    /** Civilization-built dimensional infrastructure: portal gates and celestial gates. */
-    private fun transitGateTypes(): Set<Int> = setOfNotNull(
-        Content.buildingById["portal_gate"]?.index,
-        Content.buildingById["celestial_gate"]?.index,
-        Content.buildingById["spaceport"]?.index
-    )
+    /** Civilization-built dimensional infrastructure: portal gates, celestial gates and spaceports. */
+    private val transitGateTypes: Set<Int> by lazy {
+        setOfNotNull(
+            Content.buildingById["portal_gate"]?.index,
+            Content.buildingById["celestial_gate"]?.index,
+            Content.buildingById["spaceport"]?.index
+        )
+    }
 
-    private fun nearestTransitGate(world: World, x: Float, y: Float, radius: Float = 22f): Pair<Float, Float>? {
-        val types = transitGateTypes()
-        if (types.isEmpty()) return null
+    private fun transitGatePositions(world: World): List<Pair<Float, Float>> {
+        if (transitGateTypes.isEmpty()) return emptyList()
+        val result = ArrayList<Pair<Float, Float>>()
+        for (village in world.villages) for (building in village.buildings) {
+            if (building.type in transitGateTypes) result.add((building.x + 0.5f) to (building.y + 0.5f))
+        }
+        return result
+    }
+
+    private fun nearestTransitGate(gates: List<Pair<Float, Float>>, x: Float, y: Float, radius: Float = 22f): Pair<Float, Float>? {
         val radiusSquared = radius * radius
         var bestDistance = radiusSquared
         var best: Pair<Float, Float>? = null
-        for (village in world.villages) for (building in village.buildings) {
-            if (building.type !in types) continue
-            val gx = building.x + 0.5f
-            val gy = building.y + 0.5f
-            val dx = gx - x
-            val dy = gy - y
+        for (gate in gates) {
+            val dx = gate.first - x
+            val dy = gate.second - y
             val distance = dx * dx + dy * dy
             if (distance <= bestDistance) {
                 bestDistance = distance
-                best = gx to gy
+                best = gate
             }
         }
         return best
     }
 
-    private fun firstTransitGate(world: World): Pair<Float, Float>? {
-        val types = transitGateTypes()
-        if (types.isEmpty()) return null
-        for (village in world.villages) for (building in village.buildings) {
-            if (building.type in types) return (building.x + 0.5f) to (building.y + 0.5f)
-        }
-        return null
-    }
+    private fun firstTransitGate(world: World): Pair<Float, Float>? =
+        transitGatePositions(world).firstOrNull()
 
     private fun findLanding(
         world: World,
