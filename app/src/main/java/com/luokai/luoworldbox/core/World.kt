@@ -514,6 +514,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             kingdom.kingId = -1
             kingdom.kingName = "-"
         }
+        for (sect in sects) if (sect.masterId == creature.id) {
+            sect.masterId = -1
+            sect.masterName = "-"
+        }
         creature.chase = null
         return true
     }
