@@ -53,6 +53,7 @@ class IslandWorldSystemsTest {
         val islandId = parent.islands.single().id
         val islandWorld = IslandWorldSystems.worldFor(parent, islandId)!!
         val species = Sp.all.first { it.kind == Kind.SAPIENT }
+        assertTrue(islandWorld.creatures.any { it.id == 1 })
         val traveller = parent.spawn(species, 24f, 24f, true)!!
         traveller.name = "Astra"
         traveller.realm = 2
