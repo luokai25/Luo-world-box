@@ -31,7 +31,37 @@ object LuoUITheme {
     const val DANGER = 0xFFD66B68.toInt()
     const val SUCCESS = 0xFF80B99A.toInt()
 
-    fun surface(context: Context, color: Int = PANEL, radiusDp: Float = 14f): GradientDrawable =
+    object Typography {
+        const val ModalTitleSp = 19f
+        const val BodySp = 14f
+        const val InputSp = 15f
+        const val CardTitleSp = 15f
+        const val MetadataSp = 10f
+        const val DescriptionSp = 12f
+    }
+
+    object Spacing {
+        const val ModalInsetDp = 16
+        const val CardPaddingDp = 13
+        const val CardGapDp = 8
+        const val TouchTargetDp = 48
+        const val CardMinHeightDp = 68
+    }
+
+    object Shapes {
+        const val PanelRadiusDp = 14f
+        const val DialogRadiusDp = 16f
+        const val CardRadiusDp = 10f
+        const val InputRadiusDp = 9f
+        const val ButtonRadiusDp = 10f
+        const val MaxDialogWidthDp = 620f
+    }
+
+    object Shadows {
+        const val DialogDimAmount = 0.58f
+    }
+
+    fun surface(context: Context, color: Int = PANEL, radiusDp: Float = Shapes.PanelRadiusDp): GradientDrawable =
         GradientDrawable().apply {
             setColor(color)
             cornerRadius = radiusDp * context.resources.displayMetrics.density
@@ -41,7 +71,7 @@ object LuoUITheme {
     fun interactiveSurface(
         context: Context,
         color: Int = ELEVATED,
-        radiusDp: Float = 10f
+        radiusDp: Float = Shapes.ButtonRadiusDp
     ): StateListDrawable = StateListDrawable().apply {
         addState(intArrayOf(-android.R.attr.state_enabled), surface(context, PANEL, radiusDp))
         addState(intArrayOf(android.R.attr.state_pressed), surface(context, SECONDARY, radiusDp))
@@ -52,10 +82,10 @@ object LuoUITheme {
     fun applyDialog(dialog: AlertDialog, context: Context) {
         val density = context.resources.displayMetrics.density
         dialog.window?.let { window ->
-            window.setBackgroundDrawable(surface(context, PANEL, 16f))
-            window.setDimAmount(0.58f)
+            window.setBackgroundDrawable(surface(context, PANEL, Shapes.DialogRadiusDp))
+            window.setDimAmount(Shadows.DialogDimAmount)
             val availableWidth = (context.resources.displayMetrics.widthPixels - 32f * density).toInt()
-            val professionalMaxWidth = (620f * density).toInt()
+            val professionalMaxWidth = (Shapes.MaxDialogWidthDp * density).toInt()
             val width = minOf(availableWidth, professionalMaxWidth).coerceAtLeast(1)
             window.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         }
@@ -64,12 +94,12 @@ object LuoUITheme {
         if (titleId != 0) dialog.findViewById<TextView>(titleId)?.apply {
             setTextColor(TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            textSize = 19f
+            textSize = Typography.ModalTitleSp
         }
         dialog.findViewById< TextView >(android.R.id.message)?.apply {
             setTextColor(MUTED)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            textSize = 15f
+            textSize = Typography.BodySp
             setLineSpacing(2f * density, 1.05f)
         }
         for (which in intArrayOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) {
@@ -77,8 +107,8 @@ object LuoUITheme {
                 setTextColor(if (which == AlertDialog.BUTTON_POSITIVE) GOLD else MUTED)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 isAllCaps = false
-                minHeight = (48f * density).toInt()
-                background = interactiveSurface(context, SECONDARY, 10f)
+                minHeight = (Spacing.TouchTargetDp * density).toInt()
+                background = interactiveSurface(context, SECONDARY, Shapes.ButtonRadiusDp)
                 stateListAnimator = null
             }
         }
@@ -90,8 +120,8 @@ object LuoUITheme {
             is EditText -> {
                 view.setTextColor(TEXT)
                 view.setHintTextColor(MUTED)
-                view.textSize = 15f
-                view.background = surface(context, SECONDARY, 9f)
+                view.textSize = Typography.InputSp
+                view.background = surface(context, SECONDARY, Shapes.InputRadiusDp)
                 view.setPadding((12f * density).toInt(), (9f * density).toInt(),
                     (12f * density).toInt(), (9f * density).toInt())
             }
@@ -117,7 +147,7 @@ object LuoUITheme {
                 view.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 view.isAllCaps = false
                 view.minHeight = (48f * density).toInt()
-                view.background = interactiveSurface(context, ELEVATED, 10f)
+                view.background = interactiveSurface(context, ELEVATED, Shapes.ButtonRadiusDp)
                 view.stateListAnimator = null
             }
             is TextView -> {
@@ -140,7 +170,7 @@ object LuoUITheme {
         view.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         view.isAllCaps = false
         view.minHeight = (48f * context.resources.displayMetrics.density).toInt()
-        view.background = interactiveSurface(context, if (selected) SECONDARY else ELEVATED, 10f)
+        view.background = interactiveSurface(context, if (selected) SECONDARY else ELEVATED, Shapes.ButtonRadiusDp)
         view.stateListAnimator = null
     }
 }
