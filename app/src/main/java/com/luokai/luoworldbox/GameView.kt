@@ -910,6 +910,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         panelMenuEntries = emptyList()
         panelScroll = 0f
         panelOpen = true
+        panelTransition = 0f
         mode = MODE_PANEL
         invalidate()
     }
