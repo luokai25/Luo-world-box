@@ -2124,8 +2124,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     else placements[creature.islandTravelTargetId] ?: continue
                 val startX = (sourcePlacement?.offsetX ?: 0f) + creature.x
                 val startY = (sourcePlacement?.offsetY ?: 0f) + creature.y
-                val endX = (destinationPlacement?.offsetX ?: 0f) + destination.w * 0.5f
-                val endY = (destinationPlacement?.offsetY ?: 0f) + destination.h * 0.5f
+                val arrival = IslandWorldTravelSystems.arrivalPoint(destination, creature)
+                val endX = (destinationPlacement?.offsetX ?: 0f) + arrival.first
+                val endY = (destinationPlacement?.offsetY ?: 0f) + arrival.second
                 val progress = (1f - creature.islandTravelProgress / creature.islandTravelDuration).coerceIn(0f, 1f)
                 val start = transform.project(startX, startY, 1.2f)
                 val end = transform.project(endX, endY, 1.2f)
