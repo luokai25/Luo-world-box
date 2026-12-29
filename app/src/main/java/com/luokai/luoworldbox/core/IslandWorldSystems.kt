@@ -143,6 +143,7 @@ object IslandWorldSystems {
                 }
             }
         }
+        IslandWorldTravelSystems.step(parent, dt)
     }
 
     @Synchronized
