@@ -2048,7 +2048,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             var renderedCreatures = 0
             val creatureLimit = if (isActiveIsland) 700 else 120
             for (creature in islandWorld.creatures) {
-                if (!creature.alive || renderedCreatures >= creatureLimit) continue
+                if (!creature.alive || creature.islandTravelling || renderedCreatures >= creatureLimit) continue
                 val point = transform.project(left + creature.x, top + creature.y, 0.85f)
                 if (point.x < -8f * dp || point.x > width + 8f * dp ||
                     point.y < -8f * dp || point.y > height + 8f * dp) continue
@@ -2095,6 +2095,58 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.drawText("ISLAND WORLD #${placement.islandId}", label.x, label.y, text)
             text.clearShadowLayer()
         }
+        drawInterworldJourneys(canvas, w, transform)
+    }
+
+    /** Draw travellers as luminous arcs between the actual independent world boxes. */
+    private fun drawInterworldJourneys(
+        canvas: Canvas,
+        parent: World,
+        transform: com.luo.luoworldbox.core.SpatialWorldTransform
+    ) {
+        val islandEntries = IslandWorldSystems.allWorlds(parent)
+        val placements = islandWorldPlacements(parent).associateBy { it.islandId }
+        val worlds = ArrayList<Pair<Int, World>>(islandEntries.size + 1)
+        worlds.add(-1 to parent)
+        worlds.addAll(islandEntries)
+        val oldStyle = stroke.style
+        val oldWidth = stroke.strokeWidth
+        val oldColor = stroke.color
+        stroke.style = Paint.Style.STROKE
+        for ((sourceId, source) in worlds) {
+            val sourcePlacement = placements[sourceId]
+            for (creature in source.creatures) {
+                if (!creature.alive || !creature.islandTravelling || creature.islandTravelDuration <= 0f) continue
+                val destination = if (creature.islandTravelTargetId == -1) parent
+                    else IslandWorldSystems.worldFor(parent, creature.islandTravelTargetId) ?: continue
+                val destinationPlacement = if (destination === parent) null
+                    else placements[creature.islandTravelTargetId] ?: continue
+                val startX = (sourcePlacement?.offsetX ?: 0f) + creature.x
+                val startY = (sourcePlacement?.offsetY ?: 0f) + creature.y
+                val endX = (destinationPlacement?.offsetX ?: 0f) + destination.w * 0.5f
+                val endY = (destinationPlacement?.offsetY ?: 0f) + destination.h * 0.5f
+                val progress = (1f - creature.islandTravelProgress / creature.islandTravelDuration).coerceIn(0f, 1f)
+                val start = transform.project(startX, startY, 1.2f)
+                val end = transform.project(endX, endY, 1.2f)
+                val control = transform.project((startX + endX) * 0.5f, (startY + endY) * 0.5f, 18f)
+                path.reset()
+                path.moveTo(start.x, start.y)
+                path.quadTo(control.x, control.y, end.x, end.y)
+                stroke.color = 0xCC67E9FF.toInt()
+                stroke.strokeWidth = 2.2f * dp
+                canvas.drawPath(path, stroke)
+                val inverse = 1f - progress
+                val px = inverse * inverse * start.x + 2f * inverse * progress * control.x + progress * progress * end.x
+                val py = inverse * inverse * start.y + 2f * inverse * progress * control.y + progress * progress * end.y
+                fill.color = 0xFFB9F5FF.toInt()
+                canvas.drawCircle(px, py, 3.6f * dp, fill)
+                fill.color = 0x6671E8FF
+                canvas.drawCircle(px, py, 7.5f * dp, fill)
+            }
+        }
+        stroke.style = oldStyle
+        stroke.strokeWidth = oldWidth
+        stroke.color = oldColor
     }
 
     // ------------------------------------------------------------------ touch
@@ -2271,7 +2323,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                                         else -> "Active"
                                     })
                                     appendLine("Cultivation: ${if (creature.realm > 0) Content.REALMS[creature.realm.coerceIn(0, 10)].name else "Mortal"}")
-                                    appendLine("Dimensional travel: ${if (IslandWorldTravelSystems.canCrossVoid(creature)) "Ready" else "${(creature.islandTravelSkill * 100f).toInt()}% affinity"}")
+                                    appendLine(if (creature.islandTravelling) "Crossing the void: ${creature.islandTravelProgress.toInt()}s remaining" else "Dimensional travel: ${if (IslandWorldTravelSystems.canCrossVoid(creature)) "Ready" else "${(creature.islandTravelSkill * 100f).toInt()}% affinity"}")
                                     appendLine("Divine status: ${if (creature.divineBlessings != 0L || creature.divinePatronId >= 0) "Blessed" else "Unblessed"}")
                                     appendLine("Shield: ${creature.shield.toInt()}")
                                 }
@@ -3729,7 +3781,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val size = max(s * 1.25f, 12f * dp).coerceAtMost(110f * dp)
         val towerChallengers = TowerSystems.activeCreatureIds(w)
         for (c in w.creatures) {
-            if (!c.alive || c.inside || c.id in towerChallengers) continue
+            if (!c.alive || c.inside || c.islandTravelling || c.id in towerChallengers) continue
             val cx = ox + c.x * s
             val cy = oy + c.y * s
             if (cx < -80 || cx > width + 80 || cy < -80 || cy > height + 80) continue
@@ -4902,7 +4954,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     "Divine patron" to (w?.divineEntities?.firstOrNull { it.id == c.divinePatronId }?.name ?: "None"),
                     "Divine discipline" to c.divineDisciplineRank.toString(),
                     "Divine successor" to if (c.divineSuccessor) "Yes" else "No",
-                    "Dimensional travel" to if (IslandWorldTravelSystems.canCrossVoid(c)) "Ready" else "${(c.islandTravelSkill * 100f).toInt()}% affinity",
+                    "Dimensional travel" to if (c.islandTravelling) "Crossing the void · ${c.islandTravelProgress.toInt()}s" else if (IslandWorldTravelSystems.canCrossVoid(c)) "Ready" else "${(c.islandTravelSkill * 100f).toInt()}% affinity",
                     "Ascended" to if (c.divineAscended) "Yes" else "No"
                 ))
                 val skills = c.skill.withIndex().filter { it.index in 1..12 && it.value > 0f }.sortedByDescending { it.value }.take(6)
