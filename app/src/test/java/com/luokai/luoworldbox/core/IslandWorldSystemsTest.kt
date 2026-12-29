@@ -86,7 +86,7 @@ class IslandWorldSystemsTest {
             SubspeciesSystems.groupForCreature(islandWorld, traveller.id)!!.name
         )
         assertTrue(traveller.islandTravelCooldown > 0f)
-        assertTrue(!IslandWorldTravelSystems.transferCreature(parent, islandWorld, oldId))
+        assertTrue(!IslandWorldTravelSystems.transferCreature(islandWorld, parent, traveller.id))
     }
 
     @Test fun editingIslandTerrainCannotChangeMainWorldTerrain() {
