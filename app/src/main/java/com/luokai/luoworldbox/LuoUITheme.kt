@@ -1,0 +1,78 @@
+package com.luokai.luoworldbox
+
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+import android.widget.Button
+import android.widget.TextView
+
+/**
+ * Shared visual language for every native dialog and programmatic menu surface.
+ * Keep these tokens aligned with GameView's Canvas palette.
+ */
+object LuoUITheme {
+    const val PANEL = 0xFF14171C.toInt()
+    const val ELEVATED = 0xFF1C2027.toInt()
+    const val SECONDARY = 0xFF252A32.toInt()
+    const val TEXT = 0xFFF0F1F4.toInt()
+    const val MUTED = 0xFFA3AAB4.toInt()
+    const val GOLD = 0xFFC6A66B.toInt()
+    const val BORDER = 0xFF555E69.toInt()
+    const val DANGER = 0xFFD66B68.toInt()
+    const val SUCCESS = 0xFF80B99A.toInt()
+
+    fun surface(context: Context, color: Int = PANEL, radiusDp: Float = 14f): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = radiusDp * context.resources.displayMetrics.density
+            setStroke((context.resources.displayMetrics.density).coerceAtLeast(1f), BORDER)
+        }
+
+    fun applyDialog(dialog: AlertDialog, context: Context) {
+        val density = context.resources.displayMetrics.density
+        dialog.window?.let { window ->
+            window.setBackgroundDrawable(surface(context, PANEL, 16f))
+            window.setDimAmount(0.58f)
+            val width = (context.resources.displayMetrics.widthPixels - 32f * density).toInt()
+            window.setLayout(width.coerceAtLeast(1), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
+        }
+        dialog.findViewById< TextView >(android.R.id.alertTitle)?.apply {
+            setTextColor(TEXT)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textSize = 19f
+        }
+        dialog.findViewById< TextView >(android.R.id.message)?.apply {
+            setTextColor(MUTED)
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textSize = 15f
+            setLineSpacing(2f * density, 1.05f)
+        }
+        for (which in intArrayOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) {
+            dialog.getButton(which)?.apply {
+                setTextColor(if (which == AlertDialog.BUTTON_POSITIVE) GOLD else MUTED)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                isAllCaps = false
+                minHeight = (48f * density).toInt()
+                background = surface(context, SECONDARY, 10f)
+                stateListAnimator = null
+            }
+        }
+    }
+
+    fun styleText(view: TextView, primary: Boolean = true) {
+        view.setTextColor(if (primary) TEXT else MUTED)
+        view.typeface = Typeface.create(if (primary) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+    }
+
+    fun styleButton(view: Button, context: Context, selected: Boolean = false, destructive: Boolean = false) {
+        view.setTextColor(if (destructive) DANGER else if (selected) GOLD else TEXT)
+        view.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        view.isAllCaps = false
+        view.minHeight = (48f * context.resources.displayMetrics.density).toInt()
+        view.background = surface(context, if (selected) SECONDARY else ELEVATED, 10f)
+        view.stateListAnimator = null
+    }
+}
