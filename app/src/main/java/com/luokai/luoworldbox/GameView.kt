@@ -3317,24 +3317,26 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (tower in TowerSystems.towers(w)) {
             val cx = ox + tower.x * s
             val baseY = oy + tower.y * s
-            // Author the complete structure against a fixed world footprint.
-            // At every camera zoom, 18 world tiles remain 18 world tiles.
-            // This also removes device-density (dp) from the tower's world size.
-            val worldScale = (s * 18f / (104f * dp)).coerceAtLeast(0.0001f)
-            val screenHalfWidth = 80f * dp * worldScale
-            val screenHeight = 180f * dp * worldScale
+            // Match the normal building renderer: the tower is measured in world tiles,
+            // never in screen pixels. X/Y scales preserve a compact footprint while giving
+            // it genuine height relative to settlement buildings.
+            val buildingW = 104f * dp
+            val buildingH = 154f * dp
+            val worldScaleX = (s * TowerSystems.WORLD_FOOTPRINT_WIDTH / buildingW).coerceAtLeast(0.0001f)
+            val worldScaleY = (s * TowerSystems.WORLD_FOOTPRINT_HEIGHT / buildingH).coerceAtLeast(0.0001f)
+            val screenHalfWidth = 80f * dp * worldScaleX
+            val screenHeight = 180f * dp * worldScaleY
             if (cx < -screenHalfWidth || cx > width + screenHalfWidth ||
                 baseY < -screenHeight || baseY > height + screenHeight) continue
 
             canvas.save()
-            canvas.translate(cx * (1f - worldScale), baseY * (1f - worldScale))
-            canvas.scale(worldScale, worldScale)
+            // Transform around the entrance/base anchor so the tower never drifts.
+            canvas.translate(cx * (1f - worldScaleX), baseY * (1f - worldScaleY))
+            canvas.scale(worldScaleX, worldScaleY)
 
-            // Emergence changes visibility only; footprint and height are camera-scaled.
+            // Emergence changes visibility only; world footprint and height stay fixed.
             val reveal = tower.riseProgress.coerceIn(0f, 1f)
             val alpha = (150f + 105f * reveal).toInt().coerceIn(0, 255)
-            val buildingW = 104f * dp
-            val buildingH = 154f * dp
             val left = cx - buildingW * 0.5f
             val right = cx + buildingW * 0.5f
             val top = baseY - buildingH
