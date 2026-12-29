@@ -28,7 +28,7 @@ object LuoUITheme {
         GradientDrawable().apply {
             setColor(color)
             cornerRadius = radiusDp * context.resources.displayMetrics.density
-            setStroke((context.resources.displayMetrics.density).coerceAtLeast(1f), BORDER)
+            setStroke(context.resources.displayMetrics.density.toInt().coerceAtLeast(1), BORDER)
         }
 
     fun applyDialog(dialog: AlertDialog, context: Context) {
@@ -39,7 +39,8 @@ object LuoUITheme {
             val width = (context.resources.displayMetrics.widthPixels - 32f * density).toInt()
             window.setLayout(width.coerceAtLeast(1), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         }
-        dialog.findViewById< TextView >(android.R.id.alertTitle)?.apply {
+        val titleId = context.resources.getIdentifier("alertTitle", "id", "android")
+        if (titleId != 0) dialog.findViewById<TextView>(titleId)?.apply {
             setTextColor(TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             textSize = 19f
