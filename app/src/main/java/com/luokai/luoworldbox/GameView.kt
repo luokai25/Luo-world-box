@@ -149,6 +149,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val speeds = intArrayOf(4, 8, 16, 32)
     @Volatile private var speedIdx = 0
     @Volatile private var tab = Tab.SHAPING
+    private var tabIndicatorPosition = 0f
     @Volatile private var selected: Power? = null
     @Volatile private var inspectionReachDp = 18f
     private data class TileSnapshot(val tile: Byte, val fire: Byte)
@@ -4626,12 +4627,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         roundBox(canvas, 0f, barTop, width.toFloat(), height.toFloat() + 10 * dp, 0xFF14171CL.toInt(), 0xFF252A32L.toInt())
         val tabs = Tab.values()
         val tabW = (width - 2 * pad) / tabs.size
+        val indicatorTarget = tab.ordinal.toFloat()
+        tabIndicatorPosition += (indicatorTarget - tabIndicatorPosition) * (frameDt * 14f).coerceIn(0f, 1f)
         for (i in tabs.indices) {
             val on = tabs[i] == tab
             roundBox(canvas, pad + i * tabW + 2 * dp, barTop + 2 * dp, pad + (i + 1) * tabW - 2 * dp, barTop + tabH,
-                if (on) 0xFF252A32.toInt() else 0xFF1C2027.toInt(), if (on) 0xFFC6A66B.toInt() else 0xFF555E69.toInt())
+                if (on) 0xFF252A32.toInt() else 0xFF1C2027.toInt(), 0xFF555E69.toInt())
             emoji(canvas, tabs[i].icon, pad + (i + 0.5f) * tabW, barTop + tabH / 2f + 1 * dp, 18 * dp)
         }
+        val indicatorLeft = pad + tabIndicatorPosition * tabW + 10f * dp
+        fill.color = 0xFFC6A66B.toInt()
+        canvas.drawRoundRect(indicatorLeft, barTop + tabH - 3f * dp,
+            indicatorLeft + tabW - 20f * dp, barTop + tabH - 1f * dp, 1.5f * dp, 1.5f * dp, fill)
         val y0 = barTop + tabH + pad
         val y1 = y0 + btn + gap
         // Separate undo and redo controls so terrain edits are recoverable in both directions.
