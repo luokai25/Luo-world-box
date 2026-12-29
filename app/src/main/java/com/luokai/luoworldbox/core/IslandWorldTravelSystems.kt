@@ -65,6 +65,8 @@ object IslandWorldTravelSystems {
         creature.act = Act.IDLE
         creature.actTimer = 0f
         creature.vesselType = 0
+        creature.sectId = -1
+        creature.divinePatronId = -1
         creature.islandTravelCooldown = ARRIVAL_COOLDOWN
 
         if (!destination.addTransferredCreature(creature)) {
@@ -117,7 +119,7 @@ object IslandWorldTravelSystems {
                 }
             }
             val traveller = candidate ?: continue
-            val chance = (0.0015f + traveller.islandTravelSkill * 0.004f).coerceAtMost(0.006f)
+            val chance = (0.006f + traveller.islandTravelSkill * 0.012f).coerceAtMost(0.02f)
             if (source.rnd.nextFloat() >= chance) continue
             val destinations = worlds.filter { it !== source }
             if (destinations.isEmpty()) continue
