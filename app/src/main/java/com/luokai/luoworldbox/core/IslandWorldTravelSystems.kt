@@ -105,6 +105,7 @@ object IslandWorldTravelSystems {
 
         for (source in worlds) {
             var candidate: Creature? = null
+            var candidateWeightTotal = 0f
             for (creature in source.creatures) {
                 if (!creature.alive || creature.inside || creature.islandTravelCooldown > 0f) continue
                 val affinityGain = when {
@@ -117,9 +118,11 @@ object IslandWorldTravelSystems {
                     creature.islandTravelSkill = (creature.islandTravelSkill + affinityGain * CHECK_INTERVAL).coerceAtMost(1f)
                 }
                 if (!canCrossVoid(creature)) continue
-                if (candidate == null || creature.islandTravelSkill > candidate!!.islandTravelSkill) {
-                    candidate = creature
-                }
+                // Weighted reservoir selection lets every capable resident get a chance;
+                // it avoids one early list entry monopolizing all migration attempts.
+                val weight = 1f + creature.islandTravelSkill * 3f
+                candidateWeightTotal += weight
+                if (source.rnd.nextFloat() * candidateWeightTotal < weight) candidate = creature
             }
             val traveller = candidate ?: continue
             val chance = (0.006f + traveller.islandTravelSkill * 0.012f).coerceAtMost(0.02f)
