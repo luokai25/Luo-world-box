@@ -292,7 +292,7 @@ class MainActivity : Activity(), GameView.Host {
      * continue to use the in-world side inspector; global control rooms use this.
      */
     private fun showAtlasModal(title: String, subtitle: String, entries: List<AtlasEntry>) {
-        val root = LuoUIComponents.verticalContent(this, 16)
+        val root = LuoUIComponents.verticalContent(this, LuoUITheme.Spacing.ModalInsetDp)
         val secondaryLabels = ArrayList<TextView>()
         val intro = LuoUIComponents.label(this, subtitle, primary = false, sizeSp = 13f)
         secondaryLabels.add(intro)
@@ -303,9 +303,9 @@ class MainActivity : Activity(), GameView.Host {
                 orientation = LinearLayout.VERTICAL
                 isClickable = true
                 isFocusable = true
-                minimumHeight = dp(68)
-                setPadding(dp(13), dp(9), dp(13), dp(9))
-                background = LuoUITheme.interactiveSurface(this@MainActivity, LuoUITheme.SECONDARY, 10f)
+                minimumHeight = dp(LuoUITheme.Spacing.CardMinHeightDp)
+                setPadding(dp(LuoUITheme.Spacing.CardPaddingDp), dp(9), dp(LuoUITheme.Spacing.CardPaddingDp), dp(9))
+                background = LuoUITheme.interactiveSurface(this@MainActivity, LuoUITheme.SECONDARY, LuoUITheme.Shapes.CardRadiusDp)
                 setOnClickListener {
                     // Keep this menu in the back stack while its destination opens.
                     modalBackStack.push { showAtlasModal(title, subtitle, entries) }
@@ -316,9 +316,9 @@ class MainActivity : Activity(), GameView.Host {
                     entry.action()
                 }
             }
-            card.addView(LuoUIComponents.label(this, entry.title, primary = true, sizeSp = 15f))
-            val metric = LuoUIComponents.label(this, entry.metric, primary = false, sizeSp = 10f)
-            val detail = LuoUIComponents.label(this, entry.detail, primary = false, sizeSp = 12f)
+            card.addView(LuoUIComponents.label(this, entry.title, primary = true, sizeSp = LuoUITheme.Typography.CardTitleSp))
+            val metric = LuoUIComponents.label(this, entry.metric, primary = false, sizeSp = LuoUITheme.Typography.MetadataSp)
+            val detail = LuoUIComponents.label(this, entry.detail, primary = false, sizeSp = LuoUITheme.Typography.DescriptionSp)
             secondaryLabels.add(metric)
             secondaryLabels.add(detail)
             card.addView(metric)
@@ -326,7 +326,7 @@ class MainActivity : Activity(), GameView.Host {
             root.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) })
+            ).apply { bottomMargin = dp(LuoUITheme.Spacing.CardGapDp) })
         }
         val content = LuoUIComponents.scrollable(this, root)
         dialog = present(AlertDialog.Builder(this)
