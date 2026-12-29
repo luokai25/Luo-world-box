@@ -56,6 +56,9 @@ import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
 import com.luo.luoworldbox.core.SpatialAtmosphere
 import com.luo.luoworldbox.core.SpatialLighting
 import com.luo.luoworldbox.core.SpatialIslandPicker
+import com.luo.luoworldbox.core.SpatialIslandWorldLayout
+import com.luo.luoworldbox.core.SpatialIslandWorldPlacement
+import com.luokai.luoworldbox.core.IslandWorldSystems
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.luokai.luoworldbox.core.TowerSystems
@@ -130,6 +133,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     @Volatile private var spatialViewEnabled = false
     @Volatile private var spatialCamera = Camera3DState(64f, 64f)
     @Volatile private var selectedSkyIslandId = -1
+    @Volatile private var activeIslandWorldId = -1
 
     // HUD state
     // Simulation multipliers are relative to the old ×4 setting, now the normal ×1 baseline.
@@ -143,6 +147,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val terrainUndo = java.util.ArrayDeque<TerrainEdit>()
     private val terrainRedo = java.util.ArrayDeque<TerrainEdit>()
     private var activeTerrainBefore: LinkedHashMap<Int, TileSnapshot>? = null
+    private var activeTerrainTarget: World? = null
     private var activeTerrainOverflow = false
     @Volatile var undoCount = 0
         private set
@@ -349,12 +354,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             terrainUndo.clear()
             terrainRedo.clear()
             activeTerrainBefore = null
+            activeTerrainTarget = null
             activeTerrainOverflow = false
+            activeIslandWorldId = -1
             creatureMoveUndo.clear()
             creatureMoveRedo.clear()
             creatureRelocationArmed = false
             creatureRelocationId = -1
             selectedSkyIslandId = -1
+            activeIslandWorldId = -1
             selectedDimensionalId = -1
             lastInspectionScreenX = Float.NaN
             lastInspectionScreenY = Float.NaN
@@ -678,7 +686,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     fun undoEdit() {
         cmds.add(Runnable {
             val edit = if (terrainUndo.isEmpty()) null else terrainUndo.removeLast()
-            val w = world
+            val w = world?.let { interactionWorld(it) }
             if (edit == null || w == null) {
                 toasts.add("No reversible terrain stroke"); toastLife.add(3f)
             } else {
@@ -745,15 +753,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         if (power.id !in undoableTerrainPowers) return
         cmds.add(Runnable {
             activeTerrainBefore = LinkedHashMap()
+            activeTerrainTarget = world?.let { interactionWorld(it) }
             activeTerrainOverflow = false
         })
     }
 
     private fun finishTerrainEdit() {
         cmds.add(Runnable {
-            val w = world
+            val w = activeTerrainTarget ?: world
             val before = activeTerrainBefore
             activeTerrainBefore = null
+            activeTerrainTarget = null
             val overflow = activeTerrainOverflow
             activeTerrainOverflow = false
             if (overflow) {
@@ -1388,6 +1398,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                     while (acc >= STEP && n < 16) {
                         try {
                             w.step(STEP)
+                            IslandWorldSystems.step(w, STEP, activeIslandWorldId)
                             DimensionalSystems.stepLifeForms(w, STEP)
                         } catch (e: OutOfMemoryError) {
                             pauseForMemoryFailure(
@@ -1489,7 +1500,8 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun handleHeld(w: World, nowMs: Long) {
         val p = selected
         if (mode != MODE_PAINT || p == null) return
-        val worldPoint = terrainPointAtScreen(paintX, paintY, w) ?: run {
+        val targetWorld = interactionWorld(w)
+        val worldPoint = terrainPointAtScreen(paintX, paintY, targetWorld) ?: run {
             firstPaint = true
             return
         }
@@ -1497,7 +1509,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val wy = worldPoint.y
         if (firstPaint) {
             firstPaint = false
-            apply(w, p, wx, wy)
+            apply(targetWorld, p, wx, wy)
             lastApply = nowMs; lastWx = wx; lastWy = wy
         } else if (p.repeatMs > 0 && nowMs - lastApply >= p.repeatMs) {
             if (p.brush) {
@@ -1509,7 +1521,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val n = (dist / stepLen).toInt().coerceIn(0, 128)
                 for (k in 1..n) {
                     val t = k / (n + 1f)
-                    apply(w, p, lastWx + (wx - lastWx) * t, lastWy + (wy - lastWy) * t)
+                    apply(targetWorld, p, lastWx + (wx - lastWx) * t, lastWy + (wy - lastWy) * t)
                 }
             }
             apply(w, p, wx, wy)
@@ -1538,9 +1550,25 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     // ------------------------------------------------------------------ shared world/screen coordinates
     /** All world-targeting input uses the same projection contract as rendering. */
+    private fun interactionWorld(parent: World): World =
+        if (activeIslandWorldId >= 0) IslandWorldSystems.worldFor(parent, activeIslandWorldId) ?: parent else parent
+
+    private fun islandWorldPlacements(parent: World): List<SpatialIslandWorldPlacement> {
+        val worlds = IslandWorldSystems.allWorlds(parent)
+        return SpatialIslandWorldLayout.placements(
+            parent.w, worlds.map { (id, islandWorld) -> Triple(id, islandWorld.w, islandWorld.h) }
+        )
+    }
+
+    private fun activeIslandPlacement(parent: World): SpatialIslandWorldPlacement? =
+        islandWorldPlacements(parent).firstOrNull { it.islandId == activeIslandWorldId }
+
     private fun worldAtScreen(screenX: Float, screenY: Float) =
         if (spatialViewEnabled) {
-            spatialCamera.unprojectGround(
+            val parent = world
+            val placement = parent?.let { activeIslandPlacement(it) }
+            val camera = if (placement != null) SpatialIslandWorldLayout.localCamera(spatialCamera, placement) else spatialCamera
+            camera.unprojectGround(
                 screenX, screenY, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f)
             )
         } else {
@@ -1548,28 +1576,70 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 .unprojectGround(screenX, screenY)
         }
 
-    /**
-     * Terrain editing intersects the visible elevated ground surface. Floating-island
-     * meshes are currently separate render objects, not editable terrain: reject their
-     * screen footprint instead of silently painting the hidden main-world tile beneath.
-     * Island-local editing will be enabled when each island owns its own World box.
-     */
+    /** Resolve a screen touch against the currently active world box only. */
     private fun terrainPointAtScreen(screenX: Float, screenY: Float, target: World): Camera3DGroundPoint? {
         if (!spatialViewEnabled) return worldAtScreen(screenX, screenY)
-        val islandHit = SpatialIslandPicker.pick(
-            target.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) },
-            spatialCamera,
-            width.toFloat().coerceAtLeast(1f),
-            height.toFloat().coerceAtLeast(1f),
-            screenX, screenY, target.time
-        )
-        if (islandHit != null) return null
+        val parent = world
+        val placement = parent?.let { activeIslandPlacement(it) }
+        val camera = if (placement != null && target !== parent)
+            SpatialIslandWorldLayout.localCamera(spatialCamera, placement) else spatialCamera
+        if (target === parent) {
+            val islandHit = SpatialIslandPicker.pick(
+                target.islands.map { SpatialIslandInput(it.id, it.cx, it.cy, it.r, it.alt) },
+                camera, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
+                screenX, screenY, target.time
+            )
+            if (islandHit != null) return null
+        }
         val hit = SpatialTerrainPicker.pick(
-            spatialCamera, target.w, target.h, target.seed,
+            camera, target.w, target.h, target.seed,
             width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
             screenX, screenY
         ) { x, y -> target.tileAt(x, y) } ?: return null
         return Camera3DGroundPoint(hit.worldX, hit.worldY)
+    }
+
+    /** Switches into a nearby island box, or back to the main box when it is tapped. */
+    private fun selectSpatialWorldAtScreen(screenX: Float, screenY: Float): Boolean {
+        val parent = world ?: return false
+        if (!spatialViewEnabled) return false
+        if (activeIslandWorldId >= 0) {
+            val mainHit = SpatialTerrainPicker.pick(
+                spatialCamera, parent.w, parent.h, parent.seed,
+                width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
+                screenX, screenY
+            ) { x, y -> parent.tileAt(x, y) }
+            if (mainHit != null) {
+                activeIslandWorldId = -1
+                selectedSkyIslandId = -1
+                spatialCamera = spatialCamera.copy(centerX = parent.w * 0.5f, centerY = parent.h * 0.5f)
+                queueToast("Returned to Main World")
+                return true
+            }
+        }
+        val islandWorlds = IslandWorldSystems.allWorlds(parent).toMap()
+        for (placement in islandWorldPlacements(parent).asReversed()) {
+            val islandWorld = islandWorlds[placement.islandId] ?: continue
+            val localCamera = SpatialIslandWorldLayout.localCamera(spatialCamera, placement)
+            val hit = SpatialTerrainPicker.pick(
+                localCamera, islandWorld.w, islandWorld.h, islandWorld.seed,
+                width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f),
+                screenX, screenY
+            ) { x, y -> islandWorld.tileAt(x, y) } ?: continue
+            activeIslandWorldId = placement.islandId
+            selectedSkyIslandId = placement.islandId
+            val center = SpatialIslandWorldLayout.globalCenter(placement)
+            spatialCamera = spatialCamera.copy(
+                centerX = center.first, centerY = center.second,
+                zoom = spatialCamera.zoom.coerceAtLeast(2.2f).coerceAtMost(48f)
+            )
+            camX = spatialCamera.centerX
+            camY = spatialCamera.centerY
+            zoom = spatialCamera.zoom
+            queueToast("Entered Island World #${placement.islandId} · tap Main World to return", 5f)
+            return true
+        }
+        return false
     }
 
     private fun spatialToggleRect(out: RectF) {
@@ -1615,9 +1685,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
     private fun clampSpatialCamera() {
         val currentWorld = world ?: return
+        val bounds = SpatialIslandWorldLayout.bounds(currentWorld.w, currentWorld.h, islandWorldPlacements(currentWorld))
         spatialCamera = spatialCamera.copy(
-            centerX = spatialCamera.centerX.coerceIn(0f, currentWorld.w.toFloat()),
-            centerY = spatialCamera.centerY.coerceIn(0f, currentWorld.h.toFloat())
+            centerX = spatialCamera.centerX.coerceIn(0f, bounds.width.toFloat()),
+            centerY = spatialCamera.centerY.coerceIn(0f, bounds.height.toFloat())
         )
         camX = spatialCamera.centerX
         camY = spatialCamera.centerY
@@ -1628,13 +1699,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val currentWorld = world ?: return
         val yaw = if (spatialViewEnabled) spatialCamera.yawDegrees else 0f
         val pitch = if (spatialViewEnabled) spatialCamera.pitchDegrees else 58f
+        val bounds = SpatialIslandWorldLayout.bounds(currentWorld.w, currentWorld.h, islandWorldPlacements(currentWorld))
         val fitZoom = SpatialCameraFit.zoomToFit(
-            currentWorld.w, currentWorld.h, yaw, pitch,
+            bounds.width, bounds.height, yaw, pitch,
             width.toFloat().coerceAtLeast(1f),
             (height - barH).toFloat().coerceAtLeast(1f)
         )
         spatialCamera = Camera3DState(
-            currentWorld.w * 0.5f, currentWorld.h * 0.5f,
+            bounds.width * 0.5f, bounds.height * 0.5f,
             yawDegrees = yaw,
             pitchDegrees = pitch,
             zoom = fitZoom
@@ -1801,120 +1873,94 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val transform = com.luo.luoworldbox.core.SpatialWorldTransform(
             camera, width.toFloat().coerceAtLeast(1f), height.toFloat().coerceAtLeast(1f)
         )
-        for (island in scene.islands) {
-            val model = w.islands.firstOrNull { it.id == island.id } ?: continue
-            val palette = when (Math.floorMod(model.id, 5)) {
-                1 -> intArrayOf(0xFF8AB9C8.toInt(), 0xFF466A83.toInt(), 0xFF202F48.toInt())
-                2 -> intArrayOf(0xFF8B72B8.toInt(), 0xFF4B3E70.toInt(), 0xFF241D3C.toInt())
-                3 -> intArrayOf(0xFFB17A58.toInt(), 0xFF754632.toInt(), 0xFF33201C.toInt())
-                4 -> intArrayOf(0xFFC1B77D.toInt(), 0xFF6E6285.toInt(), 0xFF29233F.toInt())
-                else -> intArrayOf(0xFF78A86C.toInt(), 0xFF51466F.toInt(), 0xFF29243E.toInt())
-            }
-            val oldStrokeStyle = stroke.style
-            stroke.style = Paint.Style.STROKE
-            val shadow = transform.project(model.cx, model.cy, 0f)
-            val shadowAlpha = (58f + model.alt.coerceAtLeast(0f) * 1.5f).toInt().coerceIn(45, 112)
-            fill.color = (shadowAlpha shl 24)
-            val shadowRadius = model.r * camera.zoom * 0.9f
-            canvas.drawOval(
-                shadow.x - shadowRadius, shadow.y - shadowRadius * 0.34f,
-                shadow.x + shadowRadius, shadow.y + shadowRadius * 0.34f, fill
+        // Render each island as a separate, independently simulated world box.
+        val islandWorlds = IslandWorldSystems.allWorlds(w).toMap()
+        val placements = SpatialIslandWorldLayout.placements(
+            w.w, islandWorlds.map { (id, islandWorld) -> Triple(id, islandWorld.w, islandWorld.h) }
+        )
+        for (placement in placements) {
+            val islandWorld = islandWorlds[placement.islandId] ?: continue
+            val left = placement.offsetX
+            val top = placement.offsetY
+            val right = left + islandWorld.w
+            val bottom = top + islandWorld.h
+            val corners = listOf(
+                transform.project(left, top, 0f), transform.project(right, top, 0f),
+                transform.project(right, bottom, 0f), transform.project(left, bottom, 0f)
             )
+            val minScreenX = corners.minOf { it.x }; val maxScreenX = corners.maxOf { it.x }
+            val minScreenY = corners.minOf { it.y }; val maxScreenY = corners.maxOf { it.y }
+            if (maxScreenX < -24f * dp || minScreenX > width + 24f * dp ||
+                maxScreenY < -24f * dp || minScreenY > height + 24f * dp) continue
 
-            for (face in island.geometry.sideFaces) {
+            // Exposed box walls give each mini-world a visible thickness and boundary.
+            for (edge in 0..3) {
+                val next = (edge + 1) % 4
+                val a = corners[edge]; val b = corners[next]
+                val lowerA = transform.project(
+                    if (edge == 0 || edge == 3) left else right,
+                    if (edge == 0 || edge == 1) top else bottom, -5f
+                )
+                val lowerB = transform.project(
+                    if (next == 0 || next == 3) left else right,
+                    if (next == 0 || next == 1) top else bottom, -5f
+                )
                 path.reset()
-                path.moveTo(face.a.x, face.a.y)
-                path.lineTo(face.b.x, face.b.y)
-                path.lineTo(face.c.x, face.c.y)
-                path.lineTo(face.d.x, face.d.y)
-                path.close()
-                fill.color = TileRender.scale(palette[1], lighting.islandSideIntensity)
+                path.moveTo(a.x, a.y); path.lineTo(b.x, b.y)
+                path.lineTo(lowerB.x, lowerB.y); path.lineTo(lowerA.x, lowerA.y); path.close()
+                fill.color = when (edge) {
+                    0 -> 0xFF26384C.toInt()
+                    1 -> 0xFF1C2B3C.toInt()
+                    2 -> 0xFF30465A.toInt()
+                    else -> 0xFF223247.toInt()
+                }
                 canvas.drawPath(path, fill)
-                stroke.color = 0x88513D72.toInt()
-                stroke.strokeWidth = 0.8f * dp
+                stroke.color = 0xAA0B1725.toInt()
+                stroke.strokeWidth = 1.2f * dp
                 canvas.drawPath(path, stroke)
             }
 
-            path.reset()
-            island.geometry.undersideRing.forEachIndexed { index, point ->
-                if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
-            }
-            path.close()
-            fill.color = TileRender.scale(palette[2], lighting.islandUndersideIntensity)
-            canvas.drawPath(path, fill)
-
-            path.reset()
-            island.geometry.topRing.forEachIndexed { index, point ->
-                if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
-            }
-            path.close()
-            fill.color = TileRender.scale(palette[0], lighting.islandTopIntensity)
-            canvas.drawPath(path, fill)
-            stroke.color = if (selectedSkyIslandId == island.id) 0xFFFFD27A.toInt() else 0xFFD5E6B5.toInt()
-            stroke.strokeWidth = if (selectedSkyIslandId == island.id) 2.6f * dp else 1.1f * dp
-            canvas.drawPath(path, stroke)
-
-            if (selectedSkyIslandId == island.id) {
-                val pulse = (0.5 + 0.5 * sin(w.time * 2.4 + model.id)).toFloat()
-                val marker = transform.project(model.cx, model.cy, model.bob(w.time) + 1.2f)
-                val markerSize = (5f + pulse * 2f) * dp
+            val localCamera = SpatialIslandWorldLayout.localCamera(camera, placement)
+            val islandTerrain = com.luo.luoworldbox.core.SpatialTerrainViewport.build(
+                islandWorld.w, islandWorld.h, localCamera, islandWorld.seed,
+                viewportWidth, viewportHeight, maxTerrainSamples = 6500
+            ) { x, y -> islandWorld.tileAt(x, y) }
+            val islandLighting = SpatialLighting.sample(islandWorld.time, islandWorld.nightLevel())
+            for (quad in islandTerrain.quads) {
                 path.reset()
-                path.moveTo(marker.x, marker.y - markerSize * 1.8f)
-                path.lineTo(marker.x + markerSize, marker.y)
-                path.lineTo(marker.x, marker.y + markerSize * 1.8f)
-                path.lineTo(marker.x - markerSize, marker.y)
-                path.close()
-                fill.color = 0xFFFFD36A.toInt()
-                canvas.drawPath(path, fill)
-            }
-
-            // Seed-stable island landmarks make each floating landmass readable at a glance.
-            val islandAltitude = model.bob(w.time)
-            val detailCount = 2 + Math.floorMod(model.id, 4)
-            for (detail in 0 until detailCount) {
-                val angle = model.id * 0.71f + detail * 2.399963f
-                val distance = model.r * (0.12f + (detail % 3) * 0.15f)
-                val point = transform.project(
-                    model.cx + cos(angle) * distance,
-                    model.cy + sin(angle) * distance * 0.72f,
-                    islandAltitude
+                path.moveTo(quad.a.x, quad.a.y); path.lineTo(quad.b.x, quad.b.y)
+                path.lineTo(quad.c.x, quad.c.y); path.lineTo(quad.d.x, quad.d.y); path.close()
+                val index = quad.tileY * islandWorld.w + quad.tileX
+                val base = TileRender.color(islandWorld, index, quad.tileX, quad.tileY, frame)
+                fill.color = TileRender.scale(
+                    base,
+                    if (quad.isVerticalFace) islandLighting.cliffIntensity(quad.direction)
+                    else islandLighting.terrainTopIntensity
                 )
-                val detailSize = max(2.4f * dp, camera.zoom * 0.22f)
-                when (Math.floorMod(model.id, 5)) {
-                    1, 2 -> {
-                        path.reset()
-                        path.moveTo(point.x, point.y - detailSize * 1.25f)
-                        path.lineTo(point.x + detailSize * 0.55f, point.y)
-                        path.lineTo(point.x, point.y + detailSize * 0.65f)
-                        path.lineTo(point.x - detailSize * 0.55f, point.y)
-                        path.close()
-                        fill.color = if (model.id % 5 == 1) 0xFFC9F2FF.toInt() else 0xFFD7B7FF.toInt()
-                        canvas.drawPath(path, fill)
-                    }
-                    3 -> {
-                        fill.color = 0xFFFF9A53.toInt()
-                        canvas.drawCircle(point.x, point.y, detailSize * 0.75f, fill)
-                        stroke.color = 0xFFFFD08A.toInt()
-                        stroke.strokeWidth = 1f * dp
-                        canvas.drawLine(point.x - detailSize, point.y, point.x + detailSize, point.y - detailSize * 0.3f, stroke)
-                    }
-                    4 -> {
-                        addPaint.color = 0x66FFF0B0
-                        canvas.drawCircle(point.x, point.y, detailSize * 1.8f, addPaint)
-                        fill.color = 0xFFFFF1C9.toInt()
-                        canvas.drawCircle(point.x, point.y, detailSize * 0.42f, fill)
-                    }
-                    else -> {
-                        val treeSize = max(7f * dp, camera.zoom * 1.45f).coerceAtMost(28f * dp)
-                        dst.set(
-                            point.x - treeSize * 0.5f, point.y - treeSize,
-                            point.x + treeSize * 0.5f, point.y
-                        )
-                        canvas.drawBitmap(sprites.tree(detail % 3), null, dst, bmpPaint)
-                    }
+                canvas.drawPath(path, fill)
+                if (quad.isVerticalFace) {
+                    stroke.color = 0x66301810
+                    stroke.strokeWidth = max(0.55f * dp, 0.65f)
+                    canvas.drawPath(path, stroke)
                 }
             }
-            stroke.style = oldStrokeStyle
+
+            path.reset()
+            corners.forEachIndexed { index, point ->
+                if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+            }
+            path.close()
+            stroke.color = if (activeIslandWorldId == placement.islandId) 0xFFFFD27A.toInt() else 0xFF8CEBFF.toInt()
+            stroke.strokeWidth = if (activeIslandWorldId == placement.islandId) 3f * dp else 1.5f * dp
+            canvas.drawPath(path, stroke)
+
+            val label = transform.project(left + 4f, top + 8f, 3f)
+            text.textSize = 10f * dp
+            text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+            text.color = if (activeIslandWorldId == placement.islandId) 0xFFFFD27A.toInt() else 0xFFE7F5FF.toInt()
+            text.setShadowLayer(3f * dp, 0f, 1f * dp, 0xCC07111D.toInt())
+            canvas.drawText("ISLAND WORLD #${placement.islandId}", label.x, label.y, text)
+            text.clearShadowLayer()
         }
     }
 
@@ -2391,12 +2437,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     private fun inspectAt(sx: Float, sy: Float) {
+        if (selectSpatialWorldAtScreen(sx, sy)) return
         val worldPoint = worldAtScreen(sx, sy)
         val wx = worldPoint.x
         val wy = worldPoint.y
         val reach = max(0.55f, inspectionReachDp * dp / zoom)
         cmds.add(Runnable {
-            val w = world ?: return@Runnable
+            val parent = world ?: return@Runnable
+            val w = interactionWorld(parent)
 
             if (creatureRelocationArmed) {
                 if (!w.inBounds(wx.toInt(), wy.toInt())) return@Runnable
@@ -2825,12 +2873,13 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 // one. Recenter and refit the 3D camera instead of reusing stale coordinates.
                 val yaw = spatialCamera.yawDegrees
                 val pitch = spatialCamera.pitchDegrees
+                val bounds = SpatialIslandWorldLayout.bounds(w.w, w.h, islandWorldPlacements(w))
                 val fitZoom = SpatialCameraFit.zoomToFit(
-                    w.w, w.h, yaw, pitch,
+                    bounds.width, bounds.height, yaw, pitch,
                     width.toFloat().coerceAtLeast(1f),
                     (height - barH).toFloat().coerceAtLeast(1f)
                 )
-                spatialCamera = Camera3DState(w.w / 2f, w.h / 2f, yaw, pitch, fitZoom)
+                spatialCamera = Camera3DState(bounds.width / 2f, bounds.height / 2f, yaw, pitch, fitZoom)
                 camX = spatialCamera.centerX
                 camY = spatialCamera.centerY
                 zoom = spatialCamera.zoom
