@@ -21,13 +21,13 @@ import android.widget.TextView
  * Keep these tokens aligned with GameView's Canvas palette.
  */
 object LuoUITheme {
-    const val PANEL = 0xFF14171C.toInt()
-    const val ELEVATED = 0xFF1C2027.toInt()
-    const val SECONDARY = 0xFF252A32.toInt()
-    const val TEXT = 0xFFF0F1F4.toInt()
-    const val MUTED = 0xFFA3AAB4.toInt()
-    const val GOLD = 0xFFC6A66B.toInt()
-    const val BORDER = 0xFF555E69.toInt()
+    const val PANEL = 0xFF17212A.toInt()
+    const val ELEVATED = 0xFF202D37.toInt()
+    const val SECONDARY = 0xFF2C3B46.toInt()
+    const val TEXT = 0xFFF3F5F6.toInt()
+    const val MUTED = 0xFFB5C0C7.toInt()
+    const val GOLD = 0xFFE46A50.toInt()
+    const val BORDER = 0xFF66747D.toInt()
     const val DANGER = 0xFFD66B68.toInt()
     const val SUCCESS = 0xFF80B99A.toInt()
 

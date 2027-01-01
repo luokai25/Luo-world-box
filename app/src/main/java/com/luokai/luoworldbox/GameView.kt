@@ -4575,9 +4575,9 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val tw = max(text.measureText(line1), text.measureText(line2)) + 20 * dp
         roundBox(canvas, width / 2f - tw / 2, barTop - 46 * dp, width / 2f + tw / 2, barTop - 6 * dp, 0xAA101418.toInt(), 0x55FFFFFF)
         text.style = Paint.Style.FILL
-        text.color = 0xFFC6A66B.toInt()
+        text.color = 0xFFE46A50.toInt()
         canvas.drawText(line1, width / 2f, barTop - 29 * dp, text)
-        text.color = 0xFFF0F1F4.toInt()
+        text.color = 0xFFF3F5F6.toInt()
         canvas.drawText(line2, width / 2f, barTop - 12 * dp, text)
 
         // Compact notification cards: unobtrusive, readable, and consistent with LuoUI.
@@ -4609,11 +4609,11 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
 
         // top buttons
         menuRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFF1C2027.toInt(), 0xFF555E69.toInt())
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFF202D37.toInt(), 0xFF66747D.toInt())
         emoji(canvas, "☰", rect.centerX(), rect.centerY(), 24 * dp)
         brushRect(rect)
-        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFF1C2027.toInt(), 0xFF555E69.toInt())
-        fill.color = 0xFFC6A66B.toInt()
+        roundBox(canvas, rect.left, rect.top, rect.right, rect.bottom, 0xFF202D37.toInt(), 0xFF66747D.toInt())
+        fill.color = 0xFFE46A50.toInt()
         val brushPreview = min(18f * dp, (brushSizes[brushIdx] + 0.5f) * 2.2f * dp)
         canvas.drawCircle(rect.centerX(), rect.centerY(), brushPreview, fill)
         text.textSize = 9f * dp
@@ -4624,7 +4624,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         // Dimensional editor controls are intentionally not part of the world HUD.
 
         // bar
-        roundBox(canvas, 0f, barTop, width.toFloat(), height.toFloat() + 10 * dp, 0xFF14171CL.toInt(), 0xFF252A32L.toInt())
+        roundBox(canvas, 0f, barTop, width.toFloat(), height.toFloat() + 10 * dp, 0xFF17212AL.toInt(), 0xFF2C3B46L.toInt())
         val tabs = Tab.values()
         val tabW = (width - 2 * pad) / tabs.size
         val indicatorTarget = tab.ordinal.toFloat()
@@ -4635,46 +4635,46 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val right = pad + (i + 1) * tabW - 2 * dp
             val center = pad + (i + 0.5f) * tabW
             roundBox(canvas, left, barTop + 2 * dp, right, barTop + tabH,
-                if (on) 0xFF303741.toInt() else 0xFF1C2027.toInt(),
-                if (on) 0xFFC6A66B.toInt() else 0xFF424A55.toInt())
-            emoji(canvas, tabs[i].icon, center, barTop + 17f * dp, 17f * dp)
+                if (on) 0xFFB94D3E.toInt() else 0xFF202D37.toInt(),
+                if (on) 0xFFFF8A68.toInt() else 0xFF53636E.toInt())
+            emoji(canvas, tabs[i].icon, center, barTop + 15.5f * dp, 16f * dp)
             val shortTitle = when (tabs[i]) {
-                Tab.SHAPING -> "TERRAIN"
+                Tab.SHAPING -> "LAND"
                 Tab.LIFE -> "LIFE"
-                Tab.CREATURES -> "CREATURES"
+                Tab.CREATURES -> "BEAST"
                 Tab.NATURE -> "NATURE"
                 Tab.DESTRUCTION -> "CHAOS"
                 Tab.OTHER -> "TOOLS"
                 Tab.CIVIL -> "CIVIL"
-                Tab.DIVINE -> "DIVINE"
+                Tab.DIVINE -> "GODS"
             }
-            text.textSize = (if (tabW < 42f * dp) 7f else 8f) * dp
+            text.textSize = (if (tabW < 42f * dp) 6.4f else 7.2f) * dp
             text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            text.color = if (on) 0xFFF0F1F4.toInt() else 0xFFA3AAB4.toInt()
+            text.color = if (on) 0xFFF3F5F6.toInt() else 0xFFB5C0C7.toInt()
             canvas.drawText(shortTitle, center, barTop + 34f * dp, text)
         }
         text.typeface = android.graphics.Typeface.DEFAULT
         val indicatorLeft = pad + tabIndicatorPosition * tabW + 10f * dp
-        fill.color = 0xFFC6A66B.toInt()
+        fill.color = 0xFFE46A50.toInt()
         canvas.drawRoundRect(indicatorLeft, barTop + tabH - 3f * dp,
             indicatorLeft + tabW - 20f * dp, barTop + tabH - 1f * dp, 1.5f * dp, 1.5f * dp, fill)
         val y0 = barTop + tabH + pad
         val y1 = y0 + btn + gap
         // Separate undo and redo controls so terrain edits are recoverable in both directions.
         roundBox(canvas, pad, y0, pad + btn, y0 + btn,
-            if (undoCount > 0) 0xFF252A32.toInt() else 0xFF1C2027.toInt(),
-            if (undoCount > 0) 0xFF80B99A.toInt() else 0xFF555E69.toInt())
+            if (undoCount > 0) 0xFF2C3B46.toInt() else 0xFF202D37.toInt(),
+            if (undoCount > 0) 0xFF80B99A.toInt() else 0xFF66747D.toInt())
         emoji(canvas, "↶", pad + btn / 2, y0 + btn / 2, 25 * dp)
         roundBox(canvas, pad, y1, pad + btn, y1 + btn,
-            if (redoCount > 0) 0xFF252A32.toInt() else 0xFF1C2027.toInt(),
-            if (redoCount > 0) 0xFF80B99A.toInt() else 0xFF555E69.toInt())
+            if (redoCount > 0) 0xFF2C3B46.toInt() else 0xFF202D37.toInt(),
+            if (redoCount > 0) 0xFF80B99A.toInt() else 0xFF66747D.toInt())
         emoji(canvas, "↷", pad + btn / 2, y1 + btn / 2, 25 * dp)
         val bx = pad + btn + gap
-        roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF1C2027.toInt(), if (paused) 0xFFC6A66B.toInt() else 0xFF555E69.toInt())
+        roundBox(canvas, bx, y0, bx + btn, y0 + btn, 0xFF202D37.toInt(), if (paused) 0xFFE46A50.toInt() else 0xFF66747D.toInt())
         emoji(canvas, if (paused) "▶" else "⏸", bx + btn / 2, y0 + btn / 2, 24 * dp)
-        roundBox(canvas, bx, y1, bx + btn, y1 + btn, 0xFF1C2027.toInt(), 0xFF555E69.toInt())
+        roundBox(canvas, bx, y1, bx + btn, y1 + btn, 0xFF202D37.toInt(), 0xFF66747D.toInt())
         emoji(canvas, "⏳", bx + btn / 2, y1 + btn / 2 - 5 * dp, 20 * dp)
-        text.textSize = 11f * dp; text.color = 0xFFC6A66B.toInt()
+        text.textSize = 11f * dp; text.color = 0xFFE46A50.toInt()
         canvas.drawText("×${speeds[speedIdx] / 4}", bx + btn / 2, y1 + btn - 6 * dp, text)
 
         // powers (clipped)
@@ -4689,29 +4689,21 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             val y = if (row == 0) y0 else y1
             val on = sel?.id == list[i].id
             roundBox(canvas, x, y, x + btn, y + btn,
-                if (on) 0xFF252A32.toInt() else 0xFF1C2027.toInt(),
-                if (on) 0xFFC6A66B.toInt() else 0xFF555E69.toInt())
-            // The power palette uses compact labelled tiles: icon first, readable
-            // name second. This makes the dense game dock discoverable without
-            // opening a separate menu or relying on emoji recognition alone.
-            drawPowerIcon(canvas, list[i], x + btn / 2, y + btn * 0.43f)
-            text.textSize = 7.5f * dp
-            text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            text.color = if (on) 0xFFF0F1F4.toInt() else 0xFFA3AAB4.toInt()
-            val powerLabel = when {
-                list[i].name.length > 10 -> list[i].name.take(9) + "…"
-                else -> list[i].name
-            }
-            canvas.drawText(powerLabel, x + btn / 2, y + btn - 4f * dp, text)
-            text.typeface = android.graphics.Typeface.DEFAULT
+                if (on) 0xFF2C3B46.toInt() else 0xFF202D37.toInt(),
+                if (on) 0xFFE46A50.toInt() else 0xFF66747D.toInt())
+            // WorldBox-inspired power tiles: illustrated glyphs on compact raised
+            // slate buttons. Names remain available in the selected-tool status line.
+            fill.color = if (on) 0xFF394A55.toInt() else 0xFF263640.toInt()
+            canvas.drawRoundRect(x + 2f * dp, y + 2f * dp, x + btn - 2f * dp,
+                y + 5f * dp, 5f * dp, 5f * dp, fill)
+            drawPowerIcon(canvas, list[i], x + btn / 2, y + btn / 2)
             if (on) {
-                // Restrained gold marker identifies the active palette item.
-                fill.color = 0xFFC6A66B.toInt()
+                fill.color = 0xFFFF8A68.toInt()
                 canvas.drawCircle(x + btn - 5f * dp, y + 5f * dp, 3.2f * dp, fill)
-                stroke.color = 0xFFC6A66B.toInt()
-                stroke.strokeWidth = 1f * dp
-                canvas.drawRoundRect(x + 2f * dp, y + 2f * dp, x + btn - 2f * dp,
-                    y + btn - 2f * dp, 7f * dp, 7f * dp, stroke)
+                stroke.color = 0xFFFF8A68.toInt()
+                stroke.strokeWidth = 1.6f * dp
+                canvas.drawRoundRect(x + 1.5f * dp, y + 1.5f * dp, x + btn - 1.5f * dp,
+                    y + btn - 1.5f * dp, 7f * dp, 7f * dp, stroke)
             }
         }
         canvas.restore()
@@ -4719,7 +4711,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         text.textSize = 13f * dp
         text.style = Paint.Style.STROKE; text.strokeWidth = 3f * dp; text.color = 0xFF000000L.toInt()
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
-        text.style = Paint.Style.FILL; text.color = 0xFFC6A66B.toInt()
+        text.style = Paint.Style.FILL; text.color = 0xFFE46A50.toInt()
         canvas.drawText(tab.title, width / 2f, barTop - 52 * dp, text)
     }
 
@@ -4938,16 +4930,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private fun drawCreatureInspectionPanel(canvas: Canvas, p: RectF, body: RectF, c: Creature) {
         val tabIcons = arrayOf("◈", "⌛", "⚑", "✧", "♡")
         val rail = RectF(body.left + 4f * dp, body.top + 5f * dp, body.left + 42f * dp, body.bottom - 5f * dp)
-        fill.color = 0xFF1C2027.toInt()
+        fill.color = 0xFF202D37.toInt()
         canvas.drawRoundRect(rail, 6f * dp, 6f * dp, fill)
 
         val statusCard = RectF(body.left + 49f * dp, body.top + 5f * dp, body.right - 5f * dp, body.top + 39f * dp)
-        fill.color = 0xFF252A32.toInt()
+        fill.color = 0xFF2C3B46.toInt()
         canvas.drawRoundRect(statusCard, 5f * dp, 5f * dp, fill)
         text.textAlign = Paint.Align.LEFT
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
         text.textSize = 9f * dp
-        text.color = 0xFFC6A66B.toInt()
+        text.color = 0xFFE46A50.toInt()
         canvas.drawText("STATUSES", statusCard.left + 6f * dp, statusCard.top + 10f * dp, text)
         val healthRatio = (c.hp / c.maxHp.coerceAtLeast(1f)).coerceIn(0f, 1f)
         val statuses = listOf(
@@ -4972,10 +4964,10 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.drawText(fitPanelSingleLine(statuses[i], statusW - 3f * dp), x, statusCard.top + 27f * dp, text)
         }
         val inventoryCard = RectF(body.left + 49f * dp, body.top + 43f * dp, body.right - 5f * dp, body.top + 78f * dp)
-        fill.color = 0xFF252A32.toInt()
+        fill.color = 0xFF2C3B46.toInt()
         canvas.drawRoundRect(inventoryCard, 5f * dp, 5f * dp, fill)
         text.textSize = 8f * dp
-        text.color = 0xFFC6A66B.toInt()
+        text.color = 0xFFE46A50.toInt()
         canvas.drawText("INVENTORY", inventoryCard.left + 6f * dp, inventoryCard.top + 10f * dp, text)
         val inventory = listOf(
             "⚔ " + if (c.weapon != 0) Items.describe(c.weapon) else "Empty",
@@ -4987,27 +4979,27 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (i in inventory.indices) {
             val x = inventoryCard.left + 7f * dp + i * inventoryW
             text.textSize = 8.5f * dp
-            text.color = 0xFFF0F1F4.toInt()
+            text.color = 0xFFF3F5F6.toInt()
             canvas.drawText(fitPanelSingleLine(inventory[i], inventoryW - 4f * dp), x, inventoryCard.top + 27f * dp, text)
         }
 
         for (i in tabIcons.indices) {
             val top = rail.top + 6f * dp + i * 39f * dp
             val r = RectF(rail.left + 4f * dp, top, rail.right - 4f * dp, top + 33f * dp)
-            fill.color = if (i == panelCreatureTab) 0xFF252A32.toInt() else 0xFF1C2027.toInt()
+            fill.color = if (i == panelCreatureTab) 0xFF2C3B46.toInt() else 0xFF202D37.toInt()
             canvas.drawRoundRect(r, 5f * dp, 5f * dp, fill)
-            stroke.color = if (i == panelCreatureTab) 0xFFC6A66B.toInt() else 0xFF555E69.toInt()
+            stroke.color = if (i == panelCreatureTab) 0xFFE46A50.toInt() else 0xFF66747D.toInt()
             stroke.strokeWidth = if (i == panelCreatureTab) 1.4f * dp else 0.8f * dp
             canvas.drawRoundRect(r, 5f * dp, 5f * dp, stroke)
             text.textAlign = Paint.Align.CENTER
             text.typeface = android.graphics.Typeface.DEFAULT_BOLD
             text.textSize = 16f * dp
-            text.color = if (i == panelCreatureTab) 0xFFC6A66B.toInt() else 0xFFA3AAB4.toInt()
+            text.color = if (i == panelCreatureTab) 0xFFE46A50.toInt() else 0xFFB5C0C7.toInt()
             canvas.drawText(tabIcons[i], r.centerX(), r.centerY() + 5f * dp, text)
         }
         val content = RectF(body.left + 49f * dp, body.top + 84f * dp,
             body.right - 5f * dp, body.bottom - 5f * dp)
-        fill.color = 0xFF14171C.toInt()
+        fill.color = 0xFF17212A.toInt()
         canvas.drawRoundRect(content, 7f * dp, 7f * dp, fill)
 
         // Build the selected page from live simulation records, then render it in a clipped scroll region.
@@ -5206,7 +5198,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             text.textAlign = Paint.Align.LEFT
             text.typeface = android.graphics.Typeface.DEFAULT_BOLD
             text.textSize = 8f * dp
-            text.color = 0xFFC6A66B.toInt()
+            text.color = 0xFFE46A50.toInt()
             canvas.drawText("OVERVIEW", content.left + 8f * dp, content.top + 13f * dp, text)
             val cols = 4
             val tileGap = 3f * dp
@@ -5218,17 +5210,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val left = content.left + 8f * dp + col * (tileW + tileGap)
                 val top = content.top + 18f * dp + row * (tileH + 3f * dp)
                 val tile = RectF(left, top, left + tileW, top + tileH)
-                fill.color = 0xFF252A32.toInt()
+                fill.color = 0xFF2C3B46.toInt()
                 canvas.drawRoundRect(tile, 4f * dp, 4f * dp, fill)
-                stroke.color = 0xFF555E69.toInt()
+                stroke.color = 0xFF66747D.toInt()
                 stroke.strokeWidth = 0.7f * dp
                 canvas.drawRoundRect(tile, 4f * dp, 4f * dp, stroke)
                 text.textAlign = Paint.Align.LEFT
                 text.textSize = 8f * dp
-                text.color = 0xFFA3AAB4.toInt()
+                text.color = 0xFFB5C0C7.toInt()
                 canvas.drawText(overviewTiles[i].first, left + 4f * dp, top + 9f * dp, text)
                 text.textSize = 9f * dp
-                text.color = 0xFFC6A66B.toInt()
+                text.color = 0xFFE46A50.toInt()
                 canvas.drawText(fitPanelSingleLine(overviewTiles[i].second, tileW - 8f * dp), left + 4f * dp, top + 20f * dp, text)
             }
         }
@@ -5236,19 +5228,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         for (row in rows) {
             if (row.first.isNotEmpty()) {
                 val r = RectF(content.left + 5f * dp, y, content.right - 5f * dp, y + 24f * dp)
-                fill.color = 0xFF252A32.toInt()
+                fill.color = 0xFF2C3B46.toInt()
                 canvas.drawRoundRect(r, 4f * dp, 4f * dp, fill)
                 text.textAlign = Paint.Align.LEFT
                 text.typeface = android.graphics.Typeface.DEFAULT_BOLD
                 text.textSize = 10f * dp
-                text.color = 0xFFC6A66B.toInt()
+                text.color = 0xFFE46A50.toInt()
                 canvas.drawText(row.first, r.left + 9f * dp, r.centerY() + 3.5f * dp, text)
                 y += 31f * dp
             } else {
                 text.textAlign = Paint.Align.LEFT
                 text.typeface = android.graphics.Typeface.DEFAULT
                 text.textSize = 10.5f * dp
-                text.color = 0xFFA3AAB4.toInt()
+                text.color = 0xFFB5C0C7.toInt()
                 canvas.drawText(fitPanelSingleLine(row.second, content.width() * 0.46f), content.left + 12f * dp, y + 13f * dp, text)
                 text.textAlign = Paint.Align.RIGHT
                 text.typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -5260,17 +5252,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.restore()
         if (scrollMax > 0f) {
             val track = RectF(content.right - 4f * dp, content.top + 5f * dp, content.right - 2f * dp, content.bottom - 5f * dp)
-            fill.color = 0xFF555E69.toInt()
+            fill.color = 0xFF66747D.toInt()
             canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
             val thumbH = max(22f * dp, track.height() * content.height() / (totalRowsHeight + overviewOffset))
             val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / scrollMax)
-            fill.color = 0xFFC6A66B.toInt()
+            fill.color = 0xFFE46A50.toInt()
             canvas.drawRoundRect(track.left, thumbTop, track.right, thumbTop + thumbH, 2f * dp, 2f * dp, fill)
         }
         text.textAlign = Paint.Align.CENTER
         text.typeface = android.graphics.Typeface.DEFAULT
         text.textSize = 8f * dp
-        text.color = 0xFFA3AAB4.toInt()
+        text.color = 0xFFB5C0C7.toInt()
         canvas.drawText("CREATURE RECORD  •  DRAG TO SCROLL", p.centerX(), p.bottom - 5f * dp, text)
         fill.style = Paint.Style.FILL
         stroke.style = Paint.Style.STROKE
@@ -5284,23 +5276,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         // Every dossier uses the same restrained graphite surface and silver outline.
         val creatureSkin = panelCreature != null || panelMenu || panelPortrait != null
-        fill.color = if (creatureSkin) 0xFF14171C.toInt() else 0xFF14171C.toInt()
+        fill.color = if (creatureSkin) 0xFF17212A.toInt() else 0xFF17212A.toInt()
         canvas.drawRoundRect(p, 18f * dp, 18f * dp, fill)
-        fill.color = 0xFF1C2027.toInt()
+        fill.color = 0xFF202D37.toInt()
         canvas.drawRoundRect(p.left + 5f * dp, p.top + 5f * dp, p.right - 5f * dp, p.bottom - 5f * dp, 14f * dp, 14f * dp, fill)
         stroke.style = Paint.Style.STROKE
         stroke.strokeWidth = 1.8f * dp
-        stroke.color = 0xFF555E69.toInt()
+        stroke.color = 0xFF66747D.toInt()
         canvas.drawRoundRect(p, 18f * dp, 18f * dp, stroke)
         stroke.strokeWidth = 1f * dp
-        stroke.color = 0xFF555E69.toInt()
+        stroke.color = 0xFF66747D.toInt()
         canvas.drawRoundRect(p.left + 8f * dp, p.top + 8f * dp, p.right - 8f * dp, p.bottom - 8f * dp, 12f * dp, 12f * dp, stroke)
         if (creatureSkin) {
-            stroke.color = 0xFF555E69.toInt()
+            stroke.color = 0xFF66747D.toInt()
             stroke.strokeWidth = 1.2f * dp
             canvas.drawLine(p.left + 17f * dp, p.top + 3f * dp, p.right - 17f * dp, p.top + 3f * dp, stroke)
             canvas.drawLine(p.left + 17f * dp, p.bottom - 3f * dp, p.right - 17f * dp, p.bottom - 3f * dp, stroke)
-            fill.color = 0xFF555E69.toInt()
+            fill.color = 0xFF66747D.toInt()
             val corner = 7f * dp
             canvas.drawRect(p.left + 9f * dp, p.top + 9f * dp, p.left + 9f * dp + corner, p.top + 11f * dp, fill)
             canvas.drawRect(p.right - 9f * dp - corner, p.top + 9f * dp, p.right - 9f * dp, p.top + 11f * dp, fill)
@@ -5309,14 +5301,14 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
 
         val headerBottom = p.top + 68f * dp
-        fill.color = 0xFF1C2027.toInt()
+        fill.color = 0xFF202D37.toInt()
         canvas.drawRoundRect(p.left + 2f * dp, p.top + 2f * dp, p.right - 2f * dp, headerBottom, 15f * dp, 15f * dp, fill)
-        fill.color = if (creatureSkin) 0xFFC6A66B.toInt() else 0xFFC6A66B.toInt()
+        fill.color = if (creatureSkin) 0xFFE46A50.toInt() else 0xFFE46A50.toInt()
         canvas.drawRect(p.left + 16f * dp, headerBottom - 2f * dp, p.right - 16f * dp, headerBottom, fill)
         text.textAlign = Paint.Align.LEFT
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
         text.textSize = 9f * dp
-        text.color = 0xFFA3AAB4.toInt()
+        text.color = 0xFFB5C0C7.toInt()
         val creatureHeading = when (panelCreatureTab) {
             0 -> "MAIN INFO  /  OVERVIEW"
             1 -> "MAIN INFO  /  GENERAL INFORMATION"
@@ -5326,7 +5318,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         if (panelCreature != null) {
             text.textAlign = Paint.Align.CENTER
-            text.color = 0xFFC6A66B.toInt()
+            text.color = 0xFFE46A50.toInt()
             canvas.drawText(creatureHeading, p.centerX(), p.top + 20f * dp, text)
             text.textAlign = Paint.Align.LEFT
         } else {
@@ -5336,23 +5328,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val titleX = if (portrait != null) p.left + 72f * dp else p.left + 18f * dp
         if (portrait != null) {
             val portraitBox = RectF(p.left + 13f * dp, p.top + 10f * dp, p.left + 61f * dp, p.top + 58f * dp)
-            fill.color = 0xFF252A32.toInt()
+            fill.color = 0xFF2C3B46.toInt()
             canvas.drawRoundRect(portraitBox, 7f * dp, 7f * dp, fill)
             val portraitDst = RectF(portraitBox.left + 3f * dp, portraitBox.top + 3f * dp, portraitBox.right - 3f * dp, portraitBox.bottom - 3f * dp)
             canvas.drawBitmap(portrait, null, portraitDst, bmpPaint)
         }
         if (panelCreature != null) {
             val nameplate = RectF(titleX - 5f * dp, p.top + 27f * dp, p.right - 59f * dp, p.top + 49f * dp)
-            fill.color = 0xFF252A32.toInt()
+            fill.color = 0xFF2C3B46.toInt()
             canvas.drawRoundRect(nameplate, 4f * dp, 4f * dp, fill)
-            stroke.color = 0xFF555E69.toInt()
+            stroke.color = 0xFF66747D.toInt()
             stroke.strokeWidth = 1f * dp
             canvas.drawRoundRect(nameplate, 4f * dp, 4f * dp, stroke)
             fill.color = 0xFF80B99A.toInt()
             canvas.drawRect(nameplate.left + 4f * dp, nameplate.top + 3f * dp, nameplate.left + 6f * dp, nameplate.bottom - 3f * dp, fill)
         }
         text.textSize = 18f * dp
-        text.color = if (panelCreature != null) 0xFFC6A66B.toInt() else 0xFFF0F1F4.toInt()
+        text.color = if (panelCreature != null) 0xFFE46A50.toInt() else 0xFFF3F5F6.toInt()
         val titleMaxWidth = (p.width() - (titleX - p.left) - 82f * dp).coerceAtLeast(1f * dp)
         val safeTitle = fitPanelSingleLine(panelTitle, titleMaxWidth)
         if (panelCreature != null) {
@@ -5364,20 +5356,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         }
         if (panelHealth >= 0f) {
             val bar = RectF(titleX, p.top + 51f * dp, min(p.right - 62f * dp, titleX + 126f * dp), p.top + 59f * dp)
-            fill.color = 0xFF252A32.toInt()
+            fill.color = 0xFF2C3B46.toInt()
             canvas.drawRoundRect(bar, 3f * dp, 3f * dp, fill)
             fill.color = 0xFF80B99A.toInt()
             canvas.drawRoundRect(bar.left, bar.top, bar.left + bar.width() * panelHealth, bar.bottom, 3f * dp, 3f * dp, fill)
         }
         if (panelSubtitle.isNotBlank()) {
             text.textSize = 8f * dp
-            text.color = 0xFFA3AAB4.toInt()
+            text.color = 0xFFB5C0C7.toInt()
             val sub = fitPanelSingleLine(panelSubtitle, p.width() - 40f * dp)
             canvas.drawText(sub, p.left + 18f * dp, p.top + 61f * dp, text)
         }
 
         val close = RectF(p.right - 52f * dp, p.top + 12f * dp, p.right - 12f * dp, p.top + 52f * dp)
-        fill.color = if (creatureSkin) 0xFF252A32.toInt() else 0xFF252A32.toInt()
+        fill.color = if (creatureSkin) 0xFF2C3B46.toInt() else 0xFF2C3B46.toInt()
         canvas.drawRoundRect(close, 10f * dp, 10f * dp, fill)
         stroke.color = if (creatureSkin) 0xFFD66B68.toInt() else 0xFFD66B68.toInt()
         stroke.strokeWidth = 1.2f * dp
@@ -5386,7 +5378,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.drawLine(close.right - 13f * dp, close.top + 13f * dp, close.left + 13f * dp, close.bottom - 13f * dp, stroke)
 
         val body = RectF(p.left + 17f * dp, headerBottom + 12f * dp, p.right - 17f * dp, p.bottom - 18f * dp)
-        fill.color = 0xFF1C2027.toInt()
+        fill.color = 0xFF202D37.toInt()
         canvas.drawRoundRect(body, 9f * dp, 9f * dp, fill)
         val creaturePanel = panelCreature
         if (creaturePanel != null) {
@@ -5408,23 +5400,23 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val top = body.top + 8f * dp + i * step - panelScroll
                 val bottom = top + cardHeight
                 if (bottom < body.top || top > body.bottom) continue
-                fill.color = 0xFF252A32.toInt()
+                fill.color = 0xFF2C3B46.toInt()
                 val card = RectF(body.left + 5f * dp, top, body.right - 5f * dp, bottom)
                 canvas.drawRoundRect(card, 9f * dp, 9f * dp, fill)
-                stroke.color = 0xFF555E69.toInt()
+                stroke.color = 0xFF66747D.toInt()
                 stroke.strokeWidth = 1f * dp
                 canvas.drawRoundRect(card, 9f * dp, 9f * dp, stroke)
                 text.textAlign = Paint.Align.LEFT
                 text.typeface = android.graphics.Typeface.DEFAULT_BOLD
                 text.textSize = 13f * dp
-                text.color = 0xFFF0F1F4.toInt()
+                text.color = 0xFFF3F5F6.toInt()
                 canvas.drawText(entry.title, card.left + 11f * dp, top + 19f * dp, text)
                 text.textSize = 9f * dp
-                text.color = 0xFFC6A66B.toInt()
+                text.color = 0xFFE46A50.toInt()
                 canvas.drawText(entry.metric.take(70), card.left + 11f * dp, top + 36f * dp, text)
                 text.typeface = android.graphics.Typeface.DEFAULT
                 text.textSize = 10f * dp
-                text.color = 0xFFA3AAB4.toInt()
+                text.color = 0xFFB5C0C7.toInt()
                 val detail = wrapPanelLines(entry.detail, card.width() - 22f * dp)
                 if (detail.isNotEmpty()) canvas.drawText(detail[0], card.left + 11f * dp, top + 55f * dp, text)
                 if (detail.size > 1) canvas.drawText(detail[1], card.left + 11f * dp, top + 69f * dp, text)
@@ -5432,16 +5424,16 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             canvas.restore()
             if (maxScroll > 0f) {
                 val track = RectF(p.right - 8f * dp, body.top + 10f * dp, p.right - 5f * dp, body.bottom - 10f * dp)
-                fill.color = 0xFF252A32.toInt()
+                fill.color = 0xFF2C3B46.toInt()
                 canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
                 val thumbH = max(26f * dp, track.height() * body.height() / total)
                 val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / maxScroll)
-                fill.color = 0xFFC6A66B.toInt()
+                fill.color = 0xFFE46A50.toInt()
                 canvas.drawRoundRect(track.left, thumbTop, track.right, thumbTop + thumbH, 2f * dp, 2f * dp, fill)
             }
             text.textAlign = Paint.Align.CENTER
             text.textSize = 9f * dp
-            text.color = 0xFFA3AAB4.toInt()
+            text.color = 0xFFB5C0C7.toInt()
             canvas.drawText("SELECT A SYSTEM  •  DRAG TO BROWSE", p.centerX(), p.bottom - 5f * dp, text)
             text.textAlign = Paint.Align.CENTER
             fill.style = Paint.Style.FILL
@@ -5465,18 +5457,18 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 if (heading) {
                     val section = RectF(body.left + 8f * dp, y - 15f * dp,
                         body.right - 8f * dp, y + 7f * dp)
-                    fill.color = 0xFF252A32.toInt()
+                    fill.color = 0xFF2C3B46.toInt()
                     canvas.drawRoundRect(section, 5f * dp, 5f * dp, fill)
-                    fill.color = 0xFFC6A66B.toInt()
+                    fill.color = 0xFFE46A50.toInt()
                     canvas.drawRoundRect(section.left, section.top + 3f * dp,
                         section.left + 3f * dp, section.bottom - 3f * dp, 1.5f * dp, 1.5f * dp, fill)
                     text.typeface = android.graphics.Typeface.DEFAULT_BOLD
                     text.textSize = 10.5f * dp
-                    text.color = 0xFFC6A66B.toInt()
+                    text.color = 0xFFE46A50.toInt()
                 } else {
                     text.typeface = android.graphics.Typeface.DEFAULT
                     text.textSize = 12.5f * dp
-                    text.color = 0xFFF0F1F4.toInt()
+                    text.color = 0xFFF3F5F6.toInt()
                 }
                 canvas.drawText(line, body.left + 17f * dp, y, text)
             }
@@ -5485,17 +5477,17 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         canvas.restore()
         if (maxScroll > 0f) {
             val track = RectF(p.right - 8f * dp, body.top + 10f * dp, p.right - 5f * dp, body.bottom - 10f * dp)
-            fill.color = 0xFF252A32.toInt()
+            fill.color = 0xFF2C3B46.toInt()
             canvas.drawRoundRect(track, 2f * dp, 2f * dp, fill)
             val thumbH = max(26f * dp, track.height() * body.height() / totalHeight)
             val thumbTop = track.top + (track.height() - thumbH) * (panelScroll / maxScroll)
-            fill.color = 0xFFC6A66B.toInt()
+            fill.color = 0xFFE46A50.toInt()
             canvas.drawRoundRect(track.left, thumbTop, track.right, thumbTop + thumbH, 2f * dp, 2f * dp, fill)
         }
         text.textAlign = Paint.Align.CENTER
         text.typeface = android.graphics.Typeface.DEFAULT
         text.textSize = 9f * dp
-        text.color = 0xFFA3AAB4.toInt()
+        text.color = 0xFFB5C0C7.toInt()
         canvas.drawText("DRAG TO SCROLL  •  TAP OUTSIDE OR X TO CLOSE", p.centerX(), p.bottom - 5f * dp, text)
         fill.style = Paint.Style.FILL
         stroke.style = Paint.Style.STROKE
