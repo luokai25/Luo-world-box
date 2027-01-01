@@ -299,14 +299,20 @@ object WorldGen {
             return null
         }
         repeat(min(area / 4500, 700)) {
-            val p = spot { BiomeSystems.isFertile(it) } ?: return@repeat
+            val p = spot { tile ->
+                val capacity = BiomeSystems.wildlifeSuitability(tile)
+                capacity > 0f && rnd.nextFloat() < capacity
+            } ?: return@repeat
             val habitat = world.tileAt(p.first.toInt(), p.second.toInt())
             val fauna = BiomeSystems.herbivores(habitat)
             val key = fauna[rnd.nextInt(fauna.size)]
             repeat(3 + rnd.nextInt(4)) { world.spawnAt(key, p.first, p.second, 3) }
         }
         repeat(min(area / 25000, 140)) {
-            val p = spot { !Tile.isWater(it) && it != Tile.MOUNTAIN && it != Tile.LAVA && it != Tile.CRYSTAL } ?: return@repeat
+            val p = spot { tile ->
+                val capacity = BiomeSystems.wildlifeSuitability(tile)
+                capacity >= 0.35f && rnd.nextFloat() < capacity
+            } ?: return@repeat
             val habitat = world.tileAt(p.first.toInt(), p.second.toInt())
             val fauna = BiomeSystems.predators(habitat)
             val key = fauna[rnd.nextInt(fauna.size)]

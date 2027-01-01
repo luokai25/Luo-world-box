@@ -109,4 +109,15 @@ class BiomeSystemsTest {
         assertTrue(!a.tiles.contentEquals(c.tiles))
         assertTrue(a.tiles.any { it.toInt() >= Tile.SAVANNA })
     }
+
+    @Test
+    fun wildlifeCarryingCapacityIncludesHarshNativeHabitatsAndExcludesSpawnerTiles() {
+        assertTrue(BiomeSystems.wildlifeSuitability(Tile.PERMAFROST) > 0.5f)
+        assertTrue(BiomeSystems.wildlifeSuitability(Tile.ARCANE_DESERT) > 0.5f)
+        assertTrue(BiomeSystems.wildlifeSuitability(Tile.ROCKLANDS) > 0.5f)
+        assertTrue(BiomeSystems.wildlifeSuitability(Tile.JUNGLE) > BiomeSystems.wildlifeSuitability(Tile.WASTELAND))
+        assertEquals(0f, BiomeSystems.wildlifeSuitability(Tile.TUMOR), 0f)
+        assertEquals(0f, BiomeSystems.wildlifeSuitability(Tile.CYBER), 0f)
+        assertEquals(0f, BiomeSystems.wildlifeSuitability(Tile.DEEP), 0f)
+    }
 }

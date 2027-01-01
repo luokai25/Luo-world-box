@@ -100,6 +100,25 @@ object BiomeSystems {
         return if (a == b) tieRoll < 0.05f else sourceRoll > targetRoll
     }
 
+    /**
+     * Native wildlife carrying suitability. This is habitat capacity, not a hard spawn gate:
+     * harsh biomes support fewer animals, while wetlands and productive woodland support more.
+     * Special spawner biomes are excluded because their creatures use dedicated world behaviours.
+     */
+    fun wildlifeSuitability(tile: Int): Float = when (tile) {
+        Tile.DEEP, Tile.SHALLOW, Tile.LAVA, Tile.MOUNTAIN, Tile.CRYSTAL -> 0f
+        Tile.TUMOR, Tile.BIOMASS, Tile.PUMPKIN, Tile.CYBER -> 0f
+        Tile.SWAMP, Tile.JUNGLE, Tile.FOREST, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER,
+        Tile.CLOVER, Tile.LEMON, Tile.ENCHANTED, Tile.CELESTIAL, Tile.SPIRIT_GROVE -> 1f
+        Tile.GRASS, Tile.FIELD, Tile.MUSHROOM, Tile.SAVANNA, Tile.GARLIC, Tile.CANDY -> 0.9f
+        Tile.PERMAFROST, Tile.SNOW -> 0.68f
+        Tile.SAND, Tile.ARCANE_DESERT -> 0.62f
+        Tile.ROCKLANDS, Tile.HILLS -> 0.58f
+        Tile.WASTELAND, Tile.CORRUPTED, Tile.INFERNAL, Tile.PARADOX, Tile.SINGULARITY -> 0.38f
+        Tile.SOIL -> 0.82f
+        else -> 0.72f
+    }
+
     /** Biome-native fauna tables. Keys are stable species IDs, selected by the world's seeded RNG. */
     fun herbivores(tile: Int): List<String> = when (tile) {
         Tile.JUNGLE -> listOf("monkey", "frog", "deer")
