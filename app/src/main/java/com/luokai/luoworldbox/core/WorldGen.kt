@@ -173,6 +173,8 @@ object WorldGen {
         val nBio = Noise(seed + 99)
         val nVeg = Noise(seed + 1234)
         val nWarp = Noise(seed * 13 + 5)
+        val nContinent = Noise(seed + 0x434F4E54494E454EL)
+        val nRidge = Noise(seed + 0x5249444745535049L)
 
         // bigger worlds get more continents and mountain ranges, not just bigger ones
         val sc = sqrt(size / 128f).coerceIn(1f, 4.5f)
@@ -201,6 +203,12 @@ object WorldGen {
                 e = (e - 0.5f) * 2.1f + 0.56f
                 e += (nDet.fbm(u * fm * 4f + ox, v * fm * 4f + oy, 2) - 0.5f) * cfg.noiseDetails * 0.05f
                 e += (nBonus.value(u * 9f * sc, v * 9f * sc) - 0.5f) * cfg.noiseBonus * 0.04f
+                // A broad independent field shapes continent masses; a narrow ridge field
+                // raises connected mountain spines only where the base terrain is already high.
+                val continent = nContinent.value(u * 1.15f * sc + ox * 0.13f, v * 1.15f * sc + oy * 0.13f)
+                e += TerrainShapeSystems.continentOffset(continent)
+                val ridge = nRidge.value(u * fm * 1.05f + ox * 0.31f, v * fm * 1.05f + oy * 0.31f)
+                e += TerrainShapeSystems.ridgeContribution(ridge, e)
 
                 val u0 = x / w.toFloat()
                 val v0 = y / h.toFloat()
