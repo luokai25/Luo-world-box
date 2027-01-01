@@ -65,6 +65,12 @@ A selected entity should open one consistent inspector shell with an entity-spec
 
 The inspector should show causes and consequences, not only raw numbers. Any new tab must be backed by actual simulation data and stable entity identity.
 
+### Shared meta-object directory
+
+`core/WorldMetaCatalog.kt` now projects existing authoritative records into a common read-only directory. Each record is addressed by `(WorldMetaKind, id)`, because numeric IDs are local to their owning system and can legitimately overlap. The directory includes kingdoms, settlements, families, terrain-adapted subspecies, cultures, languages, religions, clans, armies, wars, alliances, political plans, sects, sky islands and divine beings. It does not own or serialize duplicate state.
+
+The World Atlas uses this directory for one cross-domain index. Records can open their summary and focus the camera when a meaningful world position exists. The Atlas itself is grouped by world control, environment/geography, civilizations/history, Luo systems, and archive/settings; the gameplay power dock remains the primary in-world tool hierarchy.
+
 ## 4. Integration rules for existing and future systems
 
 - **One source of truth:** do not duplicate health, climate, biome, population, ownership, resource or identity state in UI models.
