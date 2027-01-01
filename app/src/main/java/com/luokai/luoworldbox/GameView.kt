@@ -21,6 +21,7 @@ import com.luokai.luoworldbox.core.Creature
 import com.luokai.luoworldbox.core.Fx
 import com.luokai.luoworldbox.core.Job
 import com.luokai.luoworldbox.core.Sp
+import com.luokai.luoworldbox.core.SurfaceWaterSystems
 import com.luokai.luoworldbox.core.WorldClimateSystems
 import com.luokai.luoworldbox.core.WorldWeather
 import com.luokai.luoworldbox.core.civ.Content
@@ -50,6 +51,7 @@ import com.luo.luoworldbox.core.WorldViewTransform
 import com.luo.luoworldbox.core.Camera3DGroundPoint
 import com.luo.luoworldbox.core.Camera3DState
 import com.luo.luoworldbox.core.SpatialCameraFit
+import com.luo.luoworldbox.core.BiomeVisualSystems
 import com.luo.luoworldbox.core.SpatialTerrainPicker
 import com.luo.luoworldbox.core.SpatialIslandInput
 import com.luo.luoworldbox.core.SpatialWorldSceneBuilder
@@ -1976,7 +1978,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             path.lineTo(quad.d.x, quad.d.y)
             path.close()
             val index = quad.tileY * w.w + quad.tileX
-            val base = TileRender.color(w, index, quad.tileX, quad.tileY, frame)
+            val base = terrainMaterialColor(w, index, quad.tileX, quad.tileY, frame)
             fill.color = TileRender.scale(
                 base,
                 if (quad.isVerticalFace) lighting.cliffIntensity(quad.direction)
@@ -2069,7 +2071,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 path.moveTo(quad.a.x, quad.a.y); path.lineTo(quad.b.x, quad.b.y)
                 path.lineTo(quad.c.x, quad.c.y); path.lineTo(quad.d.x, quad.d.y); path.close()
                 val index = quad.tileY * islandWorld.w + quad.tileX
-                val base = TileRender.color(islandWorld, index, quad.tileX, quad.tileY, frame)
+                val base = terrainMaterialColor(islandWorld, index, quad.tileX, quad.tileY, frame)
                 fill.color = TileRender.scale(
                     base,
                     if (quad.isVerticalFace) islandLighting.cliffIntensity(quad.direction)
@@ -3151,6 +3153,20 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     }
 
     // ------------------------------------------------------------------ rendering
+    /** Shared material pass used by the flat map, spatial mesh and minimap bitmap. */
+    private fun terrainMaterialColor(w: World, index: Int, x: Int, y: Int, frame: Int): Int {
+        val tile = w.tiles[index].toInt()
+        val north = if (y > 0) w.tiles[index - w.w].toInt() else tile
+        val east = if (x + 1 < w.w) w.tiles[index + 1].toInt() else tile
+        val south = if (y + 1 < w.h) w.tiles[index + w.w].toInt() else tile
+        val west = if (x > 0) w.tiles[index - 1].toInt() else tile
+        val base = TileRender.color(w, index, x, y, frame)
+        val waterDepth = if (Tile.isWater(tile)) 0f else SurfaceWaterSystems.depthAt(w, index)
+        return BiomeVisualSystems.materialColor(
+            base, tile, w.seed, x, y, north, east, south, west, waterDepth, frame
+        )
+    }
+
     private fun refreshBitmap(w: World) {
         if (bmpWorld !== w || bitmap == null) {
             bitmap?.recycle()
@@ -3169,7 +3185,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
                 val n = min(chunk, y1 - y + 1)
                 for (r in 0 until n) {
                     val yy = y + r
-                    for (x in 0 until w.w) rowBuf[r * w.w + x] = TileRender.color(w, yy * w.w + x, x, yy, frame)
+                    for (x in 0 until w.w) rowBuf[r * w.w + x] = terrainMaterialColor(w, yy * w.w + x, x, yy, frame)
                 }
                 bitmap!!.setPixels(rowBuf, 0, w.w, 0, y, w.w, n)
                 y += n
