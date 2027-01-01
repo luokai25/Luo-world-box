@@ -381,7 +381,7 @@ class MainActivity : Activity(), GameView.Host {
             AtlasEntry("⚖️  World laws & ages", "WORLD RULES", "Change simulation laws or inspect the seven world ages", section = "ENVIRONMENT & GEOGRAPHY") { showRulesHub() },
 
             AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars", section = "CIVILIZATIONS & HISTORY") { showKingdoms() },
-            AtlasEntry("🧭  World meta directory", "ALL LIVING & HISTORICAL ENTITIES", "One index for kingdoms, settlements, families, identities, armies, wars, sects, sky islands and divine beings", section = "CIVILIZATIONS & HISTORY") { showMetaDirectory() },
+            AtlasEntry("🧭  World meta directory", "ALL LIVING & HISTORICAL ENTITIES", "One index for kingdoms, settlements, families, subspecies, identities, armies, wars, sects, sky islands, 4D structures and organisms, and divine beings", section = "CIVILIZATIONS & HISTORY") { showMetaDirectory() },
             AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research", section = "CIVILIZATIONS & HISTORY") { showCities() },
             AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population", section = "CIVILIZATIONS & HISTORY") { showWars() },
             AtlasEntry("🛡  Armies & commanders", "ORGANIZED MILITARY", "Persistent army groups, captains, soldiers, targets and battle records", section = "CIVILIZATIONS & HISTORY") { showArmies() },
@@ -413,12 +413,13 @@ class MainActivity : Activity(), GameView.Host {
     }
 
     private fun showMetaDirectory() {
-        view.queryGame({ world -> WorldMetaCatalog.snapshot(world) }) { records ->
-            if (records.isEmpty()) {
+        view.queryGameSnapshot({ world -> WorldMetaCatalog.snapshot(world) }) { records ->
+            val snapshot = records.orEmpty()
+            if (snapshot.isEmpty()) {
                 showAtlasText("WORLD META DIRECTORY", "Living-world records", "No meta objects have been recorded yet. Let creatures establish settlements and identities, or create the first Luo world structures.")
-                return@queryGame
+                return@queryGameSnapshot
             }
-            val entries = records.map { record ->
+            val entries = snapshot.map { record ->
                 val state = if (record.active) "ACTIVE" else "HISTORICAL"
                 AtlasEntry(
                     record.name,
@@ -438,7 +439,7 @@ class MainActivity : Activity(), GameView.Host {
             }
             showAtlasModal(
                 "WORLD META DIRECTORY",
-                "${records.size} records across the living world · Select any record to inspect it and focus its location when available",
+                "${snapshot.size} records across the living world · Select any record to inspect it and focus its location when available",
                 entries
             )
         }

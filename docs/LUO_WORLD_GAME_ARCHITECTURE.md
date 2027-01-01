@@ -67,7 +67,7 @@ The inspector should show causes and consequences, not only raw numbers. Any new
 
 ### Shared meta-object directory
 
-`core/WorldMetaCatalog.kt` now projects existing authoritative records into a common read-only directory. Each record is addressed by `(WorldMetaKind, id)`, because numeric IDs are local to their owning system and can legitimately overlap. The directory includes kingdoms, settlements, families, terrain-adapted subspecies, cultures, languages, religions, clans, armies, wars, alliances, political plans, sects, sky islands and divine beings. It does not own or serialize duplicate state.
+`core/WorldMetaCatalog.kt` now projects existing authoritative records into a common read-only directory. Each record is addressed by `(WorldMetaKind, id)`, because numeric IDs are local to their owning system and can legitimately overlap. The directory includes kingdoms, settlements, families, terrain-adapted subspecies, cultures, languages, religions, clans, armies, wars, alliances, political plans, sects, sky islands, four-dimensional structures and organisms, and divine beings. It does not own or serialize duplicate state.
 
 The World Atlas uses this directory for one cross-domain index. Records can open their summary and focus the camera when a meaningful world position exists. The Atlas itself is grouped by world control, environment/geography, civilizations/history, Luo systems, and archive/settings; the gameplay power dock remains the primary in-world tool hierarchy.
 

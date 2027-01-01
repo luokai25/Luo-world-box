@@ -528,6 +528,15 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         })
     }
 
+    /** Typed, read-only snapshot query for UI directories that need structured records. */
+    fun <T> queryGameSnapshot(fn: (World) -> T, cb: (T?) -> Unit) {
+        cmds.add(Runnable {
+            val w = world
+            val snapshot = if (w != null) fn(w) else null
+            ui.post { cb(snapshot) }
+        })
+    }
+
     fun saveSlot(slot: String, done: (Boolean) -> Unit) {
         cmds.add(Runnable {
             val w = world

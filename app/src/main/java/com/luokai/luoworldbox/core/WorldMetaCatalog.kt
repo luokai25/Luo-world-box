@@ -16,6 +16,8 @@ enum class WorldMetaKind(val label: String, val section: String) {
     POLITICAL_PLAN("Political plan", "ARMIES & DIPLOMACY"),
     SECT("Sect", "LUO WORLD SYSTEMS"),
     SKY_ISLAND("Sky island", "LUO WORLD SYSTEMS"),
+    DIMENSIONAL_STRUCTURE("Dimensional structure", "LUO WORLD SYSTEMS"),
+    DIMENSIONAL_LIFEFORM("Dimensional organism", "LUO WORLD SYSTEMS"),
     DIVINE_BEING("Divine being", "LUO WORLD SYSTEMS")
 }
 
@@ -142,6 +144,25 @@ object WorldMetaCatalog {
                 WorldMetaKey(WorldMetaKind.SKY_ISLAND, island.id), "Sky Island ${island.id}",
                 "Altitude ${"%.1f".format(island.alt)} · radius ${island.r.toInt()} tiles · bounds ${island.x0},${island.y0}–${island.x1},${island.y1}",
                 foundedYear = -1, worldX = island.cx, worldY = island.cy
+            )
+        }
+        val dimensionalSeeds = DimensionalSystems.snapshotWorldSeeds(world).associateBy { it.structureId }
+        for (structure in DimensionalSystems.snapshot(world)) {
+            val seed = dimensionalSeeds[structure.id]
+            val seedDetail = seed?.let {
+                " · ${it.stage} · ${(it.maturity * 100f).toInt()}% mature · ${(it.stability * 100f).toInt()}% stable · ${it.biomass.toInt()} biomass"
+            } ?: ""
+            records += WorldMetaRecord(
+                WorldMetaKey(WorldMetaKind.DIMENSIONAL_STRUCTURE, structure.id), structure.name,
+                "${structure.form} · Z ${"%.1f".format(structure.z)} · W ${"%.1f".format(structure.w)} · scale ${"%.2f".format(structure.scale)}$seedDetail",
+                foundedYear = -1, worldX = structure.x, worldY = structure.y
+            )
+        }
+        for (life in DimensionalSystems.snapshotLifeForms(world)) {
+            records += WorldMetaRecord(
+                WorldMetaKey(WorldMetaKind.DIMENSIONAL_LIFEFORM, life.id), life.species,
+                "4D organism · Z ${"%.1f".format(life.z)} · W ${"%.1f".format(life.w)} · ${life.health.toInt()} health · ${(life.adaptation * 100f).toInt()}% adapted · generation ${life.generation}",
+                foundedYear = -1, active = life.alive, worldX = life.x, worldY = life.y
             )
         }
         for (being in world.divineEntities.orEmpty()) {

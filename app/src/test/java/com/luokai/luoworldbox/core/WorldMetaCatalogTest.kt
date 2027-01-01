@@ -29,6 +29,8 @@ class WorldMetaCatalogTest {
         world.divineEntities = arrayListOf(
             DivineBeing(1, "odin", "Odin", "Wisdom and fate", DivineTier.GOD, 30f, 12f)
         )
+        DimensionalSystems.create(world, 12f, 14f, 2f)
+        DimensionalSystems.spawnLifeForm(world, 12f, 14f, 2f, 3f, "Axiom Grazer")
         val founder = Creature(77, Sp.HUMAN.id, 18f, 21f, true)
         founder.name = "Aster Founder"
         world.creatures.add(founder)
@@ -50,6 +52,8 @@ class WorldMetaCatalogTest {
         assertTrue(records.any { it.key.kind == WorldMetaKind.SUBSPECIES })
         assertTrue(records.any { it.key.kind == WorldMetaKind.SKY_ISLAND && it.worldX == 30f })
         assertTrue(records.any { it.key.kind == WorldMetaKind.DIVINE_BEING && it.name == "Odin" })
+        assertTrue(records.any { it.key.kind == WorldMetaKind.DIMENSIONAL_STRUCTURE && it.name == "Tesseract Anchor #1" })
+        assertTrue(records.any { it.key.kind == WorldMetaKind.DIMENSIONAL_LIFEFORM && it.name == "Axiom Grazer" })
         assertEquals(records.size, records.distinctBy { it.key }.size)
     }
 
