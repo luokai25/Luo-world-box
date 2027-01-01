@@ -121,6 +121,8 @@ class BiomeSystemsTest {
         assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.INFERNAL, "dragon") >
             BiomeSystems.speciesMovementMultiplier(Tile.INFERNAL, "rabbit"))
         assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.GRASS, "deer") in 0.9f..1.1f)
+        assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.JUNGLE, "deer") > 0f)
+        assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.INFERNAL, "rabbit") > 0f)
     }
 
     @Test

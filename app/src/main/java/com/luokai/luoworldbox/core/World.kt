@@ -266,14 +266,33 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
         return best
     }
 
-    // ---------------------------------------------------------------- main step
+    // ---------------------------------------------------------------- main simulation loop
+    /**
+     * Advances the world in stable domain order. This is the single orchestration point for
+     * gameplay systems; renderers and UI must observe state, never advance simulation systems.
+     * Keep the order explicit because creature actions can create fire, damage, construction,
+     * and political consequences that later phases consume in the same frame.
+     */
     fun step(dt: Float) {
         time += dt
         night = nightLevel() > 0.5f
+        stepLivingWorld(dt)
+        stepEnvironmentalWorld(dt)
+        stepWorldHistory(dt)
+        stepCivilizationWorld(dt)
+        stepTransientWorldEffects(dt)
+    }
+
+    /** Real-time entities and spatial indexes: creatures act before the environment resolves. */
+    private fun stepLivingWorld(dt: Float) {
         rebuildGrid()
         stepCreatures(dt)
         TowerSystems.tick(this, dt)
         creatures.removeAll { !it.alive }
+    }
+
+    /** Terrain, fire, weather zones, nature, geology and biome ecology share this phase. */
+    private fun stepEnvironmentalWorld(dt: Float) {
         stepFire()
         stepZones(dt)
         stepNature()
@@ -286,6 +305,10 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             stepBiomeSpread()
             stepBiomeSpawners()
         }
+    }
+
+    /** Slow historical sampling is separate from active simulation and never drives rendering. */
+    private fun stepWorldHistory(dt: Float) {
         val ai = ageIdx
         if (lastAge < 0) lastAge = ai
         else if (ai != lastAge) { lastAge = ai; log("${WorldAges.ALL[ai].name} has begun") }
@@ -295,16 +318,45 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
             popHistory.add(population())
             if (popHistory.size > 400) popHistory.removeAt(0)
         }
+    }
+
+    /** Civilization and meta-simulation run at bounded rates, independent of render frequency. */
+    private fun stepCivilizationWorld(dt: Float) {
         accSlow += dt
-        if (accSlow >= 1f) { accSlow -= 1f; stepVillages(1f); stepSapientsOnce(); civQiTick(); for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr) }
+        if (accSlow >= 1f) {
+            accSlow -= 1f
+            stepVillages(1f)
+            stepSapientsOnce()
+            civQiTick()
+            for (cr in creatures) if (cr.alive && (cr.realm > 0 || cr.talent > 0.5f)) cultTick(cr)
+        }
         accKingdom += dt
-        if (accKingdom >= 8f) { accKingdom -= 8f; stepDiplomacy(); civShare(); updateSects(); IdentitySystems.tick(this); PoliticsSystems.tick(this); SubspeciesSystems.tick(this); GodSystems.tick(this, 8f); RoadSystems.advance(this); ScientificDiscoverySystems.tick(this, 8f); MetallurgySystems.tick(this, 8f); IndustrialChemistrySystems.tick(this, 8f); MedicalSystems.tick(this, 8f); EpidemicSystems.tick(this, 8f) }
-        val f = fxs()
-        var k = 0
-        while (k < f.size) {
-            val fx = f[k]
-            fx.t += dt
-            if (fx.t >= fx.life) f.removeAt(k) else k++
+        if (accKingdom >= 8f) {
+            accKingdom -= 8f
+            stepDiplomacy()
+            civShare()
+            updateSects()
+            IdentitySystems.tick(this)
+            PoliticsSystems.tick(this)
+            SubspeciesSystems.tick(this)
+            GodSystems.tick(this, 8f)
+            RoadSystems.advance(this)
+            ScientificDiscoverySystems.tick(this, 8f)
+            MetallurgySystems.tick(this, 8f)
+            IndustrialChemistrySystems.tick(this, 8f)
+            MedicalSystems.tick(this, 8f)
+            EpidemicSystems.tick(this, 8f)
+        }
+    }
+
+    /** Visual effects are aged last; they are presentation state, not gameplay authority. */
+    private fun stepTransientWorldEffects(dt: Float) {
+        val effects = fxs()
+        var index = 0
+        while (index < effects.size) {
+            val effect = effects[index]
+            effect.t += dt
+            if (effect.t >= effect.life) effects.removeAt(index) else index++
         }
     }
 
@@ -1285,7 +1337,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
         val adaptation = adaptationMultiplier ?: SubspeciesSystems.movementMultiplier(this, c.id, t)
         val roadMultiplier = RoadSystems.speedMultiplier(RoadSystems.surfaceAt(this, c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
-        var speed = c.sp.speed * terrainSlow(t) * floodSlow * roadMultiplier * (1f + 0.06f * c.realm) * adaptation * BiomeSystems.speciesMovementMultiplier(t, sp.key)
+        var speed = c.sp.speed * terrainSlow(t) * floodSlow * roadMultiplier * (1f + 0.06f * c.realm) * adaptation * BiomeSystems.speciesMovementMultiplier(t, c.sp.key)
         if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f * adaptation
         if (c.fleeing || c.burning > 0f) speed *= 1.4f
         if (c.vesselType > 0) speed *= TransportSystems.speedMultiplier(c.vesselType)
