@@ -3161,7 +3161,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         val south = if (y + 1 < w.h) w.tiles[index + w.w].toInt() else tile
         val west = if (x > 0) w.tiles[index - 1].toInt() else tile
         val base = TileRender.color(w, index, x, y, frame)
-        val waterDepth = if (Tile.isWater(tile)) 0f else SurfaceWaterSystems.depthAt(w, index)
+        val waterDepth = if (Tile.isWater(tile)) 0f else SurfaceWaterSystems.peekDepthAt(w, index)
         return BiomeVisualSystems.materialColor(
             base, tile, w.seed, x, y, north, east, south, west, waterDepth, frame
         )

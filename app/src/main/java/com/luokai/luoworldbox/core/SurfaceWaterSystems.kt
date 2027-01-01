@@ -40,6 +40,18 @@ object SurfaceWaterSystems {
         }
     }
 
+    /**
+     * Render-only non-initializing lookup. Unlike depthAt, this never allocates a world-sized
+     * water array just because a terrain bitmap is being drawn before hydrology has started.
+     */
+    fun peekDepthAt(world: World, index: Int): Float {
+        if (index !in 0 until world.w * world.h) return 0f
+        val cached = renderCache.get()
+        val values = if (cached != null && cached.first === world) cached.second else
+            synchronized(this) { states[world] }?.also { renderCache.set(world to it) }
+        return values?.get(index) ?: 0f
+    }
+
     /** Current overlay depth in abstract water units (0..4). */
     fun depthAt(world: World, index: Int): Float {
         if (index !in 0 until world.w * world.h) return 0f
