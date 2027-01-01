@@ -40,14 +40,33 @@ data class WorldMetaRecord(
  * in its current system, while the UI gets one stable (kind, id) key and common presentation.
  */
 object WorldMetaCatalog {
+    private fun averagePosition(points: Sequence<Pair<Float, Float>>): Pair<Float, Float>? {
+        var sumX = 0f
+        var sumY = 0f
+        var count = 0
+        for ((x, y) in points) { sumX += x; sumY += y; count++ }
+        return if (count == 0) null else (sumX / count) to (sumY / count)
+    }
+
+    private fun memberPosition(ids: Iterable<Int>, livingById: Map<Int, Creature>): Pair<Float, Float>? =
+        averagePosition(ids.asSequence().mapNotNull { livingById[it]?.let { creature -> creature.x to creature.y } })
+
     fun snapshot(world: World): List<WorldMetaRecord> {
         val records = ArrayList<WorldMetaRecord>()
+        val livingById = world.creatures.asSequence().filter { it.alive }.associateBy { it.id }
+        val families = MetaSystems.families(world)
+        val familiesById = families.associateBy { it.id }
+        val kingdomLocations = world.kingdoms.associate { kingdom ->
+            kingdom.id to averagePosition(world.villages.asSequence()
+                .filter { it.kingdomId == kingdom.id }.map { it.cx to it.cy })
+        }
 
         for (kingdom in world.kingdoms) {
+            val location = kingdomLocations[kingdom.id]
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.KINGDOM, kingdom.id), kingdom.name,
                 "${kingdom.pop} inhabitants · ${kingdom.villages} settlements · Ruler: ${kingdom.kingName}",
-                kingdom.pop, kingdom.founded
+                kingdom.pop, kingdom.founded, worldX = location?.first, worldY = location?.second
             )
         }
         for (village in world.villages) {
@@ -58,21 +77,23 @@ object WorldMetaCatalog {
                 village.pop, active = village.pop > 0, worldX = village.cx, worldY = village.cy
             )
         }
-        for (family in MetaSystems.families(world)) {
+        for (family in families) {
             val species = Sp.all.getOrNull(family.speciesId)?.name ?: "Unknown species"
+            val location = memberPosition(family.members, livingById)
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.FAMILY, family.id), family.name,
                 "$species · ${family.births} births · ${family.deaths} recorded deaths",
-                family.members.size, family.foundedYear, family.members.isNotEmpty()
+                family.members.size, family.foundedYear, family.members.isNotEmpty(), location?.first, location?.second
             )
         }
         for (lineage in SubspeciesSystems.groups(world)) {
             val species = Sp.all.getOrNull(lineage.speciesId)?.name ?: "Unknown species"
             val terrain = SubspeciesSystems.terrainName(lineage.terrainId)
+            val location = memberPosition(lineage.members, livingById)
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.SUBSPECIES, lineage.id), lineage.name,
                 "$species · $terrain habitat · ${lineage.members.size} members · ${SubspeciesSystems.adaptationSummary(lineage)} · ${lineage.generations} generations · ${lineage.splits} splits",
-                lineage.members.size, lineage.foundedYear, lineage.members.isNotEmpty()
+                lineage.members.size, lineage.foundedYear, lineage.members.isNotEmpty(), location?.first, location?.second
             )
         }
         for (kind in listOf(IdentitySystems.CULTURE, IdentitySystems.LANGUAGE, IdentitySystems.RELIGION)) {
@@ -82,6 +103,7 @@ object WorldMetaCatalog {
                 else -> WorldMetaKind.RELIGION
             }
             for (group in IdentitySystems.groups(world, kind)) {
+                val location = memberPosition(group.members, livingById)
                 val detail = when (metaKind) {
                     WorldMetaKind.CULTURE -> "${group.members.size} members · ${(group.warlike * 100f).toInt()}% warlike · ${(group.scholarly * 100f).toInt()}% scholarly · ${(group.spiritual * 100f).toInt()}% spiritual"
                     WorldMetaKind.LANGUAGE -> "${group.members.size} speakers · ${group.splits} recorded splits"
@@ -89,36 +111,42 @@ object WorldMetaCatalog {
                 }
                 records += WorldMetaRecord(
                     WorldMetaKey(metaKind, group.id), group.name, detail,
-                    group.members.size, group.foundedYear, group.members.isNotEmpty()
+                    group.members.size, group.foundedYear, group.members.isNotEmpty(), location?.first, location?.second
                 )
             }
         }
         for (clan in PoliticsSystems.clans(world)) {
+            val clanMembers = clan.familyIds.asSequence().mapNotNull { familiesById[it] }
+                .flatMap { it.members.asSequence() }.asIterable()
+            val location = memberPosition(clanMembers, livingById)
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.CLAN, clan.id), clan.name,
                 "${clan.familyIds.size} family lines · ${clan.influence.toInt()} influence · ${clan.renown} renown · Chief: ${world.creatures.firstOrNull { it.id == clan.chiefId }?.name?.ifBlank { "Unappointed" } ?: "Unappointed"}",
-                clan.familyIds.size, clan.foundedYear, clan.dissolvedYear < 0
+                clan.familyIds.size, clan.foundedYear, clan.dissolvedYear < 0, location?.first, location?.second
             )
         }
         for (army in PoliticsSystems.armies(world)) {
+            val location = memberPosition(army.soldierIds, livingById)
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.ARMY, army.id), army.name,
                 "${army.soldierIds.size} soldiers · Captain ${world.creatures.firstOrNull { it.id == army.captainId }?.name?.ifBlank { "Unassigned" } ?: "Unassigned"} · Target: ${world.kingdoms.firstOrNull { it.id == army.targetKingdomId }?.name ?: "None"} · ${if (army.active) "Active" else "Disbanded"}",
-                army.soldierIds.size, army.formedYear, army.active
+                army.soldierIds.size, army.formedYear, army.active, location?.first, location?.second
             )
         }
         for (war in PoliticsSystems.wars(world)) {
+            val location = averagePosition(listOfNotNull(kingdomLocations[war.kingdomAId], kingdomLocations[war.kingdomBId]).asSequence())
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.WAR, war.id), "${war.kingdomAName} vs ${war.kingdomBName}",
                 "${war.result} · ${war.populationLossA + war.populationLossB} recorded population losses · Winner ${world.kingdoms.firstOrNull { it.id == war.winnerId }?.name ?: "Undecided"}",
-                war.populationLossA + war.populationLossB, war.startedYear, war.endedYear < 0
+                war.populationLossA + war.populationLossB, war.startedYear, war.endedYear < 0, location?.first, location?.second
             )
         }
         for (alliance in PoliticsSystems.alliances(world)) {
+            val location = averagePosition(alliance.memberIds.asSequence().mapNotNull { kingdomLocations[it] })
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.ALLIANCE, alliance.id), alliance.name,
                 "${alliance.memberIds.size} kingdoms · ${alliance.renown} renown · ${alliance.warsWon} wars won",
-                alliance.memberIds.size, alliance.foundedYear, alliance.dissolvedYear < 0
+                alliance.memberIds.size, alliance.foundedYear, alliance.dissolvedYear < 0, location?.first, location?.second
             )
         }
         for (plan in PoliticsSystems.plans(world)) {
@@ -128,7 +156,8 @@ object WorldMetaCatalog {
             records += WorldMetaRecord(
                 WorldMetaKey(WorldMetaKind.POLITICAL_PLAN, plan.id), "${plan.reason} · Plan ${plan.id}",
                 "$actor → $target · $status · ${(plan.progress.coerceIn(0f, 1f) * 100f).toInt()}% prepared · ${plan.outcome}",
-                foundedYear = plan.startedYear, active = plan.status == 0
+                foundedYear = plan.startedYear, active = plan.status == 0,
+                worldX = kingdomLocations[plan.actorId]?.first, worldY = kingdomLocations[plan.actorId]?.second
             )
         }
         for (sect in world.sects) {
