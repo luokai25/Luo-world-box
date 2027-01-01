@@ -58,50 +58,17 @@ object BiomeSystems {
     fun movementMultiplier(tile: Int): Float = get(tile)?.movement ?: 1f
     fun qiAffinity(tile: Int): Float = get(tile)?.qi ?: 0f
     fun environmentalHazard(tile: Int): Float = get(tile)?.hazard ?: 0f
-    fun hazardMultiplier(tile: Int, speciesKey: String): Float = when (tile) {
-        Tile.JUNGLE -> if (speciesKey in listOf("monkey", "snake", "hyena")) 0.25f else 1f
-        Tile.SWAMP -> if (speciesKey in listOf("frog", "crab", "crocodile")) 0.2f else 1f
-        Tile.PERMAFROST -> if (speciesKey == "penguin") 0.2f else if (speciesKey == "bear" || speciesKey == "wolf") 0.7f else 1f
-        Tile.INFERNAL -> if (speciesKey == "dragon") 0.1f else if (speciesKey == "scorpion") 0.6f else 1f
-        Tile.CORRUPTED -> if (speciesKey == "zombie") 0.1f else 1f
-        Tile.TUMOR -> if (speciesKey == "tumor") 0.15f else 1f
-        Tile.BIOMASS -> if (speciesKey == "biomass") 0.2f else 1f
-        Tile.PUMPKIN -> if (speciesKey == "pumpkin") 0.25f else 1f
-        Tile.CYBER -> if (speciesKey == "cyborg") 0.2f else 1f
-        Tile.SPIRIT_GROVE -> if (speciesKey == "wisp") 0.2f else 1f
-        Tile.SINGULARITY -> if (speciesKey == "dragon") 0.35f else 1f
-        Tile.WASTELAND, Tile.ARCANE_DESERT -> if (speciesKey == "scorpion") 0.35f else if (speciesKey == "snake") 0.7f else 1f
-        else -> 1f
-    }
+    fun hazardMultiplier(tile: Int, speciesKey: String): Float =
+        SpeciesEcologySystems.hazardMultiplier(tile, speciesKey)
+
     /**
      * Species-specific terrain preference. Native habitat gives a modest travel advantage;
      * unfamiliar or hostile terrain slows travel without making migration impossible.
      * This affects movement only, never combat speed or creature health.
      */
-    fun speciesMovementMultiplier(tile: Int, speciesKey: String): Float {
-        val native = when (tile) {
-            Tile.JUNGLE -> speciesKey in setOf("monkey", "snake", "hyena", "frog")
-            Tile.SWAMP, Tile.SINGULARITY -> speciesKey in setOf("frog", "crab", "crocodile", "snake")
-            Tile.PERMAFROST, Tile.SNOW -> speciesKey in setOf("penguin", "bear", "wolf")
-            Tile.INFERNAL -> speciesKey in setOf("dragon", "scorpion")
-            Tile.ARCANE_DESERT, Tile.WASTELAND -> speciesKey in setOf("scorpion", "snake", "crab")
-            Tile.SAVANNA -> speciesKey in setOf("buffalo", "deer", "hyena", "goat")
-            Tile.FOREST, Tile.MAPLE, Tile.BIRCH -> speciesKey in setOf("deer", "rabbit", "fox", "wolf", "bear", "monkey")
-            Tile.ENCHANTED, Tile.CELESTIAL, Tile.SPIRIT_GROVE -> speciesKey in setOf("fairy", "unicorn", "wisp")
-            Tile.ROCKLANDS, Tile.HILLS, Tile.CRYSTAL -> speciesKey in setOf("goat", "buffalo", "scorpion")
-            Tile.TUMOR -> speciesKey == "tumor"
-            Tile.BIOMASS -> speciesKey == "biomass"
-            Tile.PUMPKIN -> speciesKey == "pumpkin"
-            Tile.CYBER -> speciesKey == "cyborg"
-            else -> false
-        }
-        val affinity = if (native) 1.12f else when (tile) {
-            Tile.SWAMP, Tile.JUNGLE, Tile.PERMAFROST, Tile.INFERNAL, Tile.TUMOR,
-            Tile.BIOMASS, Tile.CYBER, Tile.SINGULARITY -> 0.9f
-            else -> 0.97f
-        }
-        return movementMultiplier(tile) * affinity
-    }
+    fun speciesMovementMultiplier(tile: Int, speciesKey: String): Float =
+        movementMultiplier(tile) * SpeciesEcologySystems.movementAffinity(tile, speciesKey)
+
     fun treeKind(tile: Int): Int = get(tile)?.treeKind ?: -1
     fun spawnerCreature(tile: Int): String? = when (tile) {
         Tile.TUMOR -> "tumor"

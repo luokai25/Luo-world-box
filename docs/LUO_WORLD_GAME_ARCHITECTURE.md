@@ -106,3 +106,7 @@ Use official WorldBox documentation, changelogs, public gameplay footage, public
 - World tick order remains explicit and no renderer advances simulation.
 - Latest signed APK is built, checksummed and published by the release workflow.
 - Build status and published artifact are verified from GitHub Actions/Release data; never infer success from a commit alone.
+
+### Species ecology ownership
+
+`core/SpeciesEcologySystems.kt` is the shared profile source for native movement affinity, environmental hazard resistance and gait cadence. Biome travel and creature animation delegate to it so species behaviour does not drift between separate string-based tables.

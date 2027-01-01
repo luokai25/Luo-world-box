@@ -31,6 +31,7 @@ object CreatureMotion {
         val speed = hypot(vx, vy)
         val moving = c.hasTarget || c.chase != null || speed > 0.12f
         val job = c.job
+        val speciesProfile = SpeciesEcologySystems.profile(c.sp.key)
         val action = when {
             c.meditating -> CreatureMotionMode.CULTIVATE
             c.chase != null && job == Job.HUNT -> CreatureMotionMode.ARCHERY
@@ -56,8 +57,8 @@ object CreatureMotion {
             c.flies && (moving || c.sp.flies) -> CreatureMotionMode.FLY
             Tile.isWater(terrain) && c.sp.swims && c.vesselType == 0 -> CreatureMotionMode.SWIM
             c.sp.climbs && terrain in Tile.HILLS..Tile.MOUNTAIN -> CreatureMotionMode.CLIMB
-            c.sp.key == "snake" || c.sp.key == "scorpion" || c.sp.key == "crab" -> if (moving) CreatureMotionMode.CRAWL else CreatureMotionMode.IDLE
-            (c.sp.key == "frog" || c.sp.key == "rabbit") && moving -> CreatureMotionMode.JUMP
+            speciesProfile.gait == SpeciesGait.CRAWL -> if (moving) CreatureMotionMode.CRAWL else CreatureMotionMode.IDLE
+            speciesProfile.gait == SpeciesGait.HOP && moving -> CreatureMotionMode.JUMP
             !c.hasTarget && speed > maxOf(c.sp.speed * 2.5f, 3f) -> CreatureMotionMode.FALL
             speed > c.sp.speed * 2.15f -> CreatureMotionMode.SPRINT
             speed > c.sp.speed * 0.72f -> CreatureMotionMode.RUN
@@ -69,14 +70,7 @@ object CreatureMotion {
         val ageProportion = (0.72f + 0.28f * maturity).coerceIn(0.72f, 1f)
         val seed = ((c.id * 37 + c.spId * 19) and 1023) / 1023f
         val personality = seed * 2f - 1f
-        val cadence = when (c.sp.key) {
-            "rabbit", "frog", "deer" -> 1.22f
-            "turtle", "bear", "buffalo" -> 0.72f
-            "snake", "scorpion", "crab" -> 0.82f
-            "chicken", "penguin", "bird" -> 1.34f
-            "dragon", "fairy", "unicorn" -> 1.08f
-            else -> 1f
-        }
+        val cadence = speciesProfile.cadence
         val base = when (mode) {
             CreatureMotionMode.SPRINT -> 13f
             CreatureMotionMode.RUN -> 9.5f
