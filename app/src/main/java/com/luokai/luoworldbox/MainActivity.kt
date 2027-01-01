@@ -49,6 +49,7 @@ import com.luokai.luoworldbox.core.WorldAges
 import com.luokai.luoworldbox.core.CivilizationFocus
 import com.luokai.luoworldbox.core.WorldCreatorSystems
 import com.luokai.luoworldbox.core.TowerSystems
+import com.luokai.luoworldbox.core.IslandWorldSystems
 import com.luokai.luoworldbox.core.WorldConfig
 import java.text.DateFormat
 import java.util.Date
@@ -221,6 +222,7 @@ class MainActivity : Activity(), GameView.Host {
         val title: String,
         val metric: String,
         val detail: String,
+        val section: String = "",
         val action: () -> Unit
     )
 
@@ -298,7 +300,20 @@ class MainActivity : Activity(), GameView.Host {
         secondaryLabels.add(intro)
         root.addView(intro)
         var dialog: AlertDialog? = null
+        var currentSection = ""
         for (entry in entries) {
+            if (entry.section.isNotBlank() && entry.section != currentSection) {
+                currentSection = entry.section
+                val heading = LuoUIComponents.label(this, currentSection, primary = false, sizeSp = 11f)
+                secondaryLabels.add(heading)
+                root.addView(heading, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(if (root.childCount == 1) 0 else 10)
+                    bottomMargin = dp(5)
+                })
+            }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 isClickable = true
@@ -348,46 +363,76 @@ class MainActivity : Activity(), GameView.Host {
 
     private fun showWorldAtlas() {
         val entries = listOf(
-            AtlasEntry("📘  Player handbook", "START HERE · CONTROLS · DISCOVERY", "Learn the essential controls, understand the simulation, and find the major systems without hunting through menus") { showWelcome() },
-            AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants") { showOverview() },
-            AtlasEntry("🎛  Creator controls", "PRECISION · CAMERA · RECOVERY", "Focus the camera, tune inspection precision, and undo or redo safe terrain edits") { showCreatorControls() },
-            AtlasEntry("🌎  World Creator Studio", "DIRECT WORLD AUTHORITY", "Set the age, guide civilization priorities, awaken evolution and control global laws") { showWorldCreatorStudio() },
-            AtlasEntry("🏯  Tower of 99 Trials", "99 FLOORS · 11 ARCS · 3 PHASES EACH", "Plant a legendary tower where creatures risk their lives for permanent evolution") { showTowerStatus() },
-            AtlasEntry("🌿  Biomes & ecology", "31 BIOME & TERRAIN REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards") {
+            AtlasEntry("📘  Player handbook", "START HERE · CONTROLS · DISCOVERY", "Learn the essential controls, understand the simulation, and find the major systems without hunting through menus", section = "WORLD CONTROL") { showWelcome() },
+            AtlasEntry("🌍  World overview", "THE LIVING WORLD", "Population, ecology, age, deaths and notable inhabitants", section = "WORLD CONTROL") { showOverview() },
+            AtlasEntry("🎛  Creator controls", "PRECISION · CAMERA · RECOVERY", "Focus the camera, tune inspection precision, and undo or redo safe terrain edits", section = "WORLD CONTROL") { showCreatorControls() },
+            AtlasEntry("🌎  World Creator Studio", "DIRECT WORLD AUTHORITY", "Set the age, guide civilization priorities, awaken evolution and control global laws", section = "WORLD CONTROL") { showWorldCreatorStudio() },
+
+            AtlasEntry("🌿  Biomes & ecology", "31 BIOME & TERRAIN REGIONS", "Climate-driven habitats, fertility, movement, spirit qi and environmental hazards", section = "ENVIRONMENT & GEOGRAPHY") {
                 showAtlasText("Biomes & ecology", "31 regions including five special spawner and spirit biomes", BiomeSystems.summary())
             },
-            AtlasEntry("🌦  Seasons & weather", "LATITUDE-AWARE CLIMATE", "Opposite hemisphere seasons, regional weather, harvest cycles and creature climate adaptation") {
+            AtlasEntry("🌦  Seasons & weather", "LATITUDE-AWARE CLIMATE", "Opposite hemisphere seasons, regional weather, harvest cycles and creature climate adaptation", section = "ENVIRONMENT & GEOGRAPHY") {
                 view.queryGame({ w -> WorldClimateSystems.atlasSummary(w) }) {
                     showAtlasText("Seasons & weather", "A living climate system across both hemispheres", it)
                 }
             },
-            AtlasEntry("⚜  Gods, demigods & pantheon", "LIVING DIVINE ROSTER", "Meet mythic gods, track worship and influence, and inspect mortal ascensions") {
+            AtlasEntry("🌤  Sky islands & dimensions", "FLOATING WORLDS · CROSS-REALM TRAVEL", "Inspect floating islands, their linked world boxes, altitude and spatial boundaries", section = "ENVIRONMENT & GEOGRAPHY") { showSkyIslands() },
+            AtlasEntry("⚖️  World laws & ages", "WORLD RULES", "Change simulation laws or inspect the seven world ages", section = "ENVIRONMENT & GEOGRAPHY") { showRulesHub() },
+
+            AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars", section = "CIVILIZATIONS & HISTORY") { showKingdoms() },
+            AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research", section = "CIVILIZATIONS & HISTORY") { showCities() },
+            AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population", section = "CIVILIZATIONS & HISTORY") { showWars() },
+            AtlasEntry("🛡  Armies & commanders", "ORGANIZED MILITARY", "Persistent army groups, captains, soldiers, targets and battle records", section = "CIVILIZATIONS & HISTORY") { showArmies() },
+            AtlasEntry("🤝  Alliances & diplomacy", "KINGDOM RELATIONSHIPS", "Treaties, trust, grievances, coalition membership and shared wars", section = "CIVILIZATIONS & HISTORY") { showAlliances() },
+            AtlasEntry("📜  Political plans & plots", "INTENT BEFORE ACTION", "Inspect war preparations, progress, interruptions and political outcomes", section = "CIVILIZATIONS & HISTORY") { showPlans() },
+            AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament", section = "CIVILIZATIONS & HISTORY") { showIdentities() },
+            AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories", section = "CIVILIZATIONS & HISTORY") { showFamilies() },
+            AtlasEntry("🏰  Clans & chiefs", "FAMILY HOUSES", "Families gather into local clans with chiefs, influence and renown", section = "CIVILIZATIONS & HISTORY") { showClans() },
+            AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Civilization progress, research and the technology tree", section = "CIVILIZATIONS & HISTORY") { showCivilizations() },
+            AtlasEntry("🧠  Research disciplines", "${ResearchField.values().size} FIELDS · ${Content.TECHS.size} TECHNOLOGIES", "Scholar mastery, specialized institutions, research affinity and knowledge branches", section = "CIVILIZATIONS & HISTORY") { showResearchDisciplines() },
+            AtlasEntry("📜  World history", "CHRONICLE", "Read the events that shaped this world", section = "CIVILIZATIONS & HISTORY") { showHistory() },
+            AtlasEntry("📈  Population graph", "WORLD DEMOGRAPHICS", "Follow population changes through simulation time", section = "CIVILIZATIONS & HISTORY") { showGraph() },
+
+            AtlasEntry("⚜  Gods, demigods & pantheon", "LIVING DIVINE ROSTER", "Meet mythic gods, track worship and influence, and inspect mortal ascensions", section = "LUO'S WORLD SYSTEMS") {
                 view.queryGame({ w -> GodSystems.summary(w) }) {
                     showAtlasText("Gods & demigods", "Living pantheon · divine lineage · mortal ascension", it)
                 }
             },
-            AtlasEntry("👑  Kingdoms & diplomacy", "POLITICAL MAP", "Kingdom directory, rulers, borders, rivals and active wars") { showKingdoms() },
-            AtlasEntry("🏘  Cities & settlements", "SETTLEMENT ATLAS", "Population, housing, resources, buildings and local research") { showCities() },
-            AtlasEntry("⚔️  Wars & military", "CONFLICT RECORDS", "Active wars, kingdom forces and military population") { showWars() },
-            AtlasEntry("🛡  Armies & commanders", "ORGANIZED MILITARY", "Persistent army groups, captains, soldiers, targets and battle records") { showArmies() },
-            AtlasEntry("🤝  Alliances & diplomacy", "KINGDOM RELATIONSHIPS", "Treaties, trust, grievances, coalition membership and shared wars") { showAlliances() },
-            AtlasEntry("📜  Political plans & plots", "INTENT BEFORE ACTION", "Inspect war preparations, progress, interruptions and political outcomes") { showPlans() },
-            AtlasEntry("🗣  Cultures, languages & religions", "SHARED CIVILIZATION IDENTITY", "Identity groups spread, convert, split and shape kingdom temperament") { showIdentities() },
-            AtlasEntry("👨‍👩‍👧‍👦  Families & genealogy", "BLOODLINES", "Founding houses, descendants, generations and family histories") { showFamilies() },
-            AtlasEntry("🏰  Clans & chiefs", "FAMILY HOUSES", "Families gather into local clans with chiefs, influence and renown") { showClans() },
-            AtlasEntry("🏛  Civilizations & knowledge", "12 ERAS · ${Content.TECHS.size} TECHNOLOGIES", "Civilization progress, research and the technology tree") { showCivilizations() },
-            AtlasEntry("🧠  Research disciplines", "${ResearchField.values().size} FIELDS · ${Content.TECHS.size} TECHNOLOGIES", "Scholar mastery, specialized institutions, research affinity and knowledge branches") { showResearchDisciplines() },
-            AtlasEntry("📚  Knowledge archive", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and other world content") { showKnowledgeHub() },
-            AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators") { showCultivation() },
-            AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells") { showMagic() },
-            AtlasEntry("📜  World history", "CHRONICLE", "Read the events that shaped this world") { showHistory() },
-            AtlasEntry("📈  Population graph", "WORLD DEMOGRAPHICS", "Follow population changes through simulation time") { showGraph() },
-            AtlasEntry("⚖️  World laws & ages", "WORLD RULES", "Change simulation laws or inspect the seven world ages") { showRulesHub() },
-            AtlasEntry("🗺  Create a new world", "WORLD GENERATION", "Choose a template and tune terrain, climate and world size") { showTemplates() },
-            AtlasEntry("💾  Save & load", "WORLD ARCHIVE", "Manage the three manual save slots") { showSaveHub() },
-            AtlasEntry("⚙️  Settings & help", "INTERFACE", "Map layers, minimap, sound, controls and project information") { showSettingsHub() }
+            AtlasEntry("🏯  Tower of 99 Trials", "99 FLOORS · 11 ARCS · 3 PHASES EACH", "Plant a legendary tower where creatures risk their lives for permanent evolution", section = "LUO'S WORLD SYSTEMS") { showTowerStatus() },
+            AtlasEntry("🧘  Cultivation & sects", "SPIRITUAL PROGRESSION", "Ten cultivation realms, sects, masters and strongest cultivators", section = "LUO'S WORLD SYSTEMS") { showCultivation() },
+            AtlasEntry("✨  Magic & elements", "NINE ELEMENTS", "Awakened magic users, elemental affinity, mana and known spells", section = "LUO'S WORLD SYSTEMS") { showMagic() },
+            AtlasEntry("📚  Knowledge archive", "LUO CONTENT DATABASE", "Browse buildings, equipment, spells, realms, species and other world content", section = "LUO'S WORLD SYSTEMS") { showKnowledgeHub() },
+
+            AtlasEntry("🗺  Create a new world", "WORLD GENERATION", "Choose a template and tune terrain, climate and world size", section = "ARCHIVE & SETTINGS") { showTemplates() },
+            AtlasEntry("💾  Save & load", "WORLD ARCHIVE", "Manage the three manual save slots", section = "ARCHIVE & SETTINGS") { showSaveHub() },
+            AtlasEntry("⚙️  Settings & help", "INTERFACE", "Map layers, minimap, sound, controls and project information", section = "ARCHIVE & SETTINGS") { showSettingsHub() }
         )
         showAtlasModal("LUO WORLD ATLAS", "A living-world control room • Select a record or system to inspect", entries)
+    }
+
+    private fun showSkyIslands() {
+        view.queryGame({ world ->
+            val linkedWorlds = IslandWorldSystems.allWorlds(world).associate { it.first to it.second }
+            if (world.islands.isEmpty()) {
+                "No sky islands are currently recorded in this world. Floating regions will appear here once the world has an island record."
+            } else buildString {
+                appendLine("${world.islands.size} floating island${if (world.islands.size == 1) "" else "s"} recorded")
+                appendLine("${linkedWorlds.size} linked island world${if (linkedWorlds.size == 1) "" else "s"} currently available")
+                appendLine()
+                for (island in world.islands.sortedBy { it.id }) {
+                    val child = linkedWorlds[island.id]
+                    appendLine("SKY ISLAND ${island.id}")
+                    appendLine("Center: ${island.cx.toInt()}, ${island.cy.toInt()}  •  Radius: ${island.r.toInt()} tiles")
+                    appendLine("Altitude: ${"%.1f".format(island.alt)}  •  Bounds: ${island.x0},${island.y0} → ${island.x1},${island.y1}")
+                    if (child != null) appendLine("Linked world: ${child.w} × ${child.h} tiles")
+                    else appendLine("Linked world: awaiting initialization")
+                    appendLine()
+                }
+                append("Island regions are simulated as their own world boxes and remain connected to the main world through the island travel system.")
+            }
+        }) {
+            showAtlasText("SKY ISLANDS & DIMENSIONS", "Floating regions · linked world boxes · spatial travel", it)
+        }
     }
 
     private fun showCreatorControls() {
