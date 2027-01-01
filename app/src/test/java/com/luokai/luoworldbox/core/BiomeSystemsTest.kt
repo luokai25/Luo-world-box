@@ -111,6 +111,19 @@ class BiomeSystemsTest {
     }
 
     @Test
+    fun nativeSpeciesMoveMoreEfficientlyThroughTheirAdaptedBiomes() {
+        assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.JUNGLE, "monkey") >
+            BiomeSystems.speciesMovementMultiplier(Tile.JUNGLE, "deer"))
+        assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.SWAMP, "crocodile") >
+            BiomeSystems.speciesMovementMultiplier(Tile.SWAMP, "rabbit"))
+        assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.PERMAFROST, "penguin") >
+            BiomeSystems.speciesMovementMultiplier(Tile.PERMAFROST, "deer"))
+        assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.INFERNAL, "dragon") >
+            BiomeSystems.speciesMovementMultiplier(Tile.INFERNAL, "rabbit"))
+        assertTrue(BiomeSystems.speciesMovementMultiplier(Tile.GRASS, "deer") in 0.9f..1.1f)
+    }
+
+    @Test
     fun wildlifeCarryingCapacityIncludesHarshNativeHabitatsAndExcludesSpawnerTiles() {
         assertTrue(BiomeSystems.wildlifeSuitability(Tile.PERMAFROST) > 0.5f)
         assertTrue(BiomeSystems.wildlifeSuitability(Tile.ARCANE_DESERT) > 0.5f)

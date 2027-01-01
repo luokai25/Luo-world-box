@@ -73,6 +73,35 @@ object BiomeSystems {
         Tile.WASTELAND, Tile.ARCANE_DESERT -> if (speciesKey == "scorpion") 0.35f else if (speciesKey == "snake") 0.7f else 1f
         else -> 1f
     }
+    /**
+     * Species-specific terrain preference. Native habitat gives a modest travel advantage;
+     * unfamiliar or hostile terrain slows travel without making migration impossible.
+     * This affects movement only, never combat speed or creature health.
+     */
+    fun speciesMovementMultiplier(tile: Int, speciesKey: String): Float {
+        val native = when (tile) {
+            Tile.JUNGLE -> speciesKey in setOf("monkey", "snake", "hyena", "frog")
+            Tile.SWAMP, Tile.SINGULARITY -> speciesKey in setOf("frog", "crab", "crocodile", "snake")
+            Tile.PERMAFROST, Tile.SNOW -> speciesKey in setOf("penguin", "bear", "wolf")
+            Tile.INFERNAL -> speciesKey in setOf("dragon", "scorpion")
+            Tile.ARCANE_DESERT, Tile.WASTELAND -> speciesKey in setOf("scorpion", "snake", "crab")
+            Tile.SAVANNA -> speciesKey in setOf("buffalo", "deer", "hyena", "goat")
+            Tile.FOREST, Tile.MAPLE, Tile.BIRCH -> speciesKey in setOf("deer", "rabbit", "fox", "wolf", "bear", "monkey")
+            Tile.ENCHANTED, Tile.CELESTIAL, Tile.SPIRIT_GROVE -> speciesKey in setOf("fairy", "unicorn", "wisp")
+            Tile.ROCKLANDS, Tile.HILLS, Tile.CRYSTAL -> speciesKey in setOf("goat", "buffalo", "scorpion")
+            Tile.TUMOR -> speciesKey == "tumor"
+            Tile.BIOMASS -> speciesKey == "biomass"
+            Tile.PUMPKIN -> speciesKey == "pumpkin"
+            Tile.CYBER -> speciesKey == "cyborg"
+            else -> false
+        }
+        val affinity = if (native) 1.12f else when (tile) {
+            Tile.SWAMP, Tile.JUNGLE, Tile.PERMAFROST, Tile.INFERNAL, Tile.TUMOR,
+            Tile.BIOMASS, Tile.CYBER, Tile.SINGULARITY -> 0.9f
+            else -> 0.97f
+        }
+        return movementMultiplier(tile) * affinity
+    }
     fun treeKind(tile: Int): Int = get(tile)?.treeKind ?: -1
     fun spawnerCreature(tile: Int): String? = when (tile) {
         Tile.TUMOR -> "tumor"

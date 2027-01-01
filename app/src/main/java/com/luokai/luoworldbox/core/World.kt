@@ -1285,7 +1285,7 @@ class World(val w: Int, val h: Int, val seed: Long) : Serializable {
                 c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
         val adaptation = adaptationMultiplier ?: SubspeciesSystems.movementMultiplier(this, c.id, t)
         val roadMultiplier = RoadSystems.speedMultiplier(RoadSystems.surfaceAt(this, c.y.toInt().coerceIn(0, h - 1) * w + c.x.toInt().coerceIn(0, w - 1)))
-        var speed = c.sp.speed * terrainSlow(t) * floodSlow * roadMultiplier * (1f + 0.06f * c.realm) * adaptation
+        var speed = c.sp.speed * terrainSlow(t) * floodSlow * roadMultiplier * (1f + 0.06f * c.realm) * adaptation * BiomeSystems.speciesMovementMultiplier(t, sp.key)
         if (c.flies) speed = c.sp.speed * (1f + 0.06f * c.realm) * 1.2f * adaptation
         if (c.fleeing || c.burning > 0f) speed *= 1.4f
         if (c.vesselType > 0) speed *= TransportSystems.speedMultiplier(c.vesselType)
