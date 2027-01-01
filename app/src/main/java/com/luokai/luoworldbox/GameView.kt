@@ -1627,7 +1627,7 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
     private val btn get() = 50f * dp
     private val gap get() = 5f * dp
     private val pad get() = 8f * dp
-    private val tabH get() = 34f * dp
+    private val tabH get() = 42f * dp
     private val barH get() = tabH + pad + btn * 2 + gap + pad
     private val barTop get() = height - barH
     private val powerX0 get() = pad + btn * 2 + gap * 3
@@ -4631,10 +4631,29 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
         tabIndicatorPosition += (indicatorTarget - tabIndicatorPosition) * (frameDt * 14f).coerceIn(0f, 1f)
         for (i in tabs.indices) {
             val on = tabs[i] == tab
-            roundBox(canvas, pad + i * tabW + 2 * dp, barTop + 2 * dp, pad + (i + 1) * tabW - 2 * dp, barTop + tabH,
-                if (on) 0xFF252A32.toInt() else 0xFF1C2027.toInt(), 0xFF555E69.toInt())
-            emoji(canvas, tabs[i].icon, pad + (i + 0.5f) * tabW, barTop + tabH / 2f + 1 * dp, 18 * dp)
+            val left = pad + i * tabW + 2 * dp
+            val right = pad + (i + 1) * tabW - 2 * dp
+            val center = pad + (i + 0.5f) * tabW
+            roundBox(canvas, left, barTop + 2 * dp, right, barTop + tabH,
+                if (on) 0xFF303741.toInt() else 0xFF1C2027.toInt(),
+                if (on) 0xFFC6A66B.toInt() else 0xFF424A55.toInt())
+            emoji(canvas, tabs[i].icon, center, barTop + 17f * dp, 17f * dp)
+            val shortTitle = when (tabs[i]) {
+                Tab.SHAPING -> "TERRAIN"
+                Tab.LIFE -> "LIFE"
+                Tab.CREATURES -> "CREATURES"
+                Tab.NATURE -> "NATURE"
+                Tab.DESTRUCTION -> "CHAOS"
+                Tab.OTHER -> "TOOLS"
+                Tab.CIVIL -> "CIVIL"
+                Tab.DIVINE -> "DIVINE"
+            }
+            text.textSize = (if (tabW < 42f * dp) 7f else 8f) * dp
+            text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            text.color = if (on) 0xFFF0F1F4.toInt() else 0xFFA3AAB4.toInt()
+            canvas.drawText(shortTitle, center, barTop + 34f * dp, text)
         }
+        text.typeface = android.graphics.Typeface.DEFAULT
         val indicatorLeft = pad + tabIndicatorPosition * tabW + 10f * dp
         fill.color = 0xFFC6A66B.toInt()
         canvas.drawRoundRect(indicatorLeft, barTop + tabH - 3f * dp,
@@ -4672,7 +4691,19 @@ class GameView(context: Context, private val host: Host) : SurfaceView(context),
             roundBox(canvas, x, y, x + btn, y + btn,
                 if (on) 0xFF252A32.toInt() else 0xFF1C2027.toInt(),
                 if (on) 0xFFC6A66B.toInt() else 0xFF555E69.toInt())
-            drawPowerIcon(canvas, list[i], x + btn / 2, y + btn / 2)
+            // The power palette uses compact labelled tiles: icon first, readable
+            // name second. This makes the dense game dock discoverable without
+            // opening a separate menu or relying on emoji recognition alone.
+            drawPowerIcon(canvas, list[i], x + btn / 2, y + btn * 0.43f)
+            text.textSize = 7.5f * dp
+            text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            text.color = if (on) 0xFFF0F1F4.toInt() else 0xFFA3AAB4.toInt()
+            val powerLabel = when {
+                list[i].name.length > 10 -> list[i].name.take(9) + "…"
+                else -> list[i].name
+            }
+            canvas.drawText(powerLabel, x + btn / 2, y + btn - 4f * dp, text)
+            text.typeface = android.graphics.Typeface.DEFAULT
             if (on) {
                 // Restrained gold marker identifies the active palette item.
                 fill.color = 0xFFC6A66B.toInt()
