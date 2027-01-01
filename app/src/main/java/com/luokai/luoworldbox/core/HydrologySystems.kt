@@ -10,6 +10,19 @@ import kotlin.math.sqrt
  * A negative result means the cell is a local sink or perfectly level.
  */
 object HydrologySystems {
+    /** One terrain-height scale shared by river generation and live surface-water routing. */
+    fun terrainElevation(tile: Int): Int = when (tile) {
+        Tile.DEEP -> -3
+        Tile.SHALLOW -> -2
+        Tile.SAND, Tile.SWAMP -> 0
+        Tile.SOIL, Tile.GRASS, Tile.FOREST, Tile.FIELD, Tile.SAVANNA,
+        Tile.JUNGLE, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER, Tile.CLOVER -> 1
+        Tile.HILLS, Tile.ROCKLANDS -> 2
+        Tile.MOUNTAIN, Tile.SNOW, Tile.PERMAFROST -> 3
+        Tile.LAVA, Tile.INFERNAL -> 2
+        else -> 1
+    }
+
     fun downstreamIndex(elevations: IntArray): Int {
         if (elevations.size != 9) return -1
         val center = elevations[4]

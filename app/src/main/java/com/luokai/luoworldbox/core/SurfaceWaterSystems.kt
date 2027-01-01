@@ -223,17 +223,7 @@ object SurfaceWaterSystems {
     // Cursor is derived runtime state. It intentionally resets after load.
     private val cursors = WeakHashMap<World, Int>()
 
-    private fun elevation(tile: Int): Int = when (tile) {
-        Tile.DEEP -> -3
-        Tile.SHALLOW -> -2
-        Tile.SAND, Tile.SWAMP -> 0
-        Tile.SOIL, Tile.GRASS, Tile.FOREST, Tile.FIELD, Tile.SAVANNA,
-        Tile.JUNGLE, Tile.MAPLE, Tile.BIRCH, Tile.FLOWER, Tile.CLOVER -> 1
-        Tile.HILLS, Tile.ROCKLANDS -> 2
-        Tile.MOUNTAIN, Tile.SNOW, Tile.PERMAFROST -> 3
-        Tile.LAVA, Tile.INFERNAL -> 2
-        else -> 1
-    }
+    private fun elevation(tile: Int): Int = HydrologySystems.terrainElevation(tile)
 
     /**
      * Conservative transfer based on the complete hydraulic head (terrain + water).

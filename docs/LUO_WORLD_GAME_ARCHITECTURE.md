@@ -21,7 +21,7 @@ This order is intentional. Creature actions can alter the environment; the envir
 | World state and time | `core/World.kt`, `core/Tile.kt`, `core/Entities.kt` | Tile/entity state, time, spatial queries, simulation orchestration |
 | World generation | `core/WorldGen.kt`, `core/WorldCreatorSystems.kt` | Seeded terrain layout, templates, initial population, generation settings |
 | Biomes and ecology | `core/BiomeSystems.kt`, `core/SubspeciesSystems.kt` | Biome profiles, fauna tables, habitat suitability, spread and adaptation |
-| Climate and hydrology | `core/WorldClimateSystems.kt`, `core/HydrologySystems.kt`, `core/SurfaceWaterSystems.kt`, `core/WindSystems.kt` | Weather/climate, water flow/depth, wind and environmental movement effects |
+| Climate and hydrology | `core/WorldClimateSystems.kt`, `core/HydrologySystems.kt`, `core/RiverNetworkSystems.kt`, `core/SurfaceWaterSystems.kt`, `core/WindSystems.kt` | Weather/climate, shared terrain elevation, seeded river channels, live runoff/water depth, wind and environmental movement effects |
 | Geology and resources | `core/GeologySystems.kt`, `core/OreDepositSystems.kt`, `core/MetallurgySystems.kt` | Terrain geology, deposits, extraction and material progression |
 | Creature identity and motion | `core/Species.kt`, `core/CreatureGen.kt`, `core/CreatureMotion.kt`, `core/PhysicsSystems.kt`, `core/TransportSystems.kt` | Species data, creature appearance, animation pose, steering and transport |
 | Civilization | `core/civ/*`, `core/PoliticsSystems.kt`, `core/IdentitySystems.kt`, `core/RoadSystems.kt`, `core/TradeSystems.kt` | Settlements, buildings, jobs, technology, identity, politics, infrastructure and trade |
@@ -87,7 +87,7 @@ The World Atlas uses this directory for one cross-domain index. Records can open
 These are integration tasks, not requests to delete the existing Luo features:
 
 1. Replace scattered per-species `when` rules with shared species/ecology profiles used by spawn selection, movement, survival, migration and animation.
-2. Make terrain generation produce coherent geographic regions first, then derive climate/biome/ecology/resource placement from those shared fields. Preserve seeded output and world templates.
+2. Make terrain generation produce coherent geographic regions first, then derive climate/biome/ecology/resource placement from those shared fields. Seeded river channels now follow the same elevation contract as live surface-water routing. Preserve seeded output and world templates.
 3. Route climate, hydrology, soil moisture, vegetation, fire and food availability through explicit environmental contracts so the same conditions affect rendering, wildlife and settlements.
 4. Keep ordinary civilization progression in the normal settlement/kingdom loop; connect cultivation, sects, advanced technology and dimensional systems through explicit extensions to identity, knowledge, economy and power rather than parallel duplicate worlds.
 5. Consolidate all entity selection into one stable selection model shared by world hit-testing, minimap, inspectors, history and favorites.

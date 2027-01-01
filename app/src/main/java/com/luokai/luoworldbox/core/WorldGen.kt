@@ -273,6 +273,8 @@ object WorldGen {
                 }
             }
         }
+        progress("Carving river networks and drainage valleys...")
+        RiverNetworkSystems.generate(world, seed)
         progress("Suspending sky islands...")
         generateSkyIslands(world, cfg, seed)
         progress("Planting trees...")
